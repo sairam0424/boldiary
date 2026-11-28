@@ -13,6 +13,7 @@ before the first or after the last word of a phrase.
 from __future__ import annotations
 
 import json
+from bisect import bisect_left
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache, lru_cache
@@ -77,11 +78,21 @@ def _word_matches(forms: tuple[str, ...], word: str, is_prefix: bool) -> bool:
 
 
 def _longest_non_overlapping(hits: list[PhraseHit]) -> list[PhraseHit]:
+    """Longest first, then leftmost, then exact before prefix; a hit is kept unless it overlaps one
+    that was kept before it. Kept hits never overlap, so their spans are held in token order, and
+    a new hit can only overlap the last of them that starts before it ends: the cost of a text
+    grows with its length, not with the square of the number of hits."""
     ranked = sorted(hits, key=lambda h: (h.start_tok - h.end_tok, h.start_tok, h.via_prefix))
     kept: list[PhraseHit] = []
+    starts: list[int] = []
+    ends: list[int] = []
     for hit in ranked:
-        if all(hit.end_tok <= k.start_tok or k.end_tok <= hit.start_tok for k in kept):
-            kept.append(hit)
+        after = bisect_left(starts, hit.end_tok)  # `after` kept hits start before this one ends
+        if after and ends[after - 1] > hit.start_tok:
+            continue
+        starts.insert(after, hit.start_tok)
+        ends.insert(after, hit.end_tok)
+        kept.append(hit)
     return kept
 
 

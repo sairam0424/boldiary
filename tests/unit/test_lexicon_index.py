@@ -392,6 +392,37 @@ def test_the_fillers_of_one_call_do_not_reach_the_next():
     assert match_phrases(tokens, phrases, ["भी"]) == []
 
 
+def test_the_overlap_rule_keeps_what_the_quadratic_rule_kept():
+    """`_longest_non_overlapping` no longer compares a hit with every hit kept before it; the hits
+    it keeps, and their order, are the same."""
+    rng = random.Random(SEED)
+    for trial in range(3000):
+        size = rng.choice((0, 1, 2, 5, 12, 40))
+        spread = rng.choice((3, 8, 30))
+        hits = []
+        for n in range(size):
+            start = rng.randrange(spread)
+            end = start + rng.randint(1, 4)
+            hits.append(
+                PhraseHit("k", f"p{n % 7}", start, end, start * 3, end * 3, rng.random() < 0.4)
+            )
+        assert lexicon._longest_non_overlapping(hits) == _ref_longest_non_overlapping(hits), trial
+
+
+def test_the_cost_of_a_text_grows_in_step_with_its_length():
+    """Many hits of one phrase are many overlap checks: they must not cost the square of their
+    number (the earlier overlap rule took a second for 12,000 words)."""
+    phrases = {"place": ["पीएचसी"]}
+
+    def seconds(repeats: int) -> float:
+        tokens = tokenize(normalize("पीएचसी " * repeats))
+        started = time.process_time()
+        assert len(match_phrases(tokens, phrases)) == repeats
+        return time.process_time() - started
+
+    assert seconds(8000) < 24 * max(seconds(1000), 0.02)
+
+
 def test_of_two_phrases_with_the_same_span_the_one_listed_first_is_kept():
     tokens = tokenize(normalize("खांसी"))
     for texts in (["खांसी", "खाँसी"], ["खाँसी", "खांसी"], ["खांसी*", "खाँसी*"]):
