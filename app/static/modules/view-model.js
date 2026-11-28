@@ -85,6 +85,26 @@ export function dangerBanner(flags) {
   };
 }
 
+// The words of the banner by level: its title, the English gloss, the accessible name and the line
+// that says what to do. A yellow "check" is a doubt, so it never carries the red level's "at once".
+// An unknown level is shown as red: the banner may over-warn, it must not under-warn.
+const DANGER_TEXT_KEYS = Object.freeze({
+  red: Object.freeze({
+    title: "danger.title",
+    gloss: "danger.gloss",
+    label: "danger.label",
+    action: "danger.action",
+  }),
+  check: Object.freeze({
+    title: "danger.check",
+    gloss: "danger.check_gloss",
+    label: "danger.check_label",
+    action: "danger.check_action",
+  }),
+});
+
+export const dangerTexts = (level) => DANGER_TEXT_KEYS[level] || DANGER_TEXT_KEYS.red;
+
 // Voice can add a sign or raise it from check to red; nothing here ever removes one.
 export function mergeDanger(prev = [], next = []) {
   const byCode = new Map();

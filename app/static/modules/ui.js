@@ -1,6 +1,6 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
-import { dangerBanner, dueChip, formatDate } from "./view-model.js";
+import { dangerBanner, dangerTexts, dueChip, formatDate } from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
 const WAVE_GAP_PX = 2;
@@ -8,10 +8,6 @@ const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
 const UNSURE_GLYPH = "?";
-const MUTE_GLOSS = Object.freeze({
-  mute: "Mute the voice",
-  unmute: "Unmute the voice",
-});
 
 const byId = (id) => document.getElementById(id);
 
@@ -165,9 +161,13 @@ export function renderDanger(flags, t) {
     byId("danger-chips").replaceChildren();
     return;
   }
+  const texts = dangerTexts(model.level);
   banner.dataset.level = model.level;
-  banner.querySelector("strong").textContent = t(
-    model.level === "red" ? "danger.title" : "danger.check",
+  banner.setAttribute("aria-label", t(texts.label));
+  banner.querySelector("strong").textContent = t(texts.title);
+  banner.querySelector(".gloss").textContent = t(texts.gloss);
+  banner.querySelector('[data-i18n="danger.action"]').textContent = t(
+    texts.action,
   );
   byId("danger-chips").replaceChildren(
     ...model.chips.map((quote) => node("li", { text: quote })),
@@ -323,7 +323,7 @@ export function setMuteToggle(muted, t) {
   button.querySelector("span").textContent = muted
     ? t("mute.unmute")
     : t("mute.mute");
-  button.querySelector(".gloss").textContent = muted
-    ? MUTE_GLOSS.unmute
-    : MUTE_GLOSS.mute;
+  button.querySelector(".gloss").textContent = t(
+    muted ? "mute.unmute_gloss" : "mute.mute_gloss",
+  );
 }
