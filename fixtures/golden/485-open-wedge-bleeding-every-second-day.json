@@ -1,0 +1,13 @@
+{
+  "id": "485-open-wedge-bleeding-every-second-day",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून हर दूसरे दिन आ रहा है",
+  "gloss": "bleeding every second day: the ordinal sits between the noun and the verb",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

@@ -190,20 +190,26 @@ def _split_from(
     word: int,
     prev: int,
     budget: int,
-    may_sit: Callable[[int], bool],
+    slack: int,
+    cost: Callable[[int], int | None],
 ) -> tuple[int, int] | None:
     """`(end, wedged)` of the best way to place `pattern.words[word:]` after the token at `prev`,
-    with at most `budget` other words wedged in and only tokens that `may_sit`; `None` when none."""
+    with at most `budget` other words wedged in, of a total `cost` of at most `slack`, and only
+    tokens that have a cost (`None` is a token that may not sit); `None` when there is none."""
     if word == len(pattern.words):
         return prev + 1, 0
     best: tuple[int, int] | None = None
+    spent = 0
     for at in range(prev + 1, min(len(tokens), prev + 2 + budget)):
         gap = at - prev - 1
-        if gap and not may_sit(at - 1):
-            break
+        if gap:
+            price = cost(at - 1)
+            if price is None or spent + price > slack:
+                break
+            spent += price
         if not _stem_matches(tokens[at], pattern.words[word], pattern.prefix[word]):
             continue
-        rest = _split_from(tokens, pattern, word + 1, at, budget - gap, may_sit)
+        rest = _split_from(tokens, pattern, word + 1, at, budget - gap, slack - spent, cost)
         if rest is not None and (best is None or rest[1] + gap < best[1]):
             best = (rest[0], rest[1] + gap)
     return best
@@ -246,21 +252,24 @@ def match_split(
     tokens: Sequence[Token],
     phrases: Mapping[str, Sequence[str]],
     max_wedged: int,
-    may_sit: Callable[[int], bool],
+    cost: Callable[[int], int | None],
+    max_cost: int,
 ) -> list[PhraseHit]:
     """Every place where all the words of a phrase occur in order with other words wedged between
-    them: at least one and at most `max_wedged` in all, each of them a token that `may_sit` (called
-    with its index), never before the first or after the last word. A phrase with fewer than two
-    words cannot be split. A match with nothing wedged is `match_phrases`' to find, so it is not
-    returned here. The hit spans the wedged words; where two matches of one key overlap, only the
-    longest is kept."""
+    them: at least one and at most `max_wedged` in all, never before the first or after the last
+    word. `cost` says what a token may do inside a wedge (called with its index): `None` when it
+    may not sit there, else what it costs; the costs of one match add up to at most `max_cost`
+    (a word the caller knows costs 0, any other word 1). A phrase with fewer than two words cannot
+    be split. A match with nothing wedged is `match_phrases`' to find, so it is not returned here.
+    The hit spans the wedged words; where two matches of one key overlap, only the longest is
+    kept."""
     index = _first_word_index(tuple((key, tuple(texts)) for key, texts in phrases.items()))
     found: dict[str, list[PhraseHit]] = {}
     for i, token in enumerate(tokens):
         for pattern in _starting_with(token, index):
             if not _stem_matches(token, pattern.words[0], pattern.prefix[0]):
                 continue
-            best = _split_from(tokens, pattern, 1, i, max_wedged, may_sit)
+            best = _split_from(tokens, pattern, 1, i, max_wedged, max_cost, cost)
             if best is None or best[1] == 0:
                 continue
             end = best[0]

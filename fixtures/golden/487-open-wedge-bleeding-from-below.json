@@ -1,0 +1,13 @@
+{
+  "id": "487-open-wedge-bleeding-from-below",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून नीचे से आ रहा है",
+  "gloss": "blood coming from below: a place between the noun and the verb",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

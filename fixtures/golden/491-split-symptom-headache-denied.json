@@ -1,0 +1,12 @@
+{
+  "id": "491-split-symptom-headache-denied",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सिर में दो दिन से दर्द नहीं है",
+  "gloss": "no headache for two days: the denied symptom is shown as denied and nothing is raised",
+  "negated": [
+    "headache"
+  ],
+  "symptoms_uncertain": [],
+  "present": []
+}

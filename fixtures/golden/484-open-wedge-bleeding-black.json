@@ -1,0 +1,13 @@
+{
+  "id": "484-open-wedge-bleeding-black",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून काला आ रहा है",
+  "gloss": "the blood is black and it is coming: a word no table lists, a yellow check and a chip, never silence",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

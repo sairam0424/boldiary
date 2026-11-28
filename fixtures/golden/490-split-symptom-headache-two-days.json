@@ -1,0 +1,10 @@
+{
+  "id": "490-split-symptom-headache-two-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सिर में दो दिन से दर्द है",
+  "gloss": "a headache for two days: no danger sign, but the symptom chip is there as a doubtful one",
+  "symptoms_uncertain": [
+    "headache"
+  ]
+}

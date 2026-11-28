@@ -1,0 +1,13 @@
+{
+  "id": "486-open-wedge-bleeding-again",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून फिर से आ रहा है",
+  "gloss": "the bleeding has come again: फिर से is one adverb, not a new clause",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

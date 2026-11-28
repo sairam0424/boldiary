@@ -2,10 +2,10 @@
 
 "खून चार दिन से आ रहा है" says what "खून आ रहा है" says, but a duration stands between the noun and
 its verb. The exact phrase table cannot list every wedge, so a phrase whose words all occur in
-order in one clause, with at most four other words between them, is raised as a yellow "check" with
-the reason `split_phrase`. The controls are the neighbours that must not change: a denied sign, a
-blood test or donation, a wedge that crosses a clause, and a present sign the rules already raise
-red.
+order in one clause, with at most `MAX_SPLIT_WORDS` (six) other words between them, is raised as a
+yellow "check" with the reason `split_phrase`. The controls are the neighbours that must not
+change: a denied sign, a blood test or donation, a wedge that crosses a clause, and a present sign
+the rules already raise red. `test_danger_ds_open_wedge.py` covers words that no list foresees.
 """
 
 import pytest

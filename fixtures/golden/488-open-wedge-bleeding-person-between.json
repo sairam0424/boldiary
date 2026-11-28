@@ -1,0 +1,13 @@
+{
+  "id": "488-open-wedge-bleeding-person-between",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून बहू को आ रहा है",
+  "gloss": "blood is coming to the daughter-in-law: the person stands between the noun and the verb",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}
