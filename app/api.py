@@ -25,7 +25,7 @@ from app.domain.dates import today_ist
 from app.domain.extract import extract
 from app.domain.normalize import WordConf
 from app.domain.readback import build_readback, reply_speech
-from app.domain.schema import VisitRecord, VisitType
+from app.domain.schema import DangerFlag, Symptom, VisitRecord, VisitType
 from app.health import PROBE_METHODS
 from app.security import API_PREFIX
 from app.selftest import UnknownFixture, run_selftest
@@ -34,6 +34,13 @@ from app.store import SavedVisit, Store, StoreError
 log = logging.getLogger(__name__)
 
 MAX_TEXT_CHARS = 2000
+# What a record that comes in over HTTP may hold. A real visit is far below each limit; together
+# with the cap on the request body they bound what one request can store. One spoken turn is at most
+# MAX_TEXT_CHARS characters, and a first report plus the three corrections a visit may carry is one
+# turn each, so 10,000 characters leave room for all of them.
+MAX_TRANSCRIPT_CHARS = 10_000
+MAX_SYMPTOMS = 60  # four times the 15 terms of the symptom list
+MAX_DANGER_SIGNS = 50  # twice the 25 signs of the danger-sign list
 MAX_WORDS = 500
 MAX_CORRECTIONS = 3
 MAX_LIST_LIMIT = 200
@@ -98,6 +105,19 @@ Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValid
 WordConfs = Annotated[list[WordConfIn], Field(max_length=MAX_WORDS)]
 
 
+class BoundedVisitRecord(VisitRecord):
+    """A visit record as the API accepts it, with the limits above.
+
+    The limits are here and not on `VisitRecord` because only what arrives over HTTP is untrusted:
+    the extractor builds records from text of any length. A string with a length limit is also
+    refused when it holds a lone surrogate, which no database can store.
+    """
+
+    transcript: Annotated[str, Field(max_length=MAX_TRANSCRIPT_CHARS)]
+    symptoms: Annotated[tuple[Symptom, ...], Field(max_length=MAX_SYMPTOMS)] = ()
+    danger_signs: Annotated[tuple[DangerFlag, ...], Field(max_length=MAX_DANGER_SIGNS)] = ()
+
+
 class ExtractIn(BaseModel):
     text: Text
     visit_type: VisitType | None = None
@@ -107,13 +127,13 @@ class ExtractIn(BaseModel):
 
 class ReplyIn(BaseModel):
     text: Text
-    record: VisitRecord
+    record: BoundedVisitRecord
     state: Annotated[str, Field(pattern=r"^[a-z-]{1,20}$")]
     word_conf: WordConfs | None = None
 
 
 class VisitIn(BaseModel):
-    record: VisitRecord
+    record: BoundedVisitRecord
     confirmed_via: Literal["voice", "button"]
     corrections: Annotated[int, Field(ge=0, le=MAX_CORRECTIONS)]
 
@@ -261,6 +281,9 @@ def save_visit(body: VisitIn, request: Request) -> dict[str, Any]:
             corrections=body.corrections,
             now=_now(request),
         )
+    except UnicodeEncodeError as error:
+        # A string the database cannot encode (a lone surrogate) is a bad request, not a bad disk.
+        raise ApiError(422, "invalid_request") from error
     except StoreError as error:
         log.exception("saving a visit failed")
         raise ApiError(503, "save_failed", msg_hi=SAVE_FAILED_HI) from error
