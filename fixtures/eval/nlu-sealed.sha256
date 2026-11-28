@@ -1,0 +1,4 @@
+cd1eb74ce365533f5c0719097c9ad01cc4cf59779743ebf516f8b8d7e092385c  nlu-sealed-v1.json
+cases: 324
+location: outside every repository, on purpose
+rule: committed before any change made in response to the held-out findings; scored once, by the orchestrator, at the end; never read by a fix lane
