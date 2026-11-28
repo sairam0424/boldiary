@@ -111,8 +111,8 @@ def extract_all(manifest: Manifest, cache: Path) -> None:
 
 
 def fetch(manifest: Manifest, cache: Path, opener: Opener) -> int:
-    ensure_private_dir(cache)
     try:
+        ensure_private_dir(cache)
         for spec in manifest.files:
             fetch_file(spec, cache / Path(spec.name).name, opener)
     except NETWORK_ERRORS as exc:
@@ -183,9 +183,12 @@ def run(
     except OSError as exc:
         say(f"cannot reach {args.url}: {exc}")
         return 2
-    except (ValueError, AttributeError) as exc:
-        # readyz decodes the body as a JSON object: another server's page is not one
-        say(f"{args.url} answered /readyz, but not like the stack ({type(exc).__name__}: {exc})")
+    except (ValueError, AttributeError, http.client.HTTPException) as exc:
+        # readyz decodes the body as a JSON object: another server's page is not one; a service
+        # that does not speak HTTP (an SSH banner) or cuts the body short raises HTTPException.
+        # What another server sent is shown escaped (repr), never raw, on a single line.
+        shown = f"{type(exc).__name__}: {str(exc)!r}"
+        say(f"{args.url} answered /readyz, but not like the stack ({shown})")
         return 2
     if not is_ready:
         say(f"server not ready: {detail}")
