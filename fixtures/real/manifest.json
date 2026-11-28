@@ -1,0 +1,74 @@
+{
+  "clips": [
+    {
+      "id": "r01",
+      "golden": "001-bp-words",
+      "file": "fixtures/real/r01.wav",
+      "ref": "बीपी एक सौ बीस बटा अस्सी है",
+      "danger": false
+    },
+    {
+      "id": "r02",
+      "golden": "002-bp-ascii-digits",
+      "file": "fixtures/real/r02.wav",
+      "ref": "बीपी 120 बटा 80",
+      "danger": false
+    },
+    {
+      "id": "r03",
+      "golden": "003-bp-devanagari-digits",
+      "file": "fixtures/real/r03.wav",
+      "ref": "बीपी १२० बटा ८०",
+      "danger": false
+    },
+    {
+      "id": "r04",
+      "golden": "012-followup-kal",
+      "file": "fixtures/real/r04.wav",
+      "ref": "फॉलो अप कल",
+      "danger": false
+    },
+    {
+      "id": "r05",
+      "golden": "013-followup-parson",
+      "file": "fixtures/real/r05.wav",
+      "ref": "फॉलो अप परसों",
+      "danger": false
+    },
+    {
+      "id": "r06",
+      "golden": "019-fever-neg",
+      "file": "fixtures/real/r06.wav",
+      "ref": "बुखार नहीं है",
+      "danger": false
+    },
+    {
+      "id": "r07",
+      "golden": "021-fever-cough-neg",
+      "file": "fixtures/real/r07.wav",
+      "ref": "बुखार और खांसी नहीं है",
+      "danger": false
+    },
+    {
+      "id": "r08",
+      "golden": "022-bleeding-not-stopping",
+      "file": "fixtures/real/r08.wav",
+      "ref": "खून नहीं रुक रहा",
+      "danger": true
+    },
+    {
+      "id": "r09",
+      "golden": "023-newborn-not-feeding",
+      "file": "fixtures/real/r09.wav",
+      "ref": "बच्चा दूध नहीं पी रहा",
+      "danger": true
+    },
+    {
+      "id": "r10",
+      "golden": "033-reply-followup",
+      "file": "fixtures/real/r10.wav",
+      "ref": "नहीं फॉलो अप परसों",
+      "danger": false
+    }
+  ]
+}

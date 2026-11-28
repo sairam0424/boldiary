@@ -50,3 +50,8 @@ e2e-spike: stack-up
 
 e2e: stack-up
 	BOLDIARY_URL=http://localhost:3000 $(PY) pytest tests/e2e
+
+# T20
+.PHONY: real-clips
+
+real-clips: ; $(PY) python scripts/real_clips.py --url http://localhost:3000
