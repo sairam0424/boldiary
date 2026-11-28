@@ -19,30 +19,47 @@ CORE = ("README.md", "docs/deck/deck.md", "docs/EVAL.md")
 SCRIPT_SUFFIXES = {".md", ".txt", ".srt", ".vtt"}
 # The only negated forms that may appear, with the rule they would otherwise trip.
 ALLOWED = ("never diagnoses", "not a diagnosis", "not clinically validated")
-# Figures the Vosk authors publish for the IITM and MUCS challenge sets: quoted, not measured here.
-THIRD_PARTY = ("20.89%", "24.72%")
+WORD = r"[\w-]+"  # a word of the rules below: a hyphenated adjective is one word
 RULES = (
     ("diagnose", r"\bdiagnos\w*"),
     (
         "screen",
         r"\bscreening\b|\bscreened\b"
-        r"|\bscreens? (?!(?:shows?|lists?|displays?)\b)(?:\w+ ){0,2}(?:for|patients?|women|mothers?|children)\b",
+        r"|\b(?:can|could|will|would|may|might|must|should|to|helps?|able to) screen\b"
+        rf"|\bscreens? (?!(?:shows?|lists?|displays?)\b)(?:{WORD} ){{0,3}}"
+        r"(?:for|patients?|women|mothers?|children|pregnan\w*)\b",
     ),
     ("triage", r"\btriag\w*"),
     ("monitor", r"\bmonitor\w*"),
     ("alert", r"\balert\w*"),
-    ("clinically validated", r"\bclinically validated\b"),
-    ("time saved", r"\bsav(?:e|es|ed|ing) (?:\w+ )?time\b|\btime[- ]sav\w*"),
+    ("clinically validated", r"\bclinically[\s\-\u2010-\u2015]+validated\b"),
+    (
+        "time saved",
+        r"\bsav(?:e|es|ed|ing) (?:\w+ )?time\b|\btime[- ]sav\w*"
+        rf"|\bsav(?:e|es|ed|ing) (?:{WORD} ){{0,4}}(?:hours?|minutes?|days?|weeks?|effort|paperwork)\b",
+    ),
     (
         "noise",
-        r"\bworks? (?:well )?in noise\b|\bnoise[- ]robust\w*|\brobust (?:to|against) noise\b",
+        r"\bworks? (?:well )?in noise\b|\bnoise[- ]robust\w*|\brobust (?:to|against) noise\b"
+        rf"|\bworks? (?:{WORD} ){{0,3}}(?:in|with|despite|under|amid|through) (?:{WORD} ){{0,2}}nois(?:e|y)\b",
     ),
     ("compliant", r"\bcompl(?:y|ies|ied|ying|iant|iance)\b"),
-    ("unaided", r"\bunaided\b"),
+    (
+        "regulatory",
+        r"\b(?:meets?|satisf(?:y|ies|ied)|conforms?|adher(?:es?|ed)|aligned?|certified|approved)"
+        rf" (?:{WORD} ){{0,4}}(?:DPDP|ICMR|CDSCO|GDPR|HIPAA)\b"
+        r"|\b(?:DPDP|ICMR|CDSCO|GDPR|HIPAA)[- ](?:requirements?|standards?|certified|approved)\b",
+    ),
+    (
+        "unaided",
+        r"\bun(?:aided|assisted)\b|\bindependently\b|\bon (?:their|her|his) own\b"
+        r"|\bwithout (?:any |anyone'?s |outside |external )?(?:help|assistance|guidance|hints?)\b",
+    ),
+    ("categorical", r"\b(?:does not|doesn't|do not|never|will not|won't) (?:raise|trigger)s?\b"),
     ("medical device", r"\bmedical device\b"),
     ("hindi diagnose", "निदान|डायग्नो"),
-    ("hindi screening", "स्क्रीनिंग"),
-    ("hindi alert", "अलर्ट|चेतावनी|सतर्क"),
+    ("hindi screening", r"स्क्रीनिंग|स्क्रीन\s*(?:कर|की)"),
+    ("hindi alert", "अलर्ट|अलार्म|चेतावनी|सतर्क"),
 )
 BAD = (
     ("diagnose", "The app diagnoses anaemia."),
@@ -72,6 +89,31 @@ BAD = (
     ("screen", "It screens pregnant women for anaemia."),
     ("hindi diagnose", "डायग्नोसिस"),
     ("percentage", "<!-- eval: K -->87%<!-- /eval -->"),
+    ("screen", "It can screen high-risk pregnancies."),
+    ("screen", "She screens high-risk mothers."),
+    ("clinically validated", "The method is clinically-validated."),
+    ("clinically validated", "It is clinically  validated. Or clinically\nvalidated."),
+    ("noise", "It works in noisy clinics."),
+    ("noise", "It works well even in noisy rooms."),
+    ("regulatory", "It meets DPDP requirements."),
+    ("regulatory", "The app is ICMR approved, or approved by ICMR."),
+    ("unaided", "Users finished without any help."),
+    ("unaided", "She did it on her own, working independently."),
+    ("time saved", "It saves ASHAs two hours a week."),
+    ("hindi screening", "यह स्क्रीन करता है"),
+    ("hindi alert", "अलार्म"),
+    ("percentage", "Recall is 95 प्रतिशत."),
+    ("percentage", "Recall is 97％."),
+    ("percentage", "Recall is ९५%."),
+    ("percentage", "Recall is 95 %."),
+    (
+        "percentage",
+        "Recall is 95 \u092b\u093c\u0940\u0938\u0926\u0940 or 95 \u095e\u0940\u0938\u0926\u0940.",
+    ),
+    ("percentage", "Its authors publish a word error rate of 20.89% on the IITM challenge set."),
+    ("percentage", "Vosk reaches 24.72% on the MUCS challenge set."),
+    ("categorical", "A sign that is said to be absent does not raise it."),
+    ("categorical", "The banner never raises a false alarm."),
 )
 MALFORMED = (  # each is refused by `eval_docs apply`, with a known key or not
     "<!-- eval: nlu.dev.made_up -->x<!-- /eval -->",
@@ -86,12 +128,18 @@ GOOD = (
     "Recall 38/40 (95% CI 83.5-98.6%) on the held-out set.",
     "<!-- eval:nlu.heldout.red_present_strict -->69/112 (95% CI 52.4-70.1%)<!-- /eval -->",
     "Every rate is K of N with its 95% Wilson interval, never a bare percentage.",
-    "Its authors publish a word error rate of 20.89% on the IITM challenge set.",
+    "Its authors publish word error rates on two challenge sets, not repeated here.",
+    "Saves the confirmed visit to SQLite on this machine with no keys.",
+    "She sees the saved visit on the screen. The noise rows show losses; no claim about noise.",
+    "No claim is made about the DPDP Act 2023. The facilitator gives no hint.",
+    "It is meant not to raise a sign said to be absent: 14/81 (95% CI 10.6-26.9%) were raised.",
     "It highlights words she said that match a reference list, for her to review.",
     "The screen shows the women of the household. The main screens are listed in the README.",
     "Recall 38/40 (95.0%) and 0/5 (95% CI 0.0-43.4%). Percentages are never bare.",
 )
-PERCENT = re.compile(r"\d[\d.,]*\s?%|\bper[ -]?cent\b", re.I)
+PERCENT = re.compile(
+    r"\d[\d.,]*\s*[%\uff05\ufe6a\u066a]|\bper[ -]?cent\b|प्रतिशत|(?:\u095e|\u092b\u093c?)ीसदी", re.I
+)
 CONFIDENCE = re.compile(r"\b95%(?= (?:CI|Wilson|interval|confidence))")
 MARKER = eval_docs.MARKER  # only a well-formed marker exempts its text
 ALLOWED_FORMS = re.compile("|".join(map(re.escape, ALLOWED)), re.IGNORECASE)
@@ -121,8 +169,6 @@ def violations(text: str) -> list[tuple[str, str]]:
         found += [(name, m.group(0)) for name, rule in RULES for m in re.finditer(rule, flat, re.I)]
     for line in text.splitlines():
         plain = CONFIDENCE.sub(" ", RATE_OF.sub(_rate_of_its_count, MARKER.sub(" ", line)))
-        for figure in THIRD_PARTY:
-            plain = plain.replace(figure, " ")
         if PERCENT.search(plain):
             found.append(("percentage", line.strip()))
     return found
@@ -153,7 +199,7 @@ def test_the_scanner_accepts_the_negated_forms_and_ordinary_words(text: str) -> 
 
 def test_every_rule_has_a_bad_example_and_the_allow_list_stays_small() -> None:
     assert {name for name, _ in RULES} | {"percentage"} == {name for name, _ in BAD}
-    assert len(ALLOWED) <= 3 and len(THIRD_PARTY) <= 2
+    assert len(ALLOWED) <= 3
 
 
 def test_an_allowed_form_covers_only_its_own_words() -> None:
@@ -169,3 +215,12 @@ def test_a_malformed_marker_is_refused_not_left_alone(text: str) -> None:
     snapshot = eval_docs.load(ROOT / "docs" / "eval-snapshot.json")
     with pytest.raises(eval_docs.SnapshotError, match="malformed marker"):
         eval_docs.apply_text(text, snapshot)
+
+
+def test_the_checked_commit_sentence_does_not_cover_the_evaluation_page() -> None:
+    """Commit fccfa11 has no docs/EVAL.md: a line that says what was checked there must not name it."""
+    deck = (ROOT / "docs" / "deck" / "deck.md").read_text(encoding="utf-8")
+    lines = [line for line in deck.splitlines() if "Checked against the repository" in line]
+    assert lines, "the deck no longer says which commit was checked"
+    for line in lines:
+        assert "EVAL.md" not in line and "evaluation page" not in line.lower(), line

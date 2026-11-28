@@ -64,7 +64,7 @@ Models are committed to the repository with SHA256SUMS, so a build does not depe
 
 | Dependency | Role | Licence and cost | Risk and mitigation |
 |---|---|---|---|
-| Vosk small Hindi model vosk-model-small-hi-0.22 | Offline speech recognition | Apache-2.0, free; 44,458,845 bytes | Its authors publish a word error rate of 20.89% (IITM challenge set) and 24.72% (MUCS challenge set), https://alphacephei.com/vosk/models. Output is Devanagari only and English medical words appear in Devanagari. Mitigate with a medical word list, number and date normalisation, the confirm step, and a vendored, checksummed model file |
+| Vosk small Hindi model vosk-model-small-hi-0.22 | Offline speech recognition | Apache-2.0, free; 44,458,845 bytes | Its authors publish word error rates on the IITM and MUCS challenge sets (https://alphacephei.com/vosk/models), not repeated here. Output is Devanagari only and English medical words appear in Devanagari. Mitigate with a medical word list, number and date normalisation, the confirm step, and a vendored, checksummed model file |
 | piper-tts 1.8.0 | Offline Hindi read-back engine | GPL-3.0-or-later, free | Runs as a separate child process; the app never imports it. Our own code is Apache-2.0. Keep the source link, NOTICE and licence text. Not legal advice |
 | Piper Hindi voice hi_IN-priyamvada-medium | Voice for read-back | Dataset CC BY-NC-SA 4.0: non-commercial, attribution, share-alike | Prototype and demonstration only. pratham and rohan stay swap candidates; rohan's licence is unread. Piper's commercial-use list names no Hindi voice (checked 28 Nov 2026). See slide 7 |
 | Noto Sans Devanagari | Hindi text in the page | SIL OFL 1.1, free | Served from the repository, no external font host |
@@ -125,7 +125,7 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 
 | Risk | Mitigation |
 |---|---|
-| Accuracy on real accents: the Vosk authors publish word error of 20.89% to 24.72% on their challenge sets, and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback. {{TESTED_SENTENCE}} |
+| Accuracy on real accents: the Vosk authors publish word error rates on public challenge sets (not our measurement, not repeated here), and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback. {{TESTED_SENTENCE}} |
 | Missed danger sign (false negative) | The banner is an aid, not a diagnosis, and no banner is not proof of safety. It never replaces the ASHA's judgment or referral protocol. The list is [assumption: needs clinician review] |
 | False alarms | The banner lists the matched words so she can see why it appeared; there is no dismiss control yet |
 | No clinical advice | The app drafts a record and reads it back; it gives no advice, does not assess the patient and never diagnoses |
@@ -174,7 +174,8 @@ The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck m
 
 ## 14. Roadmap
 
-- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys, and an evaluation page rendered from data (docs/EVAL.md, slides 12 and 13). Checked against the repository on commit fccfa11 (end-to-end tests and the offline proof passed there).
+- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys. Checked against the repository on commit fccfa11 (end-to-end tests and the offline proof passed there).
+- Added after that check: an evaluation page rendered from data (docs/EVAL.md, slides 12 and 13). It is covered by its own unit tests, not by that end-to-end check or the offline proof.
 - Round 3, 13 Dec 2026: sessions with real users; more visit types; word error measured on real recordings; encrypted storage; an optional cloud speech path behind a consent screen.
 - Next 6 months: commercial Hindi voice; a second language; export and platform integration; the pilot.
 - Later: supervisor view; offline sync.

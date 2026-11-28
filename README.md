@@ -20,7 +20,7 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 
 - Live Hindi transcript: speech is streamed to the local Vosk model over a WebSocket and the words appear as she speaks (pre-recorded sample clips are streamed through the same path in the tests).
 - A structured visit record where every spoken field keeps the words it came from (the golden corpus in `fixtures/golden/` checks this).
-- A red banner that highlights words she said that match a reference list of NHM and WHO danger signs, for her to review; a sign that is said to be absent ("बुखार नहीं है") does not raise it (visit-flow and domain tests).
+- A red banner that highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. A sign said to be absent ("बुखार नहीं है") is meant not to raise it, but on held-out test sentences that deny a sign it was raised anyway in <!-- eval:nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> (lower is better; the set and its limits are in [docs/EVAL.md](docs/EVAL.md)).
 - A spoken read-back in Hindi, confirm by voice or by button, and a one-field voice correction (visit-flow tests).
 - Saves the confirmed visit to SQLite on this machine with no keys. Offline proof: `make image`, then `sh scripts/prove_offline.sh`.
 
@@ -45,7 +45,7 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 
 ## Limits
 
-- Speech recognition is the small Hindi Vosk model. Its authors publish a word error rate of 20.89% on the IITM challenge set and 24.72% on the MUCS challenge set (https://alphacephei.com/vosk/models); expect mistakes, which is why every record is read back and confirmed.
+- Speech recognition is the small Hindi Vosk model. Its authors publish word error rates for it on two public Hindi challenge sets (https://alphacephei.com/vosk/models); those are not our measurement and are not repeated here. Expect mistakes, which is why every record is read back and confirmed.
 <!-- G6: add the tested-with sentence from docs/user-testing/summary.md -->
 - English medical words appear in Devanagari.
 - One speaker at a time.

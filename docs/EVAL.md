@@ -218,12 +218,12 @@ highlights words she said that match a reference list of danger signs, for her t
 facts, each as K of N with its interval, with the test conditions and the limits; design facts
 (offline, no keys, read-back and confirm, frozen test sets, a statistical gate).
 
-BolDiary does not say, anywhere: that it is accurate, sensitive, safe or validated for clinical
-use; any figure for hours or minutes gained or for productivity; that people succeeded without
-help or that low literacy is no barrier; that it copes with background noise (the noise rows are
-for comparison and show losses); that it names, rates or acts on a medical condition (it
-highlights words and the worker decides); any conclusion about its regulatory status; that it
-meets a data-protection, ICMR or WHO requirement; that it is the first of its kind (ASHABot, CHI
-2025, a WhatsApp question-answering bot used with ASHAs in Rajasthan, and FormBharo, arXiv, August
-2026, LLM form filling with ARMMAN, exist); or any percentage without its K of N and its set.
+BolDiary does not say, anywhere: that it is accurate, sensitive, safe or validated for clinical use;
+any figure for hours or minutes gained or for productivity; that people succeeded with no one to
+help them or that low literacy is no barrier; that it copes with background noise (the noise rows
+are for comparison and show losses); that it names, rates or acts on a medical condition (it
+highlights words and the worker decides); any conclusion about its regulatory status; that it meets
+a data-protection, ICMR or WHO requirement; that it is the first of its kind (ASHABot, CHI 2025, a
+WhatsApp question-answering bot used with ASHAs in Rajasthan, and FormBharo, arXiv, August 2026, LLM
+form filling with ARMMAN, exist); or any percentage without its K of N and its set.
 
