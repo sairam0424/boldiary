@@ -5,7 +5,10 @@ Every row of the six tables `scripts/eval_nlu.py` prints becomes a metric with a
 `nlu.dev.normal_false_alarm`, `nlu.dev.past_silent`); a row with no cases is left out. The export
 never holds a sentence of the set, only ids, sign codes, statuses and outcome classes. A set is
 sealed when it lives under ~/.cache/boldiary-eval/ or says so (see `is_sealed_set`): its export
-keeps ids and classes only, and not even its path.
+keeps ids and classes only, not even its path, and no per-sign row (`sign.*`, `flip.*`). A
+validation set (see `is_validation_set`) is exported the same way, so the file that decides which
+changes are merged does not say which sign failed in which case; only the named override
+`validation_detail` lifts that, and it never lifts the sealed rule.
 """
 
 from __future__ import annotations
@@ -60,9 +63,21 @@ def is_sealed_set(path: Path, data: Mapping[str, Any], home: Path | None = None)
     return any(isinstance(w, str) and w.strip().lower().startswith("sealed") for w in words)
 
 
-def set_label(path: Path, sealed: bool) -> str:
-    """`dev` for nlu-dev.json, `heldout` for nlu-heldout.json, `sealed` for any sealed set."""
-    return "sealed" if sealed else path.stem.removeprefix("nlu-")
+def is_validation_set(path: Path, data: Mapping[str, Any]) -> bool:
+    """True for a set with "validation" in its file name or whose file says so (`validation: true`,
+    or a `kind` or `role` that starts with the word). A sealed set is a different thing."""
+    if "validation" in path.name.lower() or data.get("validation") is True:
+        return True
+    words = (data.get("kind"), data.get("role"))
+    return any(isinstance(w, str) and w.strip().lower().startswith("validation") for w in words)
+
+
+def set_label(path: Path, sealed: bool, validation: bool = False) -> str:
+    """`dev` for nlu-dev.json, `heldout` for nlu-heldout.json, `sealed` for any sealed set and
+    `validation` for any validation set."""
+    if sealed:
+        return "sealed"
+    return "validation" if validation else path.stem.removeprefix("nlu-")
 
 
 def _present_rows(scored: Sequence[CaseResult], families: Sequence[str]) -> Iterator[Row]:
@@ -115,13 +130,19 @@ def _sign_rows(scored: Sequence[CaseResult], codes: Sequence[str]) -> Iterator[R
 
 
 def metrics(
-    scored: Sequence[CaseResult], families: Sequence[str], codes: Sequence[str], label: str
+    scored: Sequence[CaseResult],
+    families: Sequence[str],
+    codes: Sequence[str],
+    label: str,
+    per_sign: bool = True,
 ) -> list[dict[str, Any]]:
-    """Every K of N row of the six tables, as metrics with ids `nlu.<label>.<name>`."""
+    """Every K of N row of the six tables, as metrics with ids `nlu.<label>.<name>`.
+
+    `per_sign=False` leaves out the rows that name a sign (`sign.*` and `flip.*`)."""
     rows = [
         *_present_rows(scored, families),
         *_alarm_rows(scored),
-        *_sign_rows(scored, codes),
+        *(_sign_rows(scored, codes) if per_sign else ()),
     ]
     return [
         results.rate_metric(f"nlu.{label}.{name}", text, count.hits, count.total, direction)
@@ -165,8 +186,8 @@ def outcomes(scored: Sequence[CaseResult]) -> list[Outcome]:
     return found
 
 
-def _case_records(found: Sequence[Outcome], sealed: bool) -> list[dict[str, str]]:
-    if sealed:
+def _case_records(found: Sequence[Outcome], aggregate: bool) -> list[dict[str, str]]:
+    if aggregate:
         return [{"id": o.id, "klass": o.klass} for o in found]
     return [{"id": o.id, "sign": o.sign, "status": o.status, "klass": o.klass} for o in found]
 
@@ -187,17 +208,23 @@ def nlu_document(
     git_sha: str,
     created: str,
     home: Path | None = None,
+    validation_detail: bool = False,
 ) -> dict[str, Any]:
-    """The run document of one scored set (`family` is set when the run was scoped to one)."""
+    """The run document of one scored set (`family` is set when the run was scoped to one).
+
+    A sealed set, and a validation set unless `validation_detail` is true, is exported at the
+    aggregate level: ids and classes, no sign, status or detail, no per-sign metric, no path."""
     sealed = is_sealed_set(path, data, home)
-    label = set_label(path, sealed)
+    validation = not sealed and is_validation_set(path, data)
+    aggregate = sealed or (validation and not validation_detail)
+    label = set_label(path, sealed, validation)
     found = outcomes(scored)
     extra: dict[str, Any] = {
         "sealed": sealed,
         "version": data.get("version"),
-        "cases": _case_records(found, sealed),
+        "cases": _case_records(found, aggregate),
     }
-    if not sealed:
+    if not aggregate:
         extra["set_path"] = _shown(path)
     if family:
         extra["family"] = family
@@ -206,9 +233,11 @@ def nlu_document(
         set_name=label,
         git_sha=git_sha,
         created=created,
-        metrics=metrics(scored, families, codes, f"{label}-{family}" if family else label),
+        metrics=metrics(
+            scored, families, codes, f"{label}-{family}" if family else label, not aggregate
+        ),
         failures=[
-            results.failure(o.id, o.klass, "" if sealed else o.detail)
+            results.failure(o.id, o.klass, "" if aggregate else o.detail)
             for o in found
             if o.klass != "ok"
         ],
@@ -217,7 +246,13 @@ def nlu_document(
 
 
 def run_document(
-    scored: Scored, path: Path, data: Mapping[str, Any], family: str | None, created: str = ""
+    scored: Scored,
+    path: Path,
+    data: Mapping[str, Any],
+    family: str | None,
+    created: str = "",
+    *,
+    validation_detail: bool = False,
 ) -> dict[str, Any]:
     """`nlu_document` of a `Scored` set, stamped with the commit of this checkout."""
     return nlu_document(
@@ -229,4 +264,5 @@ def run_document(
         family=family,
         git_sha=runinfo.git_sha(ROOT),
         created=created,
+        validation_detail=validation_detail,
     )

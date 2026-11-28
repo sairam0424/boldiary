@@ -1,7 +1,7 @@
 """Report the held-out danger-sign set against the real extractor (report-only).
 
 Usage: python scripts/eval_nlu.py [--set PATH] [--family maternal|newborn|child] [--quiet-failures]
-                                  [--json PATH]
+                                  [--json PATH] [--allow-validation-detail]
 
 No server and no Docker: each case goes through `app.domain.extract.extract` at the fixed test
 clock, with the case's visit type, exactly as the golden runner does for a report case. The tables
@@ -13,7 +13,8 @@ result schema (scripts/evalkit/results.py) and changes nothing that is printed.
 A sealed set (scripts/evalkit/nlu_export.py `is_sealed_set`) is reported at the aggregate level
 only: the failures are never listed, the per-sign tables 5 and 6 are left out, and neither the path,
 a case id, a sentence nor a sign code is printed (also in an error message); for rates alone use
-`scripts/eval.py --sealed`.
+`scripts/eval.py --sealed`. A validation set is written to `--json` at the same aggregate level
+unless `--allow-validation-detail` says otherwise; what is printed does not change.
 """
 
 from __future__ import annotations
@@ -229,6 +230,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--json", metavar="PATH", help="also write the machine-readable run document here"
     )
+    parser.add_argument(
+        "--allow-validation-detail",
+        action="store_true",
+        help="with --json, give a validation set the detail of an ordinary set (ids, signs, paths)",
+    )
     return parser
 
 
@@ -312,7 +318,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("\n".join([*lines, *failure_lines(results, quiet, reason)]))
     try:
         if args.json:
-            write_json(Path(args.json), run_document(scored, path, data, args.family))
+            document = run_document(
+                scored, path, data, args.family, validation_detail=args.allow_validation_detail
+            )
+            write_json(Path(args.json), document)
     except OSError as error:
         print(f"eval_nlu: cannot write {args.json}: {error!r}", file=sys.stderr)
         return 2
