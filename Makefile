@@ -60,3 +60,8 @@ real-clips: ; $(PY) python scripts/real_clips.py --url http://localhost:3000
 .PHONY: eval-numbers
 
 eval-numbers: ; $(PY) python -m scripts.eval_numbers $(ARGS)
+
+# E2a
+.PHONY: eval-nlu
+
+eval-nlu: ; $(PY) python scripts/eval_nlu.py $(ARGS)
