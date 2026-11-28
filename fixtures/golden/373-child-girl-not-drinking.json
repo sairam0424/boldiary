@@ -1,0 +1,10 @@
+{
+  "id": "373-child-girl-not-drinking",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बिटिया नहीं पी रही है",
+  "gloss": "the daughter is not drinking",
+  "red": [
+    "CH_CANNOT_DRINK"
+  ]
+}

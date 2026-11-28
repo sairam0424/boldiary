@@ -1,0 +1,10 @@
+{
+  "id": "388-child-advice-if-not-waking",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "अगर बच्चा जगाने पर न जागे तो अस्पताल ले जाना",
+  "gloss": "advice: if the child does not wake when roused, go to hospital",
+  "check": [
+    "CH_LETHARGIC"
+  ]
+}

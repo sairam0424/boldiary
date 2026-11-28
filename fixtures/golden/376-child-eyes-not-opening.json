@@ -1,0 +1,10 @@
+{
+  "id": "376-child-eyes-not-opening",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा आँखें नहीं खोल रहा",
+  "gloss": "the child will not open its eyes",
+  "red": [
+    "CH_LETHARGIC"
+  ]
+}

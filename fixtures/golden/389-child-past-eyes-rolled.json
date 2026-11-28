@@ -1,0 +1,10 @@
+{
+  "id": "389-child-past-eyes-rolled",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "पिछले हफ्ते बच्चे की आँखें पलट गई थीं",
+  "gloss": "last week the child's eyes rolled up",
+  "check": [
+    "CH_CONVULSION"
+  ]
+}

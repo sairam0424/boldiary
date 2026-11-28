@@ -1,0 +1,10 @@
+{
+  "id": "374-child-everything-comes-up",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा जो भी पीता है सब उलट देता है",
+  "gloss": "whatever the child drinks it throws up",
+  "red": [
+    "CH_VOMITS_EVERYTHING"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "370-child-latch-refusal",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्ची छाती नहीं पकड़ रही है",
+  "gloss": "the girl will not latch on to the breast",
+  "red": [
+    "CH_CANNOT_DRINK"
+  ]
+}

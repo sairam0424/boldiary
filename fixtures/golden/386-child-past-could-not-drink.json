@@ -1,0 +1,10 @@
+{
+  "id": "386-child-past-could-not-drink",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "पिछले हफ्ते बच्ची से पानी पिया नहीं जा रहा था",
+  "gloss": "last week she could not drink water",
+  "check": [
+    "CH_CANNOT_DRINK"
+  ]
+}
