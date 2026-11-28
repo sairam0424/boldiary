@@ -12,7 +12,8 @@ taken. `find_bp` reads the words after each blood pressure cue:
   between) are never taken, so "बीपी नहीं लिया वजन 65 किलो" leaves the weight alone;
 * what a speech engine writes for the cue (बीती, नीति, बीपीओ, "ब्लड परेशर") counts as a cue only
   beside a plausible pair, and a word it writes for a number (साथ for साठ) is read as that number
-  only where a blood pressure says one; both readings are always uncertain.
+  only where a blood pressure says one; both readings are always uncertain. बीबी (wife) is no such
+  cue: a normal pair after it reads nothing, a high pair with a connector is the cue-less rule's.
 
 What was heard is kept apart from the value: a systolic of 140 or more with no usable diastolic, a
 swapped pair, or a bare "बीपी हाई है" still raises the yellow check (`bp_check`) although the value
@@ -113,13 +114,20 @@ _PHRASES = (  # ब्लड प्रेशर and रक्त चाप as th
     ("रक्त", "चाप"), ("रक्त", "चाब"),
 )  # fmt: skip
 _RUNS = tuple(head + end for head in ("भी", *_SPOKEN_HEADS) for end in _CUE_ENDS)
+# "बीबी" (wife), written alone or as "बी बी", is an ordinary word and so no cue even beside a normal
+# pair. It stays with the cue-less rule (`_cueless`): a high pair joined by a connector is read.
+_WIFE_ONE = _keys("बीबी")
+_WIFE_TWO = frozenset({(fold(normalize("बी")), fold(normalize("बी")))})
 _CUE_ONE = _keys(
     *_RUNS, *(run + tail for run in _RUNS for tail in _CUE_TAILS),
     *(first + second for first, second in _PHRASES), "बीप", "बीपे",
-)  # fmt: skip
-_CUE_TWO = frozenset(
-    (fold(normalize(first)), fold(normalize(second)))
-    for first, second in (*((h, e) for h in _SPOKEN_HEADS for e in _CUE_ENDS), *_PHRASES)
+) - _WIFE_ONE  # fmt: skip
+_CUE_TWO = (
+    frozenset(
+        (fold(normalize(first)), fold(normalize(second)))
+        for first, second in (*((h, e) for h in _SPOKEN_HEADS for e in _CUE_ENDS), *_PHRASES)
+    )
+    - _WIFE_TWO
 )
 # Pair evidence: systolic 70 to 260 over diastolic 40 to 150, at least ten apart, starting within
 # `_DOUBTFUL_REACH` words of the cue (or ending right before it), no "no" or other cue in between.

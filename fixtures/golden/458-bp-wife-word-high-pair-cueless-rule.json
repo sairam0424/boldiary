@@ -1,0 +1,19 @@
+{
+  "id": "458-bp-wife-word-high-pair-cueless-rule",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीबी एक सौ साठ बटा एक सौ दस",
+  "gloss": "the engine wrote the ordinary word for wife, then a high pair with a connector: read by the cue-less rule as an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

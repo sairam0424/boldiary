@@ -38,7 +38,7 @@ def checks(record):
 # --- class A: the cue is misrecognised, the numbers are right --------------------------------------
 
 CUE_VARIANTS = [
-    ("बीबी", "एक सौ अठारह बटा छिहत्तर", (118, 76)),
+    ("वीटी", "एक सौ अठारह बटा छिहत्तर", (118, 76)),
     ("डीपी", "एक सौ छब्बीस बटा चौरासी", (126, 84)),
     ("पीपी", "एक सौ बाईस बटा अठहत्तर", (122, 78)),
     ("भीपी", "एक सौ चौंतीस बटा छियासी", (134, 86)),
@@ -47,7 +47,7 @@ CUE_VARIANTS = [
     ("वीपी", "एक सौ बयालीस बटा बानवे", (142, 92)),
     ("बीटी", "एक सौ छह बटा छियासठ", (106, 66)),
     ("बीड़ी", "एक सौ पैंतालीस बटा पंचानवे", (145, 95)),
-    ("बी बी", "एक सौ तीस बटा नब्बे", (130, 90)),
+    ("वी पी", "एक सौ तीस बटा नब्बे", (130, 90)),
     ("डी पी", "एक सौ चौबीस बटा अस्सी", (124, 80)),
     ("पी पी", "एक सौ दो बटा बासठ", (102, 62)),
     ("नीति", "एक सौ सोलह बटा चौहत्तर", (116, 74)),
@@ -73,7 +73,7 @@ def test_a_misrecognised_cue_with_a_plausible_pair_reads_it_as_uncertain(cue, sp
 @pytest.mark.parametrize(
     ("cue", "spoken"),
     [
-        ("बीबी", "एक सौ साठ बटा एक सौ दस"),
+        ("बीती", "एक सौ साठ बटा एक सौ दस"),
         ("नीति", "एक सौ सत्तर बटा एक सौ बीस"),
         ("बीपीओ", "एक सौ पचास बटा एक सौ"),
         ("ब्लड परेशर", "एक सौ चालीस बटा एक सौ"),
@@ -89,15 +89,15 @@ def test_a_high_pair_after_a_misrecognised_cue_still_raises_the_check(cue, spoke
 # --- structural evidence -------------------------------------------------------------------------
 
 EVIDENCE_FRAMES = [
-    ("बीबी एक सौ छब्बीस बता चौरासी", (126, 84)),  # a misheard connector
+    ("डीपी एक सौ छब्बीस बता चौरासी", (126, 84)),  # a misheard connector
     ("बीती एक सौ बाईस अठहत्तर", (122, 78)),  # two numbers, no connector
     ("डीपी ऊपर का एक सौ बारह नीचे का सत्तर", (112, 70)),  # the ऊपर का frame
-    ("बीबी 126/84", (126, 84)),  # digits and a slash
+    ("वीपी 126/84", (126, 84)),  # digits and a slash
     ("नीति 118 76", (118, 76)),  # digits, no connector
     ("बीती १३० बटा ९०", (130, 90)),  # Devanagari digits
-    ("एक सौ बीस बटा अस्सी बीबी है", (120, 80)),  # the pair said before the cue
+    ("एक सौ बीस बटा अस्सी बीटी है", (120, 80)),  # the pair said before the cue
     ("पीपी जी एक सौ दस बटा सत्तर", (110, 70)),  # a filler after the cue
-    ("बीबी आज एक सौ तीस बटा नब्बे", (130, 90)),  # a word between the cue and the pair
+    ("डीबी आज एक सौ तीस बटा नब्बे", (130, 90)),  # a word between the cue and the pair
     ("बीपीओ ऊपर का एक सौ आठ नीचे का अड़सठ", (108, 68)),  # a trailing sound on the cue
 ]
 
@@ -135,6 +135,80 @@ def test_a_confusable_word_without_a_plausible_pair_reads_nothing(text):
     record, got = read(text)
     assert got is None
     assert HIGH_CHECK not in checks(record)
+
+
+# --- बीबी (wife) is an ordinary word: no cue for a normal pair, only the cue-less rule for a high one --
+
+WIFE_SPELLINGS = ["बीबी", "बी बी", "बिबी"]
+
+
+@pytest.mark.parametrize("wife", WIFE_SPELLINGS)
+@pytest.mark.parametrize(
+    "frame",
+    [
+        "{w} एक सौ बारह बटा सत्तर",  # connector
+        "{w} 118/76",  # digits and a slash
+        "{w} एक सौ बीस बता अस्सी",  # a misheard connector
+        "{w} ऊपर का एक सौ दस नीचे का सत्तर",  # the ऊपर का frame
+        "{w} एक सौ बाईस अठहत्तर",  # two numbers in a row
+        "एक सौ बीस बटा अस्सी {w} है",  # the pair said before the word
+        "{w} एक सौ दस बटा साथ",  # saath is no sixty: the word is no cue
+    ],
+)
+def test_the_wife_word_is_no_cue_for_a_normal_pair(wife, frame):
+    record, got = read(frame.format(w=wife))
+    assert got is None
+    assert HIGH_CHECK not in checks(record)
+
+
+@pytest.mark.parametrize("wife", WIFE_SPELLINGS)
+@pytest.mark.parametrize(
+    ("frame", "pair"),
+    [
+        ("{w} एक सौ साठ बटा एक सौ दस", (160, 110)),
+        ("{w} 160/110", (160, 110)),
+        ("{w} एक सौ चालीस बाई नब्बे", (140, 90)),
+        ("{w} आज एक सौ तीस बटा नब्बे", (130, 90)),
+    ],
+)
+def test_a_high_pair_after_the_wife_word_is_left_to_the_cueless_rule(wife, frame, pair):
+    record, got = read(frame.format(w=wife))
+    assert got == pair
+    assert record.bp.uncertain is True
+    assert HIGH_CHECK in checks(record)
+
+
+# --- ordinary words that double as look-alike cues -------------------------------------------------
+
+ORDINARY_WORD_WITH_A_NORMAL_PAIR = [
+    "बीबी एक सौ बारह बटा सत्तर",  # wife, right beside the pair
+    "बीती रात दर्द हुआ फिर एक सौ दस बटा सत्तर",  # past: the pair is too far to be evidence
+    "नीति आयोग की बैठक में जाने के बाद एक सौ बीस बटा अस्सी",  # policy: the same
+    "बीप की आवाज़ के बाद नर्स चली गई एक सौ बीस बटा अस्सी",  # beep: the same
+]
+
+
+@pytest.mark.parametrize("text", ORDINARY_WORD_WITH_A_NORMAL_PAIR)
+def test_an_ordinary_word_beside_a_normal_pair_reads_nothing(text):
+    record, got = read(text)
+    assert got is None
+    assert HIGH_CHECK not in checks(record)
+
+
+ORDINARY_WORD_WITH_A_HIGH_PAIR = [
+    ("बीती एक सौ साठ बटा एक सौ दस", (160, 110)),
+    ("नीति एक सौ चालीस बटा नब्बे", (140, 90)),
+    ("बीप एक सौ पचास बटा एक सौ", (150, 100)),
+    ("बीती ऊपर का एक सौ साठ नीचे का एक सौ दस", (160, 110)),
+]
+
+
+@pytest.mark.parametrize(("text", "pair"), ORDINARY_WORD_WITH_A_HIGH_PAIR)
+def test_an_ordinary_word_beside_a_high_pair_is_an_uncertain_reading_with_the_check(text, pair):
+    record, got = read(text)
+    assert got == pair
+    assert record.bp.uncertain is True
+    assert HIGH_CHECK in checks(record)
 
 
 # --- no regressions: a certain reading stays certain -------------------------------------------------
@@ -179,7 +253,7 @@ NUMBER_WORD_VARIANTS = [
     ("बीपी अस्सी साथ है", (80, 60)),
     ("बीपी एक सा बीस बटा अस्सी", (120, 80)),
     ("बीपी एक सा चालीस बटा सौ", (140, 100)),
-    ("बीबी एक सौ दस बटा साथ", (110, 60)),
+    ("डीपी एक सौ दस बटा साथ", (110, 60)),
 ]
 
 

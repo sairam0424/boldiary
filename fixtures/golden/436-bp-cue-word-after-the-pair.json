@@ -2,7 +2,7 @@
   "id": "436-bp-cue-word-after-the-pair",
   "mode": "report",
   "visit_type": "antenatal",
-  "transcript": "एक सौ आठ बटा अड़सठ बीबी है",
+  "transcript": "एक सौ आठ बटा अड़सठ डीपी है",
   "gloss": "the engine wrote a cue-like word after the pair: an uncertain reading",
   "expect": {
     "bp": [
