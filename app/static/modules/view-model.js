@@ -269,3 +269,15 @@ export function replyAction(command) {
 export function voiceTurnAllowed({ corrections, timeouts }) {
   return corrections < MAX_VOICE_CORRECTIONS && timeouts < MAX_VOICE_TIMEOUTS;
 }
+
+const SAMPLE_REPLY_STATES = new Set(["review", "readback", "awaiting-confirm"]);
+
+// The sample buttons are for the demo: a spoken or typed report never shows them, so a recorded clip
+// can neither replace it nor answer for it. The start button stays while there is no draft at all.
+export function sampleControls({ draft, state }) {
+  const isSample = draft !== null && draft.source === "sample";
+  return {
+    start: draft === null || isSample,
+    reply: isSample && SAMPLE_REPLY_STATES.has(state),
+  };
+}

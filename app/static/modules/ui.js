@@ -263,7 +263,17 @@ export function markRowsAmber(fields) {
 }
 
 // Which buttons the card shows right now; the page decides, this only toggles `hidden`.
-export function setControls({ play, stop, confirm, correct, sample, pill, hint }) {
+export function setControls({
+  play,
+  stop,
+  confirm,
+  correct,
+  sample,
+  sampleStart,
+  pill,
+  hint,
+}) {
+  byId("sample-button").hidden = !sampleStart;
   byId("readback-play").hidden = !play;
   byId("stop-button").hidden = !stop;
   byId("confirm-button").hidden = !confirm;

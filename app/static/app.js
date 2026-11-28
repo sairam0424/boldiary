@@ -16,6 +16,7 @@ import {
   pushLevel,
   replyAction,
   rowsFromRecord,
+  sampleControls,
   voiceTurnAllowed,
 } from "./modules/view-model.js";
 import { SttSession, wsUrl } from "./modules/ws-client.js";
@@ -30,11 +31,6 @@ const IST = "Asia/Kolkata";
 const SAMPLE_VISIT = "demo_visit_laxmi";
 const SAMPLE_CORRECTION = "demo_correction_followup";
 const SAMPLE_CONFIRM = "demo_confirm_haan";
-const SAMPLE_BUTTON_STATES = new Set([
-  "review",
-  "readback",
-  "awaiting-confirm",
-]);
 // Shown if the dictionary cannot be fetched, so the one line users wait for is never a bare key.
 const FALLBACK_DICT = Object.freeze({ "status.ready": "सब कुछ तैयार है" });
 
@@ -99,12 +95,14 @@ function go(name) {
 function syncControls() {
   const { draft } = model;
   const showing = draft !== null && state !== "thinking";
+  const sample = sampleControls({ draft, state });
   ui.setControls({
     play: showing,
     stop: state === "readback",
     confirm: showing,
     correct: showing,
-    sample: draft !== null && SAMPLE_BUTTON_STATES.has(state),
+    sample: sample.reply,
+    sampleStart: sample.start,
     pill:
       Boolean(turn && turn.sample) ||
       Boolean(draft && draft.source === "sample"),
