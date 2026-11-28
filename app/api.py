@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.domain.confirm import allows_confirm, interpret_reply
 from app.domain.correct import apply_command, missing_required
@@ -69,7 +69,14 @@ class WordConfIn(BaseModel):
     c: float = Field(ge=0, le=1)
 
 
-Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
+def _not_blank(text: str) -> str:
+    """Refuse text that is only whitespace. The text itself is passed on unchanged."""
+    if not text.strip():
+        raise ValueError("text is blank")
+    return text
+
+
+Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValidator(_not_blank)]
 WordConfs = Annotated[list[WordConfIn], Field(max_length=MAX_WORDS)]
 
 
