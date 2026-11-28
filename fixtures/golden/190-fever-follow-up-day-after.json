@@ -1,0 +1,10 @@
+{
+  "id": "190-fever-follow-up-day-after",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार फॉलो अप परसों",
+  "gloss": "fever, follow-up day after tomorrow",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

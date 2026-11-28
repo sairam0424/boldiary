@@ -1,0 +1,10 @@
+{
+  "id": "182-bleeding-coming-not-stopped",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून का आना नहीं रुका",
+  "gloss": "the flow of blood has not stopped",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

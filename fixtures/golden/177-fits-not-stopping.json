@@ -1,0 +1,10 @@
+{
+  "id": "177-fits-not-stopping",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दौरे नहीं रुक रहे",
+  "gloss": "the fits are not stopping",
+  "red": [
+    "ANC_FITS"
+  ]
+}

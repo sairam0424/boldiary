@@ -1,0 +1,17 @@
+{
+  "id": "199-no-card-nutrition-reply-bp",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "पोषण आहार दिया बीपी 150/100",
+  "transcript": "नहीं बीपी 160/110",
+  "gloss": "no card, nutrition said, bp corrected",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "bp": [
+        160,
+        110
+      ]
+    }
+  }
+}

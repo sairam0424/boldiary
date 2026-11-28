@@ -1,0 +1,10 @@
+{
+  "id": "179-fits-are-occurring",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दौरे लग रहे हैं",
+  "gloss": "fits are occurring",
+  "red": [
+    "ANC_FITS"
+  ]
+}

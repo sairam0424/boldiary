@@ -1,0 +1,10 @@
+{
+  "id": "191-follow-up-tomorrow-no-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप कल बुखार नहीं है",
+  "gloss": "follow-up tomorrow, there is no fever",
+  "negated": [
+    "fever"
+  ]
+}

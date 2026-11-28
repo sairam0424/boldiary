@@ -1,0 +1,10 @@
+{
+  "id": "196-child-never-wakes",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा उठता ही नहीं",
+  "gloss": "the child never wakes up",
+  "red": [
+    "CH_LETHARGIC"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "189-bleeding-follow-up-tomorrow",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आया फॉलो अप कल",
+  "gloss": "bleeding came, follow-up tomorrow",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

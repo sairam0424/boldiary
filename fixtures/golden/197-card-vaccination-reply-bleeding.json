@@ -1,0 +1,16 @@
+{
+  "id": "197-card-vaccination-reply-bleeding",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नहीं खून आ रहा है",
+  "gloss": "antenatal card, vaccination said, reply: bleeding",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B01",
+  "added": [
+    "ANC_BLEEDING"
+  ]
+}

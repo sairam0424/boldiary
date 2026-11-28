@@ -1,0 +1,16 @@
+{
+  "id": "198-card-vaccination-reply-water",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नहीं पानी निकल रहा है",
+  "gloss": "antenatal card, vaccination said, reply: water leaking",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B01",
+  "added": [
+    "ANC_WATER_LEAKING"
+  ]
+}

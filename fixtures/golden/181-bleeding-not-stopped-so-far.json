@@ -1,0 +1,10 @@
+{
+  "id": "181-bleeding-not-stopped-so-far",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून अब तक नहीं रुका",
+  "gloss": "the bleeding has not stopped so far",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "185-what-to-tell-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "क्या बताऊँ खून बह रहा है",
+  "gloss": "what shall I say, there is bleeding",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}
