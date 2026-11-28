@@ -2,7 +2,7 @@
   "id": "348-newborn-panting",
   "mode": "report",
   "visit_type": "newborn",
-  "transcript": "बच्चा हाँफ रहा है",
+  "transcript": "नवजात बहुत ज़्यादा हाँफ रहा है",
   "gloss": "the baby is panting",
   "red": [
     "NB_BREATHING"

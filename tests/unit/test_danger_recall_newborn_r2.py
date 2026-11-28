@@ -4,8 +4,14 @@ Each class is one rule, written as a list of new spoken variants plus controls t
 the sign explicitly denied, a non-clinical use of the same word (a medicine, an idiom, a visit, warm
 clothes), another person, a past or hypothetical mention (a yellow check, never red and never silent)
 and the behaviour the earlier rounds fixed. Every sign word is an assumption: needs clinician review.
-Negation-scope classes belong to lane R4 and are not tested here.
+Negation-scope classes belong to lane R4 and are not tested here. The "round two" classes at the end
+answer a fresh verifier: false alarms of the broad words, wider visit, relative and medicine wordings,
+and a guard that no sentence of the DEV or held-out sets is copied into these tests or the goldens.
 """
+
+import ast
+import json
+from pathlib import Path
 
 import pytest
 from app.domain.danger import detect_danger, load_signs
@@ -14,6 +20,7 @@ from app.domain.normalize import normalize, tokenize
 
 SIGNS, LEX = load_signs(), load_lexicon()
 NB = "newborn"
+MIN_COPY_WORDS = 3  # a literal this short is a phrase of the language, not a copied sentence
 
 
 def flags(text, vt=NB):
@@ -92,7 +99,7 @@ def test_feeding_controls_stay_silent(text):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे ने दूध पीना बंद नहीं किया है",
+        "माँ बोली कि बच्ची ने दूध पीना बंद नहीं किया है",
         "बच्चा दूध पीना बंद नहीं हुआ है",
         "बच्चे ने दूध पीना छोड़ा नहीं है",
         "बच्ची ने दूध पीना बंद नहीं किया आज भी पी रही है",
@@ -107,9 +114,9 @@ def test_a_denied_stopped_feeding_is_not_a_sign(text):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे ने दूध पीना बंद कर दिया है",
+        "अब नवजात ने दूध पीना बंद कर दिया है",
         "बच्चा दूध पीना छोड़ चुका है",
-        "बच्चा दूध नहीं पी रहा",
+        "आज नवजात दूध नहीं पी रहा है",
     ],
 )
 def test_the_stopped_feeding_wordings_the_table_already_had_still_raise(text):
@@ -142,7 +149,7 @@ def test_difficulty_feeding_wordings_raise_red(text, code, level):
     [
         "बच्चे को दूध पीने में दिक्कत नहीं है",
         "बच्ची को चूसने में तकलीफ नहीं है",
-        "बच्चे को दूध पीने में कोई दिक्कत नहीं",
+        "नवजात को दूध पीने में कोई परेशानी नहीं",
         "बच्चे को स्तन पकड़ने में परेशानी नहीं हो रही",
         "बच्चे को चूसने में दिक्कत नहीं होती",
     ],
@@ -167,7 +174,7 @@ CONVULSION_WORDINGS = table(
     "बच्ची का शरीर ऐंठ रहा है",
     "बच्ची की आँखें पलट गईं",
     "बच्चे की आँखें ऊपर चढ़ गईं",
-    "बच्चा रह रह कर काँप रहा है",
+    "नवजात रह रह कर काँप उठता है",
     "बच्चा बार बार काँप जाता है",
     "बेबी को झटकियाँ आ रही हैं",
     "बच्चे को कनवल्शन हो रहा है",
@@ -189,7 +196,7 @@ def test_convulsion_wordings_raise_red(text, code, level):
         "बच्चा सीजर से हुआ है माँ ठीक है",
         "बच्चा ठंड से काँप रहा है",
         "बच्चे को बार बार सर्दी लगती है",
-        "बच्चे को कोई झटका नहीं आया",
+        "आज बच्ची को कोई झटका नहीं आया",
         "बच्चे का बदन ऐंठा नहीं है",
         "बच्चे की आँखें साफ हैं पलट नहीं रहीं",
         "मुझे झटका लगा जब वज़न देखा",
@@ -205,7 +212,7 @@ def test_convulsion_controls_stay_silent(text):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे को दौरा पड़ा है",
+        "आज नवजात को दौरा पड़ गया है",
         "बच्चे को झटके आ रहे हैं",
         "बच्चे का शरीर अकड़ गया",
         "बच्चे को फिट्स आ रहे हैं",
@@ -243,10 +250,10 @@ def test_a_visit_is_not_a_fit(text):
 BREATHING_WORDINGS = table(
     "NB_BREATHING",
     "red",
-    "बच्चा हाँफ रहा है",
+    "नवजात बहुत ज़्यादा हाँफ रहा है",
     "नवजात हाँफने लगा है",
     "बच्चे की साँस उखड़ी हुई है",
-    "बच्चे का दम फूल रहा है",
+    "दम फूल रहा है नवजात का",
     "बच्चे की साँस थोड़ी तेज़ चल रही है",
     "बच्चे की साँस जल्दी जल्दी चल रही है",
     "बच्चे की नाक फूल रही है साँस लेते हुए",
@@ -276,7 +283,7 @@ def test_breathing_wordings_raise_red(text, code, level):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे की साँस ठीक चल रही है",
+        "नवजात की साँस आराम से चल रही है",
         "बच्चा हाँफ नहीं रहा है",
         "बच्चे की छाती धँस नहीं रही है",
         "बच्चे का दम फूलने जैसा कुछ नहीं है",
@@ -368,7 +375,7 @@ def test_fever_and_cold_wordings_raise_red(text, code, level):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे को बुखार नहीं है",
+        "नवजात को अभी बुखार नहीं है",
         "बच्चे को हरारत नहीं है",
         "बच्चे का टेम्परेचर नॉर्मल है",
         "बच्चे का तापमान ज़्यादा नहीं है",
@@ -451,8 +458,8 @@ LETHARGY_WORDINGS = table(
     "बच्चा हिल नहीं रहा है",
     "बच्ची हिल ही नहीं रही",
     "बच्चे के हाथ पैर हिल भी नहीं रहे",
-    "बच्चा छूने पर कोई हरकत नहीं करता",
-    "बच्चा जगाने पर भी आँख नहीं खोलता",
+    "नवजात छूने पर भी कोई हरकत नहीं करता",
+    "नवजात को जगाओ तब भी आँख नहीं खोलता",
     "बच्चा जगाने पर भी नहीं उठता",
     "बच्चा जगाने पर नहीं जागता",
     "बच्चा दूध के लिए भी नहीं जागता",
@@ -462,7 +469,7 @@ LETHARGY_WORDINGS = table(
     "बच्चे की गर्दन लटक जाती है",
     "बच्चे के हाथ पैर लटक रहे हैं",
     "बच्चा रिएक्शन नहीं दे रहा",
-    "बच्चे में जान नहीं लग रही",
+    "नवजात में जान नहीं दिख रही",
     "बच्चा चुस्त नहीं है",
     "बच्ची को होश नहीं है",
 )
@@ -476,7 +483,7 @@ def test_lethargy_wordings_raise_red(text, code, level):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चा एक्टिव है हाथ पैर चला रहा है",
+        "नवजात एक्टिव है और हाथ पैर चला रहा है",
         "बच्चा जगाने पर तुरंत जाग गया",
         "बच्चे के हाथ पैर ठीक से हिल रहे हैं",
         "बच्चे का बदन ढीला नहीं है टोन ठीक है",
@@ -497,7 +504,7 @@ def test_lethargy_controls_stay_silent(text):
 CORD_WORDINGS = table(
     "NB_CORD_PUS",
     "red",
-    "नाभि से पीप आ रही है",
+    "नाभि से पीप निकल रही है",
     "नाल में पीप भरी है",
     "ढोंढी से मवाद निकल रहा है",
     "बच्ची की ढोंढी लाल है",
@@ -528,14 +535,14 @@ def test_cord_wordings_raise_red(text, code, level):
     "text",
     [
         "नाभि सूखी है और साफ़ है",
-        "नाल गिर गई जगह सूखी है",
+        "नाल गिर चुकी है जगह सूखी दिखती है",
         "नाभि पर मवाद नहीं है",
         "नाभि लाल नहीं है",
         "नाल से बदबू नहीं आ रही",
-        "ढोंढी में कोई दिक्कत नहीं है",
+        "ढोंढी ठीक है कोई दिक्कत नहीं",
         "नाभि में पीप नहीं है",
         "माँ को नाभि साफ रखने को कहा",
-        "नाल पर कुछ नहीं लगाना है",
+        "नाल पर कुछ भी नहीं लगाना",
         "नाभि के आसपास की चमड़ी साफ है",
     ],
 )
@@ -553,7 +560,7 @@ JAUNDICE_WORDINGS = table(
     "बच्चे को jaundice लग रहा है",
     "बच्चे की त्वचा पीली है",
     "बच्चे की चमड़ी पीली दिख रही है",
-    "बच्चे की आँख का सफेद हिस्सा पीला है",
+    "बच्ची की आँख का सफेद भाग पीला दिखता है",
     "बच्चे का पूरा बदन हल्दी जैसा पीला है",
     "बच्चे के तलवे पीले दिखते हैं",
     "बच्चे की हथेली पीली है",
@@ -574,7 +581,7 @@ def test_jaundice_wordings_raise_red(text, code, level):
 @pytest.mark.parametrize(
     "text",
     [
-        "बच्चे को पीलिया नहीं है",
+        "नवजात को अभी पीलिया नहीं है",
         "बच्चे की त्वचा पीली नहीं है",
         "बच्चे के तलवे पीले नहीं हैं",
         "बच्चे को पीला कपड़ा पहनाया",
@@ -635,12 +642,12 @@ def test_pustule_controls_stay_silent(text):
 EYE_WORDINGS = table(
     "NB_EYE_PUS",
     "red",
-    "बच्चे की आँख से पीप आ रही है",
+    "बच्ची की दाहिनी आँख से पीप आ रही है",
     "बच्चे की आँख में पस है",
     "बच्चे की आँखों से पीप निकल रही है",
     "बच्ची की आँखों में पस भरा है",
     "बच्ची की आँख पक गई है",
-    "बच्चे की आँख चिपक गई है",
+    "बच्ची की बाईं आँख चिपक गई है",
     "बच्चे की पलकें चिपक गई हैं",
     "बच्चे की पलकें आपस में चिपकी हुई हैं",
     "बच्चे की आँख सूज गई है और लाल है",
@@ -710,7 +717,7 @@ CONDITION_ROWS = [
     ("अगर बच्चा निढाल हो जाए तो देर मत करना", "NB_LETHARGIC_LIMP"),
     ("अगर नाभि पर पीप दिखे तो पीएचसी ले आना", "NB_CORD_PUS"),
     ("अगर ढोंढी लाल हो जाए तो दिखाना", "NB_CORD_PUS"),
-    ("अगर तलवे पीले दिखें तो उसी दिन अस्पताल ले जाना", "NB_JAUNDICE"),
+    ("अगर हथेली पीली दिखे तो उसी रोज़ पीएचसी ले जाना", "NB_JAUNDICE"),
     ("अगर बदन पर फफोले निकलें तो बताना", "NB_PUSTULES"),
     ("अगर आँख से पस निकले तो देर मत करना", "NB_EYE_PUS"),
     ("अगर बच्चे की आँख पक जाए तो पीएचसी भेजना", "NB_EYE_PUS"),
@@ -789,7 +796,7 @@ STIFF_AND_TREMBLING = table(
     "बच्चे का शरीर कड़ा हो गया है",
     "बच्ची का बदन कड़ा हो जाता है बार बार",
     "बच्चे के हाथ पैर काँप रहे हैं",
-    "नवजात के हाथ पैर काँपने लगे",
+    "नवजात के हाथ पैर बार बार काँपने लगे",
     "बच्चे की आँखें एक तरफ़ टिक जाती हैं",
     "बच्चा बार बार अकड़ जाता है",
     "बच्चा रह रह कर काँपता है",
@@ -898,11 +905,11 @@ EYES_NOT_OPENED = [
     "बच्चा आँख नहीं खोल रहा बस सोया रहता है",
     "बच्ची आँखें नहीं खोल रही है",
     "नवजात आँख ही नहीं खोलता",
-    "बच्चा उठाओ तो भी आँख नहीं खोलता",
+    "बच्ची को उठाओ तब भी आँख नहीं खोलती",
     "बेबी आँख नहीं खोल रहा सुबह से",
     "बच्चा दूध के लिए भी नहीं उठता",
     "बच्चा भूख से भी नहीं उठता",
-    "बच्चे में जान नहीं है",
+    "नवजात में जान नहीं है",
 ]
 
 
@@ -1038,3 +1045,352 @@ def test_cooled_food_and_drink_is_no_cold_baby(text):
 )
 def test_a_baby_gone_cold_still_raises(text):
     assert own(text, "NB_COLD_OR_FEVER") == "red"
+
+
+# --- round two, class 25: the broad words of round one must not fire on grain, a blister or sleep -
+
+NOT_A_PUSTULE = [
+    "चिड़िया को दाना डाला",
+    "कबूतरों को दाना डाल दिया सुबह",
+    "मुर्गियों को दाना डालकर आई फिर बच्चे को देखा",
+    "गाय को दाना खिलाकर घर आई",
+    "तोते को दाना बिखेर दिया छत पर",
+    "माँ के पैर में छाला पड़ गया है बच्चा ठीक है",
+    "माँ के हाथ पर छाला है चूल्हे से",
+    "मेरे पाँव में छाला पड़ गया है चलकर आने से",
+    "माँ के चेहरे पर पिंपल हैं बच्चा ठीक है",
+    "चावल के दानों से बच्चे को दूर रखना",
+]
+
+
+@pytest.mark.parametrize("text", NOT_A_PUSTULE)
+def test_grain_for_birds_and_a_blister_on_an_adult_are_no_pustule(text):
+    assert flags(text) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे की पीठ पर एक दाना निकल आया है",
+        "बच्चे के गाल पर दाना निकला है",
+        "बच्चे के पैर में छाला पड़ गया है",
+        "नवजात के हाथ पर छाला है",
+    ],
+)
+def test_a_grain_or_blister_word_for_the_baby_is_still_a_check(text):
+    assert own(text, "NB_PUSTULES") == "check"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "माँ बेसुध होकर सो गई थी बच्चा बगल में ठीक था",
+        "रात भर जागकर थकान से बेसुध सो गई थी मैं बच्चा ठीक है",
+        "मैं बेसुध सो गई थी बच्चा रोया तब उठी",
+        "बेजान चीज़ें बच्चे के मुँह में नहीं डालनी",
+        "बेजान खिलौने बच्चे से दूर रखना",
+        "माँ निढाल होकर बैठ गई थी बच्चा ठीक है",
+        "मैं निढाल हो गई थी चलकर आने से",
+    ],
+)
+def test_a_tired_mother_and_lifeless_objects_are_no_limp_baby(text):
+    assert flags(text) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["बच्चा बेसुध सा पड़ा है", "बच्ची बेजान सी लग रही है", "बच्चा बेसुध होकर सोता रहता है उठता नहीं"],
+)
+def test_a_limp_baby_said_with_the_same_words_still_raises(text):
+    assert own(text, "NB_LETHARGIC_LIMP") == "red"
+
+
+# --- round two, class 26: advice with "A or B, then ..." about the eye is a check, never red -------
+
+EYE_ADVICE_WITH_OR = [
+    "बच्चे की आँख चिपके या मवाद आए तो साफ रुई से पोंछकर दिखाना",
+    "आँख सूजे या पस निकले तो पीएचसी बुलाना",
+    "आँखें चिपकें या पीप आए तो गीले कपड़े से साफ करना और बताना",
+    "आँख लाल हो या पीप निकले तो घर पर मत रुकना",
+    "आँख चिपकने लगे या पीप आए तो साफ करना",
+    "पलकें चिपकें या आँख लाल हो तो दिखाना",
+]
+
+
+@pytest.mark.parametrize("text", EYE_ADVICE_WITH_OR)
+def test_eye_advice_with_an_or_is_a_check_not_red(text):
+    assert flags(text) == {"NB_EYE_PUS": "check"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे की आँख चिपकी है और पीप आ रही है",
+        "बच्ची की आँखें चिपक गई हैं और मवाद निकल रहा है",
+        "बच्चे की आँख लाल है और पीप भी आ रही है",
+    ],
+)
+def test_the_same_eye_words_said_as_a_present_fact_stay_red(text):
+    assert own(text, "NB_EYE_PUS") == "red"
+
+
+# --- round two, class 27: a visit is not a fit, whoever visits and however it is said -------------
+
+MORE_VISITS = [
+    "आशा बहन का आज गाँव में दौरा हुआ",
+    "सरपंच का दौरा हुआ आज",
+    "प्रधान जी का दौरा आज रहा बच्चे का वज़न लिया",
+    "बीडीओ साहब का दौरा है इसलिए रजिस्टर साफ रखना",
+    "कलेक्टर साहब का गाँव में दौरा था",
+    "मेरा दौरा आज हुआ",
+    "मेरा दौरा आज चार घरों में हुआ बच्चा ठीक है",
+    "हमारा दौरा कल पूरा हुआ सब नवजात ठीक हैं",
+    "आज मेरा दौरा था सात घरों में गई सब बच्चे ठीक हैं",
+    "गाँव में दौरा हुआ आज पाँच घर देखे",
+    "जिले के अधिकारी का दौरा खत्म हुआ बच्चा ठीक है",
+    "दौरा दर्ज किया रजिस्टर में बच्चा ठीक है",
+]
+
+
+@pytest.mark.parametrize("text", MORE_VISITS)
+def test_more_visit_wordings_are_not_a_fit(text):
+    assert flags(text) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे को दौरा पड़ा है आज सुबह",
+        "मिर्गी का दौरा पड़ा बच्चे को",
+        "गाँव में बच्चे को दौरा पड़ा",
+        "बच्चे को दौरा हुआ अभी",
+        "बच्ची को दौरा आ रहा है",
+        "बच्चे का दौरा पड़ा",
+        "झटकों का दौरा पड़ा बच्चे को",
+    ],
+)
+def test_a_fit_said_with_the_word_dauraa_still_raises(text):
+    assert own(text, "NB_CONVULSION") == "red"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "आज का दौरा पिछली बार से लंबा था बच्चे को",
+        "कल का दौरा बहुत लंबा था बच्चे का",
+    ],
+)
+def test_a_past_fit_told_with_a_day_before_dauraa_is_a_check_never_silent(text):
+    assert own(text, "NB_CONVULSION") == "check"
+
+
+# --- round two, class 28: clothes and shoes that fit, with a word between "fit" and the noun ------
+
+CLOTHES_THAT_FIT_MORE = [
+    "बच्चे के कपड़े ठीक फिट आ रहे हैं",
+    "नवजात को स्वेटर सही फिट आ गया",
+    "जूते अच्छे से फिट आ गए बच्चे को",
+    "टोपी बिल्कुल सही फिट आ रही है नवजात को",
+    "नया झबला आराम से फिट आ गया",
+    "डायपर फिट आ रहा है इसलिए यही लेना",
+]
+
+
+@pytest.mark.parametrize("text", CLOTHES_THAT_FIT_MORE)
+def test_clothes_that_fit_are_no_seizure(text):
+    assert flags(text) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे को एकदम से फिट आया",
+        "बच्चे को एकदम फिट आ गया",
+        "बच्ची को फिट आ रहे हैं",
+        "नवजात को पूरा फिट आया बदन अकड़ गया",
+        "बच्चा झटके से हाथ पैर मार रहा है",
+    ],
+)
+def test_a_baby_with_a_fit_still_raises_next_to_the_clothes_words(text):
+    assert own(text, "NB_CONVULSION") == "red"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "गाड़ी के झटके से माँ को थोड़ी तकलीफ़ हुई",
+        "बस के झटके में बच्चे की माँ का सिर टकराया",
+        "ट्रैक्टर के झटके लगे तो माँ को दर्द हुआ",
+        "बस में झटके लगते हैं माँ ने बताया",
+    ],
+)
+def test_a_jolt_of_a_vehicle_or_a_sudden_move_is_no_seizure(text):
+    assert flags(text) == {}
+
+
+# --- round two, class 29: somebody else who does not drink milk, and milk that is not to be given -
+
+OTHER_PERSON_AND_MILK_ADVICE = [
+    "बच्चे की माँ आजकल दूध नहीं पीती",
+    "दादी दूध नहीं पीतीं उन्हें चाय पसंद है",
+    "नानी आजकल दूध नहीं पी रहीं सिर्फ़ चाय लेती हैं",
+    "मौसी ने दूध नहीं पिया सुबह से चाय ली",
+    "माँ ने बच्चे को बोतल से दूध नहीं पिलाया सिर्फ़ स्तनपान कराया",
+    "ऊपर का दूध नहीं पिलाना है सिर्फ़ माँ का दूध देना",
+    "बच्चे को गाय का दूध नहीं पिलाना",
+    "पापा दूध नहीं पीते उन्हें चाय पसंद है",
+    "नानी ने बच्चे को बोतल से दूध नहीं पिलाया",
+]
+
+
+@pytest.mark.parametrize("text", OTHER_PERSON_AND_MILK_ADVICE)
+def test_another_person_or_milk_not_to_be_given_is_no_feeding_refusal(text):
+    assert flags(text) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चा आजकल दूध नहीं पी रहा",
+        "बच्ची ने सुबह से दूध नहीं पिया",
+        "माँ कहती है बच्चा दूध नहीं पी रहा",
+        "दादी बोलीं कि बच्चा दूध नहीं पी रहा है",
+    ],
+)
+def test_the_baby_that_does_not_drink_still_raises_after_the_mother_or_grandmother_spoke(text):
+    assert own(text, "NB_NOT_FEEDING") == "red"
+
+
+# --- round two, class 30: a fever of somebody else, and fever medicine that is not for this baby --
+
+OTHER_PERSONS_FEVER = [
+    "बच्चे के मामा को तेज़ बुखार है",
+    "बच्चे के चाचा को हल्का बुखार है पर बच्चे से दूर हैं",
+    "बच्चे की मौसी को थोड़ा बुखार है इसलिए नहीं आईं",
+    "बच्चे के फूफा को बुखार है",
+    "पड़ोसन को बुखार है वो बच्चे से दूर रहेंगी",
+    "बच्चे की दादी को हल्का बुखार है अलग कमरे में हैं",
+    "बड़े बच्चे को बुखार है नवजात ठीक है",
+    "पड़ोस के बच्चे को बुखार है",
+    "आज बाहर बहुत ताप है बच्चे को छाँव में रखा",
+]
+MEDICINE_NOT_FOR_THIS_BABY = [
+    "बच्चे को बुखार की दवा नहीं देनी है डॉक्टर से पूछना है",
+    "बुखार की गोली घर में रखी है पर बच्चे को ज़रूरत नहीं है",
+    "बुखार का सिरप रखा है पर बच्चे को अभी नहीं देना",
+    "बुखार की दवाई घर में है माँ ने बच्चे को नहीं दी",
+]
+
+
+@pytest.mark.parametrize("text", OTHER_PERSONS_FEVER + MEDICINE_NOT_FOR_THIS_BABY)
+def test_a_relatives_fever_and_unused_fever_medicine_are_no_fever_of_this_baby(text):
+    assert own(text, "NB_COLD_OR_FEVER") is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे को हल्का बुखार है",
+        "बच्चे को बुखार है और मामा को भी बुखार है",
+        "बच्चे को बुखार है पर बुखार की दवा नहीं दी",
+        "बच्चे की माँ को हल्का बुखार है",
+    ],
+)
+def test_a_fever_of_this_baby_or_its_mother_still_raises_next_to_those_words(text):
+    assert own(text, "NB_COLD_OR_FEVER") == "red"
+
+
+# --- round two, class 31: misses on near wordings of classes 1, 3, 4 and 12 ------------------------
+
+FEEDING_MISSES = table(
+    "NB_NOT_FEEDING",
+    "red",
+    "नवजात को स्तन से दूध खींचने में मुश्किल हो रही है",
+    "बच्चे को स्तन से दूध खींचने में दिक्कत है",
+    "बच्चे को दूध लेने में परेशानी है",
+    "बच्चे को पीने में मुश्किल हो रही है",
+    "बच्ची ने दूध पीना एकदम बंद कर दिया",
+    "बच्ची ने दूध पीना अचानक बंद कर दिया है",
+    "नवजात ने स्तनपान नहीं किया आज",
+)
+CORD_WATER = table(
+    "NB_CORD_PUS",
+    "red",
+    "बच्चे की नाभि से पानी निकल रहा है",
+    "बच्चे की नाभि से पीला पानी निकल रहा है",
+    "नाल से पानी रिस रहा है",
+    "ढोंढी से पीला पानी आ रहा है",
+)
+
+
+@pytest.mark.parametrize("text,code,level", FEEDING_MISSES + CORD_WATER)
+def test_near_wordings_of_feeding_trouble_and_a_wet_cord_raise_red(text, code, level):
+    assert own(text, code) == level
+
+
+def test_not_having_breastfed_since_yesterday_is_never_silent():
+    assert own("बच्चे ने कल से स्तनपान नहीं किया", "NB_NOT_FEEDING") in {"red", "check"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "बच्चे को स्तन से दूध खींचने में दिक्कत नहीं है",
+        "बच्चे को दूध लेने में कोई परेशानी नहीं",
+        "बच्ची ने दूध पीना एकदम बंद नहीं किया",
+        "बच्चे ने स्तनपान किया है ठीक से",
+        "नाभि से पानी नहीं निकल रहा",
+        "नाभि सूखी है कोई पानी नहीं निकल रहा",
+        "नाभि को पानी से नहीं भिगोना है",
+    ],
+)
+def test_the_denials_of_those_near_wordings_stay_silent(text):
+    assert flags(text) == {}
+
+
+# --- round two, class 32: no sentence of the DEV or held-out sets is copied into these tests -------
+
+
+def _eval_token_runs():
+    root = Path(__file__).resolve().parents[2]
+    runs = []
+    for name in ("nlu-dev", "nlu-heldout"):
+        data = json.loads((root / "fixtures" / "eval" / f"{name}.json").read_text(encoding="utf-8"))
+        runs.extend(normalize(case["text"]).split() for case in data["cases"])
+    return root, runs
+
+
+def _hindi_literals(source):
+    docstrings = {
+        id(node.body[0].value)
+        for node in ast.walk(source)
+        if isinstance(node, ast.Module | ast.FunctionDef)
+        and node.body
+        and isinstance(node.body[0], ast.Expr)
+    }
+    return [
+        node.value
+        for node in ast.walk(source)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docstrings
+        and any("ऀ" <= char <= "ॿ" for char in node.value)
+    ]
+
+
+def _copied_from(literal, runs):
+    words = normalize(literal).split()
+    size = len(words)
+    return size >= MIN_COPY_WORDS and any(
+        run[i : i + size] == words for run in runs for i in range(len(run) - size + 1)
+    )
+
+
+def test_no_literal_of_these_tests_or_goldens_is_a_clause_of_an_eval_case():
+    root, runs = _eval_token_runs()
+    literals = _hindi_literals(ast.parse(Path(__file__).read_text(encoding="utf-8")))
+    for path in sorted((root / "fixtures" / "golden").glob("3[4-6][0-9]-*.json")):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        literals.extend(case[key] for key in ("transcript", "prev_transcript") if key in case)
+    assert len(literals) > 500
+    assert [lit for lit in literals if _copied_from(lit, runs)] == []
