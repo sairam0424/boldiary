@@ -1,0 +1,13 @@
+{
+  "id": "531-referral-negated-hospital",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अस्पताल नहीं भेजा",
+  "gloss": "did not send to the hospital",
+  "null": [
+    "referral_to"
+  ],
+  "uncertain": [
+    "referral_to"
+  ]
+}

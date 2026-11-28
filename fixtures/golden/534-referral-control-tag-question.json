@@ -1,0 +1,10 @@
+{
+  "id": "534-referral-control-tag-question",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीएचसी रेफर किया ना",
+  "gloss": "referred to the PHC, right?",
+  "expect": {
+    "referral_to": "PHC"
+  }
+}

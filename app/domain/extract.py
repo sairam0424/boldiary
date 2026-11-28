@@ -126,6 +126,19 @@ _DECIDING_ORIGINS = frozenset({"button", "default"})  # a button, or the househo
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
 _REFERRAL_VERBS = _keys("रेफर", "refer", "भेजा", "भेजी")
+# Tokens after a place or verb in which a "नहीं" still takes the referral back.
+_REFERRAL_NEG_REACH = 3
+_BUT = _key("बल्कि")  # "पीएचसी नहीं बल्कि सीएचसी"
+_OTHERWISE = _key("तो")  # "भेजा नहीं तो ...": "otherwise", no taking back
+# What may stand between a referral word and its "नहीं": the other referral verb, a light verb or a
+# particle ("रेफर नहीं किया", "भेजा ही नहीं गया", "पीएचसी को नहीं भेजा").
+_REFERRAL_BRIDGE = (
+    _REFERRAL_VERBS
+    | _IFA_PARTICLES
+    | _IFA_AUX
+    | _keys(*_IFA_COPULAS)
+    | _keys("किया", "की", "कीं", "कर", "करना", "करने", "करवाया", "दिया", "को")
+)
 _VISIT_WORD = _key("विजिट")  # "विज़िट" and "विजिट" fold to the same key
 _VISIT_WORDS = frozenset({_VISIT_WORD})
 _FOLLOW_UP = "follow-up"
@@ -575,15 +588,84 @@ def _near_a_verb(verbs: Sequence[int], i: int) -> bool:
     return any(abs(i - v) - 1 <= _REFERRAL_PLACE_REACH for v in nearest)
 
 
-def _find_referral_to(u: _Utterance) -> Fld[Any]:
-    verbs = [i for i, t in enumerate(u.canon) if t.key in _REFERRAL_VERBS]
-    for i, token in enumerate(u.canon):
-        place = (
-            token.key if token.key in _PLACES else "hospital" if token.key == _HOSPITAL else None
-        )
-        if place is None or not _near_a_verb(verbs, i):
-            continue
+def _place_at(u: _Utterance, i: int) -> str | None:
+    """The referral place word at token `i`, or None."""
+    if not 0 <= i < len(u.canon):
+        return None
+    key = u.canon[i].key
+    return key if key in _PLACES else "hospital" if key == _HOSPITAL else None
+
+
+def _nearest_verb(verbs: Sequence[int], i: int) -> int:
+    """The referral verb (token indexes `verbs`, sorted, not empty) nearest to token `i`; the verb
+    after it when two are as near (the verb comes last: "पीएचसी भेजा")."""
+    at = bisect_left(verbs, i)
+    return min(verbs[max(0, at - 1) : at + 1], key=lambda v: (abs(i - v), -v))
+
+
+def _negator_after(u: _Utterance, at: int) -> int | None:
+    """The "नहीं" that takes back the word at token `at`: only verbs, light verbs and particles
+    stand between them ("रेफर नहीं किया", "भेजा ही नहीं गया"), so a "नहीं" of the next clause is
+    not read. A bare "न" counts only before such a word, a tag question "ना" never does."""
+    for j in range(at + 1, min(len(u.canon), at + 1 + _REFERRAL_NEG_REACH)):
+        if u.is_key(j, _NO):
+            return None if u.is_key(j + 1, _OTHERWISE) else j
+        if u.is_key(j, _TAG_NO) and u.is_key(j + 1, _REFERRAL_BRIDGE):
+            return j
+        if not u.is_key(j, _REFERRAL_BRIDGE):
+            return None
+    return None
+
+
+def _referral_negator(u: _Utterance, verbs: Sequence[int], place: int) -> tuple[int, int] | None:
+    """(the token of the "नहीं", the verb it belongs to) when the referral of the place at token
+    `place` is taken back: a "नहीं" after the place, after its nearest verb or right before it."""
+    verb = _nearest_verb(verbs, place)
+    for negator in (_negator_after(u, place), _negator_after(u, verb)):
+        if negator is not None:
+            return negator, verb
+    return (verb - 1, verb) if _is_negator(u, verb - 1) else None
+
+
+def _place_after_no(u: _Utterance, verbs: Sequence[int], negator: int) -> int | None:
+    """The token of the place said right after a taking-back "नहीं" ("पीएचसी नहीं सीएचसी भेजा",
+    "एमओ नहीं बल्कि पीएचसी"), or None."""
+    at = negator + 1 + int(u.is_key(negator + 1, _BUT))
+    return at if _place_at(u, at) is not None and _near_a_verb(verbs, at) else None
+
+
+def _referral_place(u: _Utterance, verbs: Sequence[int], i: int) -> Fld[Any]:
+    """The place at token `i`, which stands near a referral verb. A "नहीं" that takes the referral
+    back leaves it empty and uncertain; a place said right after it is the place, uncertain (the
+    later reading wins, as for a corrected number)."""
+    place = _place_at(u, i)
+    token = u.canon[i]
+    taken_back = _referral_negator(u, verbs, i)
+    if taken_back is None:
         return _spoken(place, u.quote(token.start, token.end))
+    negator, verb = taken_back
+    later = _place_after_no(u, verbs, negator)
+    if later is not None:
+        words = u.canon[later]
+        return _spoken(_place_at(u, later), u.quote(words.start, words.end), uncertain=True)
+    first, last = min(i, negator, verb), max(i, negator, verb)
+    return _unreadable(u.quote(u.canon[first].start, u.canon[last].end))
+
+
+def _find_referral_to(u: _Utterance) -> Fld[Any]:
+    """The first place near a referral verb that is not taken back; if every one is, the first of
+    them, empty and uncertain."""
+    verbs = [i for i, t in enumerate(u.canon) if t.key in _REFERRAL_VERBS]
+    taken_back: Fld[Any] | None = None
+    for i in range(len(u.canon)):
+        if _place_at(u, i) is None or not _near_a_verb(verbs, i):
+            continue
+        found = _referral_place(u, verbs, i)
+        if found.value is not None:
+            return found
+        taken_back = taken_back or found
+    if taken_back is not None:
+        return taken_back
     if verbs:  # "रेफर किया" with no place: heard, not placed
         verb = u.canon[verbs[0]]
         return _unreadable(u.quote(verb.start, verb.end))
