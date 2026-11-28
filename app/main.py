@@ -137,6 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {
                 "status": "ok",
                 "version": __version__,
+                "db": components.get("db", UNREGISTERED),
                 "stt": components.get("stt", UNREGISTERED),
                 "tts": components.get("tts", UNREGISTERED),
                 "active_sessions": request.app.state.sessions.count,

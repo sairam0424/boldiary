@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -80,3 +81,35 @@ def test_head_is_not_added_to_any_other_route(app, path: str) -> None:
     head = TestClient(app).head(path)
     assert head.status_code == 405
     assert "head" not in head.headers["allow"].lower()
+
+
+def _healthz(client: TestClient) -> dict[str, Any]:
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def test_healthz_says_the_database_is_ready_when_the_store_opened(app) -> None:
+    with TestClient(app) as client:
+        body = _healthz(client)
+        assert body["db"] == "ready"
+        assert body["db"] == app.state.readiness.snapshot()["db"]
+
+
+def test_healthz_says_the_database_is_unavailable_when_the_store_could_not_open(
+    tmp_path: Path,
+) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("not a folder")
+    with TestClient(create_app(_settings(blocker / "below", tmp_path))) as client:
+        body = _healthz(client)
+        assert body["db"] == "unavailable"
+        assert body["db"] == client.app.state.readiness.snapshot()["db"]
+        assert client.get("/readyz").json()["components"]["db"] == "unavailable"
+        assert body["status"] == "ok"
+
+
+def test_healthz_db_falls_back_to_unavailable_before_the_component_is_registered(app) -> None:
+    assert app.state.readiness.snapshot() == {}
+    assert _healthz(TestClient(app))["db"] == "unavailable"
