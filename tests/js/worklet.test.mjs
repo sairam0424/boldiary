@@ -70,6 +70,7 @@ test("Framer emits one 3200-byte frame and turns NaN into silence", () => {
   const samples = new Int16Array(frames[0].pcm);
   assert.equal(samples[samples.length - 1], 0);
   assert.ok(Number.isFinite(frames[0].level));
+  assert.ok(Math.abs(frames[0].level - 0.5) < 0.01, `rms ${frames[0].level}`);
 });
 
 test("the pcm-16k processor tolerates empty input and posts 3200-byte frames", () => {
