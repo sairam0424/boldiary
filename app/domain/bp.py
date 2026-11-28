@@ -26,69 +26,63 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from app.domain.bp_confusables import (
+    CONNECTOR_MAX_LEN,
+    CONNECTOR_STARTS,
+    FUNCTION_WORDS,
+    HEARD_AS_NUMBER,
+    HUNDRED_WORD,
+    MISHEARD_CONNECTORS,
+    SENTENCE_CLOSERS,
+    doubtful_cue_spans,
+    keys,
+)
 from app.domain.danger import FlagHit, bp_flag, bp_heard_high_flag, bp_said_high_flag
 from app.domain.normalize import Token, fold, normalize
 from app.domain.numerals import COUNT_NOUNS, NumberSpan, find_numbers
 from app.domain.schema import BP, Fld
 
-
-def _keys(*words: str) -> frozenset[str]:
-    return frozenset(fold(normalize(word)) for word in words)
-
-
 _BP_CUE = "BP"
-_CONNECTORS = _keys("बटा", "बाई", "by", "/")
-# What the speech engine writes when it mishears "बटा" ("एक सौ पचास बटा सौ" came out as "एक सौ
-# पचास बता सौ", or बट, बट्टा, बाटे): the pair is still read, as an uncertain reading like two numbers
-# said in a row. Any one token between the numbers is taken for the connector when it starts like
-# one (ब or प, at most six characters) or is not a real function word (assumption: needs clinician
-# review of the stop list).
-_CONNECTOR_STARTS = ("ब", "प")
-_CONNECTOR_MAX_LEN = 6
-_FUNCTION_WORDS = _keys(
-    "और", "फिर", "में", "से", "तक", "का", "की", "के", "को", "पर", "या", "तो", "भी", "ही", "नहीं", "है"
-)
+_CONNECTORS = keys("बटा", "बाई", "by", "/")
 # Hesitation words an ASHA says around a number or a misheard connector ("130 जी बता 100"). Skipped
 # between the two numbers when exactly one other word stands there to be the connector; a gap of
 # fillers alone is no connector (assumption: needs clinician review of the list).
-_FILLERS = _keys("अं", "जी", "हाँ", "मतलब", "देखिए", "तो", "है", "और", "भी", "अभी", "ठीक")
+_FILLERS = keys("अं", "जी", "हाँ", "मतलब", "देखिए", "तो", "है", "और", "भी", "अभी", "ठीक")
 _FILLER_REACH = 2  # fillers allowed on each side of the connector
-# The spellings of a misheard "बटा" a pair with NO cue may still be joined by (a closed list: with a
-# cue any word that starts like one is taken, with none only these are).
-_MISHEARD_CONNECTORS = _keys("बता", "बटे", "बट", "बट्टा", "बाटा", "बाटे", "बाय", "बटी", "बाटी")
-_CUELESS_CONNECTORS = _CONNECTORS | _MISHEARD_CONNECTORS
+# With no cue only the real connectors and the closed list of misheard ones join a pair.
+_CUELESS_CONNECTORS = _CONNECTORS | MISHEARD_CONNECTORS
 # A pair followed by a month name is a date, not a pressure (assumption: needs a native check).
-_MONTHS = _keys(
+_MONTHS = keys(
     "जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "सितम्बर",
     "अक्टूबर", "अक्तूबर", "नवंबर", "नवम्बर", "दिसंबर", "दिसम्बर",
     "फ़रवरी", "फरबरी", "अप्रेल", "जुलाइ", "सेप्टेंबर", "ऑक्टोबर", "अक्टोबर", "नवमबर",
     "डिसेंबर", "डिसम्बर", "जनवरि",
 )  # fmt: skip
 _UPPER, _LOWER = fold(normalize("ऊपर")), fold(normalize("नीचे"))  # "ऊपर" is also a connector
-_LABEL_SUFFIXES = _keys("का", "वाला", "वाली", "की")
-_NEGATORS = _keys("नहीं", "न", "ना", "बिना")
-_NOT = _keys("नहीं", "न")  # "हाई है ना" is a tag question, not a denial
+_LABEL_SUFFIXES = keys("का", "वाला", "वाली", "की")
+_NEGATORS = keys("नहीं", "न", "ना", "बिना")
+_NOT = keys("नहीं", "न")  # "हाई है ना" is a tag question, not a denial
 # The words that say a blood pressure is high (assumption: needs clinician review).
-_HIGH_WORDS = _keys("हाई", "high", "ज्यादा", "ज़्यादा", "बढ़ा", "बढ़ी", "ऊँचा", "ऊंचा", "ऊँची")
+_HIGH_WORDS = keys("हाई", "high", "ज्यादा", "ज़्यादा", "बढ़ा", "बढ़ी", "ऊँचा", "ऊंचा", "ऊँची")
 # The words of other fields: a number after one of them is not a blood pressure.
-_OTHER_CUES = _keys("वजन", "तापमान", "गर्भ", "गर्भावस्था")
+_OTHER_CUES = keys("वजन", "तापमान", "गर्भ", "गर्भावस्था")
 _OTHER_CANON = frozenset({"Hb", "deg", "kg", "g", "IFA", "follow-up"})
 # A cue of another field owns the number said right after it ("हीमोग्लोबिन 10", "वजन 65", "तापमान
 # 38"), unless a number or a unit stands right before the cue: "68 किलो वजन 100 बाई 60" has its
 # weight already.
 _OWNER_CANON = frozenset({"Hb"})
-_OWNER_KEYS = _keys("वजन", "तापमान")
+_OWNER_KEYS = keys("वजन", "तापमान")
 _UNIT_CANON = frozenset({"kg", "g", "deg"})
 # A number followed by one of these is a duration, a schedule, a date or a count of something ("सात
 # दिन बाद", "5 तारीख", "10 दिसंबर", "आठ गोली", "छह बजे"), never a reading.
-_DURATION_WORDS = _keys(
+_DURATION_WORDS = keys(
     "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक",
     "बार",
 )  # fmt: skip
 SCHEDULE_WORDS = _DURATION_WORDS | COUNT_NOUNS | _MONTHS
 
 _KNOWN_WORDS = (
-    _FUNCTION_WORDS | _NEGATORS | _OTHER_CUES | _HIGH_WORDS | SCHEDULE_WORDS | _LABEL_SUFFIXES
+    FUNCTION_WORDS | _NEGATORS | _OTHER_CUES | _HIGH_WORDS | SCHEDULE_WORDS | _LABEL_SUFFIXES
     | {_UPPER, _LOWER}
 )  # fmt: skip
 
@@ -101,47 +95,13 @@ _BEFORE_GAP = 2  # ... and the words allowed between that reading and the cue ("
 _HIGH_REACH = 3  # "हाई" must follow the cue this closely
 _DENIAL_REACH = 2  # tokens after "हाई" in which a "नहीं" still denies it
 
-# What a speech engine writes for the cue when it mishears it (one synthetic voice; assumption:
-# needs a native check on real recordings): two letter names (बीती is बी and ती; `fold` joins short
-# and long vowels), a sound after them (बीपीओ), transliterations of "ब्लड प्रेशर" and look-alikes.
-# Each counts as a cue only beside a plausible pair of numbers (`_is_evidence`), else it is a word.
-_SPOKEN_HEADS = ("बी", "वी", "डी", "पी", "नी")  # a letter name, said first; भी is no word apart
-_CUE_ENDS = ("पी", "बी", "टी", "ती", "डी")  # ... and the letter name said second
-_CUE_TAILS = ("ओ", "ए", "ई", "आ", "एस")  # a sound after them
-_PHRASES = (  # ब्लड प्रेशर and रक्त चाप as the engine may write them, in two words or one
-    *((blood, pressure) for blood in ("ब्लड", "ब्लेड", "बल्ड", "ब्लर", "ब्लंड")
-      for pressure in ("प्रेशर", "प्रेसर", "परेशर", "पेशर", "प्रेशार", "प्रेशन", "प्रेस")),
-    ("रक्त", "चाप"), ("रक्त", "चाब"),
-)  # fmt: skip
-_RUNS = tuple(head + end for head in ("भी", *_SPOKEN_HEADS) for end in _CUE_ENDS)
-# "बीबी" (wife), written alone or as "बी बी", is an ordinary word and so no cue even beside a normal
-# pair. It stays with the cue-less rule (`_cueless`): a high pair joined by a connector is read.
-_WIFE_ONE = _keys("बीबी")
-_WIFE_TWO = frozenset({(fold(normalize("बी")), fold(normalize("बी")))})
-_CUE_ONE = _keys(
-    *_RUNS, *(run + tail for run in _RUNS for tail in _CUE_TAILS),
-    *(first + second for first, second in _PHRASES), "बीप", "बीपे",
-) - _WIFE_ONE  # fmt: skip
-_CUE_TWO = (
-    frozenset(
-        (fold(normalize(first)), fold(normalize(second)))
-        for first, second in (*((h, e) for h in _SPOKEN_HEADS for e in _CUE_ENDS), *_PHRASES)
-    )
-    - _WIFE_TWO
-)
+# What a speech engine writes for the cue and for a number word (the look-alike grids and the
+# heard-as-number map) is in `bp_confusables`. A cue-like word counts only beside a plausible
+# pair of numbers (`_is_evidence`), a number-like word only where a blood pressure says one.
 # Pair evidence: systolic 70 to 260 over diastolic 40 to 150, at least ten apart, starting within
 # `_DOUBTFUL_REACH` words of the cue (or ending right before it), no "no" or other cue in between.
 _PAIR_SYS, _PAIR_DIA, _PAIR_GAP = (70, 260), (40, 150), 10
 _DOUBTFUL_REACH = 3
-
-# A word the engine writes for a number word, and the word it stands for (a closed list, one
-# synthetic voice). It is read so ONLY where a blood pressure says that number (`_number_word_for`):
-# साथ is an ordinary word and सा a particle everywhere else.
-_HUNDRED_WORD = "सौ"
-_HEARD_AS_NUMBER = {fold(normalize("साथ")): "साठ", fold(normalize("सा")): _HUNDRED_WORD}
-# After a first number with no connector the word must end the sentence: "बीपी नब्बे साथ है", but
-# "साथ में" and "के साथ" are the ordinary word.
-_SENTENCE_CLOSERS = _keys("है", "हैं", "था", "थी", "और")
 
 
 class Parsed(Protocol):
@@ -385,9 +345,9 @@ def _heard_as_connector(u: Parsed, first: int, second: int) -> bool:
     starts like one ("बाद" is what the engine wrote for it too), or it is no known word of this
     module and the pair is a plausible reading. A real function word or a "no" never is."""
     token = _connector_word(u, first, second)
-    if token is None or token.canon is not None or token.key in _FUNCTION_WORDS | _NEGATORS:
+    if token is None or token.canon is not None or token.key in FUNCTION_WORDS | _NEGATORS:
         return False
-    if token.text.startswith(_CONNECTOR_STARTS) and len(token.text) <= _CONNECTOR_MAX_LEN:
+    if token.text.startswith(CONNECTOR_STARTS) and len(token.text) <= CONNECTOR_MAX_LEN:
         return True
     return token.key not in _KNOWN_WORDS and _plausible(
         u.numbers[first].value, u.numbers[second].value
@@ -635,7 +595,7 @@ def _is_diastolic_place(u: Parsed, at: int, lo: int) -> bool:
     if first is None:
         return False
     following = _key_at(u, at + 1)
-    if following is None or following in _SENTENCE_CLOSERS:
+    if following is None or following in SENTENCE_CLOSERS:
         return True
     hundreds = first.value >= 100 and first.value % 100 == 0
     return hundreds and following in _CUELESS_CONNECTORS | {_LOWER}
@@ -654,10 +614,10 @@ def _number_word_for(u: Parsed, at: int, lo: int) -> str | None:
     """The number word the token at `at` stands for in the stretch of a cue that starts at `lo`,
     or None when it is no such word or does not stand where that number is said."""
     token = u.canon[at]
-    word = None if token.canon is not None else _HEARD_AS_NUMBER.get(token.fold)
+    word = None if token.canon is not None else HEARD_AS_NUMBER.get(token.fold)
     if word is None:
         return None
-    place = _is_hundred_place if word == _HUNDRED_WORD else _is_diastolic_place
+    place = _is_hundred_place if word == HUNDRED_WORD else _is_diastolic_place
     return word if place(u, at, lo) else None
 
 
@@ -731,16 +691,7 @@ def _is_evidence(u: _View, cue: _Cue, reading: _Reading) -> bool:
 
 def _doubtful_cues(u: Parsed) -> list[_Cue]:
     """Where a word, or two words, of the closed cue lists stand (a real cue is one already)."""
-    found: list[_Cue] = []
-    at = 0
-    while at < len(u.canon):
-        token, pair = u.canon[at], u.canon[at + 1 : at + 2]
-        two = bool(pair) and (token.fold, pair[0].fold) in _CUE_TWO and pair[0].canon is None
-        width = 2 if two else int(token.fold in _CUE_ONE)
-        if width and token.canon is None:
-            found.append(_Cue(at, at + width, True))
-        at += width or 1
-    return found
+    return [_Cue(first, end, True) for first, end in doubtful_cue_spans(u.canon)]
 
 
 def _confirmed(u: Parsed, cues: Sequence[_Cue], doubtful: _Cue) -> bool:
