@@ -1,0 +1,14 @@
+{
+  "id": "271-card-vaccination-reply-no-name-change",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नहीं नाम बदलो",
+  "gloss": "antenatal card, vaccination said, reply: no, change the name",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "need_value",
+    "changed": {}
+  },
+  "selected_id": "B01"
+}

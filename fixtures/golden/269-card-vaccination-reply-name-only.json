@@ -1,0 +1,14 @@
+{
+  "id": "269-card-vaccination-reply-name-only",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नाम",
+  "gloss": "antenatal card, vaccination said, reply: the word name alone",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "need_value",
+    "changed": {}
+  },
+  "selected_id": "B01"
+}

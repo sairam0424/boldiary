@@ -204,6 +204,32 @@ def _hear_reply(
     )
 
 
+def _heard_field(
+    name: str,
+    heard: VisitRecord,
+    rest: str,
+    record: VisitRecord,
+    word_conf: Sequence[WordConf] | None,
+    roster: Sequence[RosterEntry],
+) -> Fld[Any]:
+    """One field of the reply as the ASHA said it. The household card handed to the reading is no
+    spoken name (origin "button", no quote): the reply is read again without the card, so a name
+    she did say is found with its words and a card alone gives nothing."""
+    fld: Fld[Any] = getattr(heard, name)
+    if fld.origin != "button":
+        return fld
+    again = extract(
+        rest,
+        record.reference_time,
+        record.visit_type.value,
+        roster,
+        word_conf,
+        visit_origin=record.visit_type.origin,
+    )
+    reread: Fld[Any] = getattr(again, name)
+    return reread
+
+
 def _passing_name(record: VisitRecord, rest: str) -> bool:
     """A name said in a reply never moves a card-selected visit; only the word "नाम" does."""
     return record.beneficiary.origin == "button" and "beneficiary" not in _cue_fields(rest)
@@ -253,11 +279,11 @@ def _correction(
             kind=CommandKind.ASK, ask=AskCode.ONE_AT_A_TIME, added_flags=added, text=clean
         )
     name = mentioned[0]
-    patch = {
-        member: getattr(heard, member)
+    said = {
+        member: _heard_field(member, heard, rest, record, word_conf, roster)
         for member in _members(name)
-        if getattr(heard, member).value is not None
     }
+    patch = {member: fld for member, fld in said.items() if fld.value is not None}
     if not patch:
         return Command(
             kind=CommandKind.ASK,

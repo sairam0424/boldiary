@@ -1,0 +1,14 @@
+{
+  "id": "268-card-vaccination-reply-name-wrong",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नहीं नाम गलत है",
+  "gloss": "antenatal card, vaccination said, reply: no, the name is wrong",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "need_value",
+    "changed": {}
+  },
+  "selected_id": "B01"
+}

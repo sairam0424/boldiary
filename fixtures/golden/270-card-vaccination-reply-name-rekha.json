@@ -1,0 +1,15 @@
+{
+  "id": "270-card-vaccination-reply-name-rekha",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "टीकाकरण हो गया",
+  "transcript": "नाम रेखा देवी",
+  "gloss": "antenatal card, vaccination said, reply: name Rekha Devi",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "beneficiary": "B04"
+    }
+  },
+  "selected_id": "B01"
+}

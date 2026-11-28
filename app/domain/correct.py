@@ -19,6 +19,10 @@ _BP_RULE_CODE = "ANC_HIGH_BP"  # raised by a number rule, so it follows the bloo
 
 
 def _correction_of(fld: Fld[Any]) -> Fld[Any]:
+    """A spoken correction keeps its words. A value with none (a person taken from the household
+    card, a default) was not said, so it keeps its origin and needs no quote."""
+    if not fld.source_quote:
+        return fld
     return Fld(
         value=fld.value,
         source_quote=fld.source_quote,
