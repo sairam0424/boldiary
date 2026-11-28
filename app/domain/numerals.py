@@ -61,7 +61,32 @@ _ALIASES = (
     ("अठानवे", 98),
     ("निन्नानवे", 99),
 )
-_NAMED: dict[str, int] = {**{fold(word): n for word, n in _ALIASES}, **_TABLE_KEYS}
+# More spellings, grouped by the number they spell: a doubled consonant written single (पचीस), a
+# nasal or a vowel the engine adds or drops (चौंतालीस, चौआलीस), ब for व before the ending (बानबे).
+# A spelling that `fold` already joins to a word above (a short or long vowel, a nukta, a
+# chandrabindu) is not listed, and neither is one that is also an ordinary word (assumption: needs
+# a native check).
+_SPELLINGS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (15, ("पंदरह",)), (17, ("सतरह", "सत्तरह")), (21, ("इकीस",)), (25, ("पचीस",)),
+    (26, ("छबीस",)), (27, ("सताईस",)), (28, ("अठ्ठाईस",)), (29, ("उन्तीस", "उनत्तीस")),
+    (31, ("इकत्तीस",)), (32, ("बतीस",)), (36, ("छतीस",)), (38, ("अठतीस",)),
+    (39, ("उन्तालीस", "उनचालीस")), (41, ("एकतालीस",)), (42, ("बियालीस",)), (43, ("तिरतालीस",)),
+    (44, ("चौंतालीस", "चौआलीस")), (46, ("छयालीस",)), (48, ("अठतालीस",)),
+    (49, ("उन्चास", "उनपचास")), (51, ("इकावन", "इक्कावन")), (52, ("बाबन",)),
+    (54, ("चौअन", "चौपन")), (56, ("छपन",)), (57, ("सतावन",)), (59, ("उनसट",)), (61, ("इकसट",)),
+    (62, ("बासट",)), (63, ("तिरेसठ",)), (64, ("चौसट",)), (66, ("छयासठ",)), (68, ("अरसठ",)),
+    (70, ("सतर",)), (71, ("इकहतर",)), (72, ("बहतर",)), (77, ("सतत्तर",)), (79, ("उन्नासी",)),
+    (80, ("असी",)), (81, ("इकयासी",)), (82, ("बियासी",)), (86, ("छयासी",)), (87, ("सतासी",)),
+    (88, ("अठासी", "अठ्ठासी")), (90, ("नबे",)), (91, ("इकानवे", "इक्यानबे")),
+    (92, ("बानबे", "बयानवे")), (93, ("तिरानबे",)), (94, ("चौरानबे",)), (95, ("पचानबे",)),
+    (96, ("छयानवे", "छियानबे")), (97, ("सतानवे", "सत्तानबे")), (98, ("अट्ठानबे", "अठ्ठानवे")),
+    (99, ("निन्यानबे", "निन्नानबे")),
+)  # fmt: skip
+_NAMED: dict[str, int] = {
+    **{fold(word): n for word, n in _ALIASES},
+    **{fold(word): n for n, words in _SPELLINGS for word in words},
+    **_TABLE_KEYS,
+}
 _ANUSVARA = "ं"
 # Written without the nasal dot (पैतीस for पैंतीस) is the commonest slip; it is the same number.
 _SMALL: dict[str, int] = {
