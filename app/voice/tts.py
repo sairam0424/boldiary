@@ -1,11 +1,14 @@
 """Text to speech: Piper runs as a separate child process, never imported (canonical contract C9).
 
 ``PiperSupervisor`` starts ``python -m piper.http_server`` on a free loopback port, probes it with a
-first synthesis, and restarts it (at most three times a minute) when it dies. ``TtsService`` turns
-display text into Hindi words (``pronounce.to_spoken``), asks the supervisor for a WAV and keeps the
-result in a ``WavStore``. Only the fixed app phrases (``WARM_PHRASES``) are written to disk; a
-patient read-back stays in a bounded memory cache so audio about a person is never persisted.
-Every failure ends as ``TtsUnavailable``: the app then falls back to browser speech, then to text.
+first synthesis, and restarts it (at most three times a minute) when it dies, does not answer or is
+too slow. A live child that refuses one text (``PiperRejected``) costs no restart. ``TtsService``
+turns display text into Hindi words (``pronounce.to_spoken``), refuses text with nothing to say,
+asks the supervisor for a WAV and keeps the result in a ``WavStore``. When Piper cannot start, or
+hits the restart limit, the service tries again in the background and reports every state change.
+Only the fixed app phrases (``WARM_PHRASES``) are written to disk; a patient read-back stays in a
+bounded memory cache so audio about a person is never persisted. Every failure ends as
+``TtsUnavailable``: the app then falls back to browser speech, then to text.
 """
 
 from __future__ import annotations
@@ -50,7 +53,7 @@ PROBE_PAUSE_S = 0.5
 SYNTH_TIMEOUT_S = 10.0  # the ceiling for one synthesis, however long the text
 MIN_SYNTH_TIMEOUT_S = 4.0  # the budget of a very short text
 SYNTH_TIMEOUT_PER_CHAR_S = 0.02
-MAX_SPOKEN_CHARS = 1000  # a full read-back is about 400; longer text is not a read-back
+MAX_SPOKEN_CHARS = 1000  # the longest golden read-back is 166; a rich record is a few hundred
 STOP_WAIT_S = 5.0
 MAX_RESTARTS = 3
 RESTART_WINDOW_S = 60.0
