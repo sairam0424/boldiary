@@ -23,6 +23,7 @@ from app.domain.extract import extract
 from app.domain.normalize import WordConf
 from app.domain.readback import build_readback, reply_speech
 from app.domain.schema import VisitRecord, VisitType
+from app.selftest import run_selftest
 from app.store import SavedVisit, Store, StoreError
 
 log = logging.getLogger(__name__)
@@ -254,3 +255,10 @@ def get_visit(visit_id: str, request: Request) -> dict[str, Any]:
     if visit is None:
         raise ApiError(404, "not_found")
     return _visit_json(visit)
+
+
+@api_router.get("/selftest")
+async def selftest(
+    request: Request, fixture: Annotated[str, Query(pattern=r"^[a-z0-9_]{1,40}$")] = "danger_bp"
+) -> dict[str, Any]:
+    return await run_selftest(request.app, fixture)
