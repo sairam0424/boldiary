@@ -4,6 +4,10 @@ A phrase is a string of words. Each word must equal one token (compared by `fold
 variants agree); a word that ends with `*` only has to be the start of the token. So `दौरा` does not
 match `दौरान`, while `खून आ*` matches `खून आ`, `खून आया` and `खून आ रहा`. Pure functions, standard
 library only. The clinical word lists live in `data/lexicon.json` and are marked as assumptions.
+
+A caller may pass `fillers`: spoken words ("बहुत", "भी", "कल से") that can sit between the words
+of a phrase without changing it. At most `MAX_FILLERS` of them are tolerated in one gap, never
+before the first or after the last word of a phrase.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from app.domain.normalize import Token, fold, normalize
 
 DATA_DIR = Path(__file__).parent / "data"
 _PREFIX_MARK = "*"
+MAX_FILLERS = 2  # a phrase tolerates at most this many filler words between two of its words
 
 
 @dataclass(frozen=True)
@@ -72,11 +77,65 @@ def _longest_non_overlapping(hits: list[PhraseHit]) -> list[PhraseHit]:
     return kept
 
 
-def match_phrases(tokens: Sequence[Token], phrases: Mapping[str, Sequence[str]]) -> list[PhraseHit]:
+def _compile_fillers(fillers: Sequence[str]) -> tuple[tuple[str, ...], ...]:
+    """Each filler (one or more words, like "कल से") as the folded words it is made of."""
+    units = (tuple(fold(word).lower() for word in normalize(text).split()) for text in fillers)
+    return tuple(unit for unit in units if unit)
+
+
+def _filler_units(
+    tokens: Sequence[Token], start: int, stop: int, units: tuple[tuple[str, ...], ...]
+) -> int | None:
+    """The fewest filler words that make up `tokens[start:stop]`, or `None` if something else is
+    in it. "कल से" is one filler word of two tokens."""
+    if start == stop:
+        return 0
+    counts = [
+        rest + 1
+        for unit in units
+        if start + len(unit) <= stop
+        and all(tokens[start + k].fold.lower() == word for k, word in enumerate(unit))
+        and (rest := _filler_units(tokens, start + len(unit), stop, units)) is not None
+    ]
+    return min(counts) if counts else None
+
+
+def _match_from(
+    tokens: Sequence[Token],
+    pattern: _Pattern,
+    word: int,
+    at: int,
+    units: tuple[tuple[str, ...], ...],
+) -> int | None:
+    """The token after the last word, when `pattern.words[word:]` matches from token `at` on,
+    allowing up to `MAX_FILLERS` filler words between two phrase words; otherwise `None`."""
+    if at >= len(tokens):
+        return None
+    if not _word_matches(tokens[at], pattern.words[word], pattern.prefix[word]):
+        return None
+    if word == len(pattern.words) - 1:
+        return at + 1
+    longest = at + 1 + (MAX_FILLERS * max((len(unit) for unit in units), default=0))
+    for following in range(at + 1, min(longest, len(tokens)) + 1):
+        gap = _filler_units(tokens, at + 1, following, units)
+        if gap is None or gap > MAX_FILLERS:
+            continue
+        end = _match_from(tokens, pattern, word + 1, following, units)
+        if end is not None:
+            return end
+    return None
+
+
+def match_phrases(
+    tokens: Sequence[Token],
+    phrases: Mapping[str, Sequence[str]],
+    fillers: Sequence[str] = (),
+) -> list[PhraseHit]:
     """Every place a phrase of a key occurs in `tokens`, sorted by (start_tok, key).
 
     Where two matches of one key overlap, only the longest is kept (an exact match beats a prefix
-    match of the same span); separate occurrences of a key are all returned.
+    match of the same span); separate occurrences of a key are all returned. With `fillers`, up to
+    `MAX_FILLERS` of them may stand between two words of a phrase; the hit then spans them.
     """
     patterns = [
         pattern
@@ -84,21 +143,19 @@ def match_phrases(tokens: Sequence[Token], phrases: Mapping[str, Sequence[str]])
         for text in texts
         if (pattern := _compile(key, text)) is not None
     ]
+    units = _compile_fillers(fillers)
     found: dict[str, list[PhraseHit]] = {}
     for pattern in patterns:
-        size = len(pattern.words)
-        for i in range(len(tokens) - size + 1):
-            if all(
-                _word_matches(tokens[i + j], pattern.words[j], pattern.prefix[j])
-                for j in range(size)
-            ):
+        for i in range(len(tokens)):
+            end = _match_from(tokens, pattern, 0, i, units)
+            if end is not None:
                 hit = PhraseHit(
                     pattern.key,
                     pattern.phrase,
                     i,
-                    i + size,
+                    end,
                     tokens[i].start,
-                    tokens[i + size - 1].end,
+                    tokens[end - 1].end,
                     any(pattern.prefix),
                 )
                 found.setdefault(pattern.key, []).append(hit)

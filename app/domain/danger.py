@@ -57,8 +57,13 @@ def _folds(words: Sequence[str]) -> frozenset[str]:
 
 _BOUNDARIES = _folds(("लेकिन", "मगर", "पर", "परंतु", "जबकि", "फिर"))
 _JOINERS = _folds(("और", "या"))
-# Spoken fillers that may sit inside a sign phrase: "दूध बिल्कुल नहीं पी रहा" is "दूध नहीं पी रहा".
-_FILLERS = _folds(("बिल्कुल", "बिलकुल", "भी", "अब", "अभी", "ज़रा"))
+# Spoken fillers that may sit inside a sign phrase: "दूध बिल्कुल नहीं पी रहा" is "दूध नहीं पी रहा",
+# "खून अभी भी आ रहा है" is "खून आ रहा है". At most two stand between two words of a phrase, and
+# "कल से" is one filler. [assumption: needs clinician review]
+_FILLERS = (
+    "बिल्कुल", "बिलकुल", "भी", "अब", "अभी", "ज़रा", "बहुत", "लगातार", "कल से", "ज़्यादा", "काफ़ी",
+    "तेज़",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -194,12 +199,6 @@ def _own_key(hit: PhraseHit) -> tuple[str, str]:
     return owner, kind
 
 
-def _matching_view(tokens: Sequence[Token]) -> tuple[list[Token], list[int]]:
-    """The tokens phrases are matched against (fillers left out) and each one's real position."""
-    origin = [i for i, token in enumerate(tokens) if token.fold not in _FILLERS]
-    return [tokens[i] for i in origin], origin
-
-
 def _collect(
     tokens: Sequence[Token], signs: Sequence[SignDef], lex: Lexicon
 ) -> tuple[list[_Hit], list[_Hit]]:
@@ -212,8 +211,7 @@ def _collect(
                 phrases[f"{sign.id}|{kind}"] = texts
     for term in lex.terms:
         phrases[f"{term.id}|term"] = term.hi
-    view, origin = _matching_view(tokens)
-    found = [(_own_key(h), h) for h in match_phrases(view, phrases)]
+    found = [(_own_key(h), h) for h in match_phrases(tokens, phrases, _FILLERS)]
     blocked: dict[str, list[tuple[int, int]]] = defaultdict(list)
     block_hits = [hit for (_, kind), hit in found if kind == "block"]
     for (owner, kind), hit in found:
@@ -224,15 +222,7 @@ def _collect(
     for (owner, kind), hit in found:
         if kind == "block" or _is_blocked(owner, kind, hit, blocked, block_hits):
             continue
-        item = _Hit(
-            owner,
-            kind,
-            origin[hit.start_tok],
-            origin[hit.end_tok - 1] + 1,
-            hit.start,
-            hit.end,
-            hit.via_prefix,
-        )
+        item = _Hit(owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix)
         (positive if kind == "inh" else negatable).append(item)
     return negatable, positive
 
