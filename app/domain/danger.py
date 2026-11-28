@@ -27,9 +27,21 @@ from app.domain.lexicon import (
     read_data_file,
 )
 from app.domain.normalize import Token, fold
+from app.domain.scope import (
+    has_persistence_neighbour,
+    is_dialect_negator,
+    is_hypothetical,
+    is_leading_particle,
+    is_negator,
+    is_past,
+    is_tag_question,
+    reach_back,
+)
 
 Level = Literal["red", "check"]
-Reason = Literal["", "past", "low_conf", "dialect", "negation_unclear", "negated_past"]
+Reason = Literal[
+    "", "past", "low_conf", "dialect", "negation_unclear", "negated_past", "hypothetical"
+]
 
 LOW_CONFIDENCE = 0.6  # a recognised word below this makes its hit a "check"
 NEGATOR_REACH = 4  # a negator looks back at most this many tokens for what it negates
@@ -43,16 +55,10 @@ def _folds(words: Sequence[str]) -> frozenset[str]:
     return frozenset(fold(word) for word in words)
 
 
-_NEGATORS = _folds(("नहीं", "ना", "न", "बिना"))
 _BOUNDARIES = _folds(("लेकिन", "मगर", "पर", "परंतु", "जबकि", "फिर"))
 _JOINERS = _folds(("और", "या"))
-_PAST_MARKERS = _folds(("था", "थी", "थे", "पहले", "पिछले"))
-# "बुखार है ना" ("there is fever, isn't it") is a tag question, not a negation.
-_TAG_WORD = fold("ना")
-_TAG_LEAD_WORDS = _folds(("है", "हैं"))
-# "नहीं उतर", "उतर नहीं": the thing persists, so the negator does not negate a sign before it.
-_PERSISTENCE_STEMS = tuple(fold(stem) for stem in ("रुक", "थम", "उतर"))
-_PERSISTENCE_WORD = fold("कम")
+# Spoken fillers that may sit inside a sign phrase: "दूध बिल्कुल नहीं पी रहा" is "दूध नहीं पी रहा".
+_FILLERS = _folds(("बिल्कुल", "बिलकुल", "भी", "अब", "अभी", "ज़रा"))
 
 
 @dataclass(frozen=True)
@@ -144,16 +150,21 @@ def _default_signs() -> SignTable:
     return load_signs()
 
 
-def _applies(sign: SignDef, visit_type: str | None) -> bool:
-    """A sign applies to its own visit types. An unknown or "other" visit type gets every sign."""
-    return visit_type not in _KNOWN_VISIT_TYPES or visit_type in sign.vt
+def _applies(sign: SignDef, visit_type: str | None, also_types: Sequence[str] = ()) -> bool:
+    """A sign applies to its own visit types, and to those of `also_types` (a spoken visit word adds
+    its signs, it never removes the card's). An unknown or "other" visit type gets every sign."""
+    if visit_type not in _KNOWN_VISIT_TYPES:
+        return True
+    return visit_type in sign.vt or any(kind in sign.vt for kind in also_types)
 
 
-def bp_flag(sys: int, dia: int, quote: str, visit_type: str | None) -> FlagHit | None:
+def bp_flag(
+    sys: int, dia: int, quote: str, visit_type: str | None, also_types: Sequence[str] = ()
+) -> FlagHit | None:
     """Yellow "check" for a high pregnancy blood pressure; the rule comes from the sign table."""
     for sign in _default_signs().signs:
         rule = sign.rule
-        if rule is None or not _applies(sign, visit_type):
+        if rule is None or not _applies(sign, visit_type, also_types):
             continue
         if sys >= rule.get("sys_gte", 10**6) or dia >= rule.get("dia_gte", 10**6):
             return FlagHit(sign.id, "check", quote, sign.src, "")
@@ -162,7 +173,8 @@ def bp_flag(sys: int, dia: int, quote: str, visit_type: str | None) -> FlagHit |
 
 @dataclass(frozen=True)
 class _Hit:
-    """A place where a sign phrase or a symptom term occurs. `kind` is hi, inh, dia or term."""
+    """A place where a sign phrase or a symptom term occurs. `kind` is hi, inh, dia or term;
+    `via_prefix` is true when a word was matched by a prefix, which means it is a verb form."""
 
     owner: str
     kind: str
@@ -170,6 +182,7 @@ class _Hit:
     end_tok: int
     start: int
     end: int
+    via_prefix: bool = False
 
     @property
     def last_tok(self) -> int:
@@ -179,6 +192,12 @@ class _Hit:
 def _own_key(hit: PhraseHit) -> tuple[str, str]:
     owner, _, kind = hit.key.rpartition("|")
     return owner, kind
+
+
+def _matching_view(tokens: Sequence[Token]) -> tuple[list[Token], list[int]]:
+    """The tokens phrases are matched against (fillers left out) and each one's real position."""
+    origin = [i for i, token in enumerate(tokens) if token.fold not in _FILLERS]
+    return [tokens[i] for i in origin], origin
 
 
 def _collect(
@@ -193,19 +212,46 @@ def _collect(
                 phrases[f"{sign.id}|{kind}"] = texts
     for term in lex.terms:
         phrases[f"{term.id}|term"] = term.hi
-    found = [(_own_key(h), h) for h in match_phrases(tokens, phrases)]
+    view, origin = _matching_view(tokens)
+    found = [(_own_key(h), h) for h in match_phrases(view, phrases)]
     blocked: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    block_hits = [hit for (_, kind), hit in found if kind == "block"]
     for (owner, kind), hit in found:
         if kind == "block":
             blocked[owner].append((hit.start_tok, hit.end_tok))
     negatable: list[_Hit] = []
     positive: list[_Hit] = []
     for (owner, kind), hit in found:
-        if kind == "block" or any(s <= hit.start_tok < e for s, e in blocked.get(owner, ())):
+        if kind == "block" or _is_blocked(owner, kind, hit, blocked, block_hits):
             continue
-        item = _Hit(owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end)
+        item = _Hit(
+            owner,
+            kind,
+            origin[hit.start_tok],
+            origin[hit.end_tok - 1] + 1,
+            hit.start,
+            hit.end,
+            hit.via_prefix,
+        )
         (positive if kind == "inh" else negatable).append(item)
     return negatable, positive
+
+
+def _is_blocked(
+    owner: str,
+    kind: str,
+    hit: PhraseHit,
+    blocked: Mapping[str, Sequence[tuple[int, int]]],
+    block_hits: Sequence[PhraseHit],
+) -> bool:
+    """A sign hit is blocked by its own sign's look-alike phrases. A symptom term is blocked by any
+    sign's, unless the term is itself that phrase ("खून की कमी" is anaemia, not a blood test)."""
+    if kind != "term":
+        return any(s <= hit.start_tok < e for s, e in blocked.get(owner, ()))
+    return any(
+        block.start_tok <= hit.start_tok < block.end_tok and block.phrase != hit.phrase
+        for block in block_hits
+    )
 
 
 def _clause_ids(tokens: Sequence[Token]) -> list[int]:
@@ -221,92 +267,106 @@ def _clause_ids(tokens: Sequence[Token]) -> list[int]:
     return ids
 
 
-def _is_persistence(token: Token) -> bool:
-    return token.fold == _PERSISTENCE_WORD or token.fold.startswith(_PERSISTENCE_STEMS)
-
-
-def _is_tag_question(tokens: Sequence[Token], i: int) -> bool:
-    return tokens[i].fold == _TAG_WORD and i > 0 and tokens[i - 1].fold in _TAG_LEAD_WORDS
-
-
-def _active_negators(tokens: Sequence[Token], masked: set[int]) -> list[int]:
+def _active_negators(tokens: Sequence[Token], masked: set[int], noun_ends: set[int]) -> list[int]:
     """Positions of the negators that can negate. A negator inside an `inh` phrase (it is part of
-    the sign) or next to a persistence word ("नहीं उतर", "कम नहीं") negates nothing."""
-    active: list[int] = []
-    for i, token in enumerate(tokens):
-        if token.fold not in _NEGATORS or i in masked or _is_tag_question(tokens, i):
-            continue
-        neighbours = [tokens[j] for j in (i - 1, i + 1) if 0 <= j < len(tokens)]
-        if not any(_is_persistence(t) for t in neighbours):
-            active.append(i)
-    return active
+    the sign), a tag question ("है न") and a negator next to a persistence word ("नहीं उतर",
+    "ठीक नहीं") negate nothing."""
+    return [
+        i
+        for i in range(len(tokens))
+        if is_negator(tokens, i)
+        and i not in masked
+        and not is_tag_question(tokens, i, noun_ends)
+        and not has_persistence_neighbour(tokens, i)
+    ]
 
 
 def _negated_hits(
-    n: int, tokens: Sequence[Token], hits: Sequence[_Hit], by_last: Mapping[int, list[int]]
-) -> set[int]:
-    """Indexes of the hits a negator at token `n` negates: the nearest hit before it (within
-    NEGATOR_REACH tokens, not across a boundary word) and every hit chained to it by और, या or
-    direct adjacency."""
-    lowest = max(0, n - NEGATOR_REACH)
-    p = n - 1
-    while p >= lowest and p not in by_last:
-        if tokens[p].fold in _BOUNDARIES:
-            return set()
-        p -= 1
-    if p < lowest:
-        return set()
-    found: set[int] = set()
+    n: int,
+    tokens: Sequence[Token],
+    hits: Sequence[_Hit],
+    by_last: Mapping[int, list[int]],
+    hit_starts: set[int],
+) -> tuple[set[int], set[int]]:
+    """The hits a negator at token `n` negates, as (clean, unclear). It negates the sign it
+    follows over bridge words only, and every hit chained to that one by और or या, or by plain
+    adjacency between two symptom words ("बुखार खांसी नहीं है"). A chain never runs through a
+    verb or through a sign that is not a symptom word ("दौरा खांसी नहीं है"): such a link is
+    cut, or, after और or या, kept but unclear."""
+    end = reach_back(tokens, n, by_last, NEGATOR_REACH)
+    if end is None:
+        return set(), set()
+    if is_leading_particle(tokens, n, min(hits[i].start_tok for i in by_last[end]), hit_starts):
+        return set(), set()
+    clean: set[int] = set(by_last[end])
+    unclear: set[int] = set()
+    group = by_last[end]
     while True:
-        group = by_last[p]
-        found.update(group)
         q = min(hits[i].start_tok for i in group) - 1
-        if q >= 0 and tokens[q].fold in _JOINERS:
-            q -= 1
+        joined = q >= 0 and tokens[q].fold in _JOINERS
+        q -= 1 if joined else 0
         if q < 0 or tokens[q].fold in _BOUNDARIES or q not in by_last:
             break
-        p = q
-    spans = [(hits[i].start_tok, hits[i].end_tok) for i in found]
-    found.update(
-        i
-        for i, hit in enumerate(hits)
-        if any(hit.start_tok < e and s < hit.end_tok for s, e in spans)
-    )
-    return found
+        earlier = by_last[q]
+        runs_through_verb = any(hits[i].via_prefix for i in earlier)
+        if not joined and (
+            runs_through_verb
+            or any(hits[i].via_prefix for i in group)
+            or all(hits[i].kind != "term" for i in earlier)
+        ):
+            break
+        group = earlier
+        (unclear if runs_through_verb or unclear else clean).update(group)
+    return _with_overlaps(hits, clean, unclear)
+
+
+def _with_overlaps(
+    hits: Sequence[_Hit], clean: set[int], unclear: set[int]
+) -> tuple[set[int], set[int]]:
+    """A sign phrase and a symptom term over the same words are negated together."""
+
+    def overlaps(hit: _Hit, found: set[int]) -> bool:
+        return any(
+            hit.start_tok < hits[i].end_tok and hits[i].start_tok < hit.end_tok for i in found
+        )
+
+    more_clean = {i for i, hit in enumerate(hits) if i not in unclear and overlaps(hit, clean)}
+    more_unclear = {i for i, hit in enumerate(hits) if overlaps(hit, unclear)}
+    return clean | more_clean, unclear | (more_unclear - clean - more_clean)
 
 
 def _negations(
     tokens: Sequence[Token], hits: Sequence[_Hit], active: Sequence[int]
-) -> tuple[dict[int, list[int]], set[int]]:
-    """For each hit index the negators that negate it, and the negators that negated something."""
+) -> tuple[dict[int, list[int]], set[int], set[int]]:
+    """For each hit index the negators that negate it, the hits whose negation is only
+    probable, and the negators that negated something."""
     by_last: dict[int, list[int]] = defaultdict(list)
     for i, hit in enumerate(hits):
         by_last[hit.last_tok].append(i)
     negators_of: dict[int, list[int]] = defaultdict(list)
+    unclear_hits: set[int] = set()
     consumed: set[int] = set()
+    hit_starts = {hit.start_tok for hit in hits}
     for n in active:
-        targets = _negated_hits(n, tokens, hits, by_last)
-        if targets:
+        clean, unclear = _negated_hits(n, tokens, hits, by_last, hit_starts)
+        if clean or unclear:
             consumed.add(n)
-        for i in targets:
+        unclear_hits |= unclear
+        for i in clean | unclear:
             negators_of[i].append(n)
-    return negators_of, consumed
+    return negators_of, unclear_hits, consumed
 
 
-def _near_past_marker(tokens: Sequence[Token], clause: Sequence[int], hit: _Hit) -> bool:
-    lo, hi = max(0, hit.start_tok - PAST_REACH), min(len(tokens), hit.end_tok + PAST_REACH)
-    return any(
-        tokens[i].fold in _PAST_MARKERS and clause[i] == clause[hit.start_tok]
-        for i in range(lo, hi)
-    )
-
-
-def _has_loose_negator(clause: Sequence[int], hit: _Hit, loose: Sequence[int]) -> bool:
-    """A negator that negated nothing, in the hit's clause, before it or 5 to 8 tokens after."""
+def _has_loose_negator(
+    clause: Sequence[int], hit: _Hit, active: Sequence[int], loose: Sequence[int]
+) -> bool:
+    """A negator right before the hit ("नहीं बुखार है", "बिना बुखार के"), or one that negated
+    nothing and sits 5 to 8 tokens after it in its clause."""
+    if any(n == hit.start_tok - 1 for n in active):
+        return True
     for n in loose:
-        if clause[n] != clause[hit.start_tok] or hit.start_tok <= n < hit.end_tok:
-            continue
-        if n < hit.start_tok or FAR_NEGATOR_MIN <= n - hit.last_tok <= FAR_NEGATOR_MAX:
+        near_enough = FAR_NEGATOR_MIN <= n - hit.last_tok <= FAR_NEGATOR_MAX
+        if near_enough and clause[n] == clause[hit.start_tok]:
             return True
     return False
 
@@ -317,29 +377,42 @@ def _is_low_confidence(tokens: Sequence[Token], indexes: Sequence[int]) -> bool:
 
 
 def _check_reason(
-    tokens: Sequence[Token], clause: Sequence[int], hit: _Hit, loose: Sequence[int]
+    tokens: Sequence[Token],
+    clause: Sequence[int],
+    hit: _Hit,
+    active: Sequence[int],
+    loose: Sequence[int],
 ) -> Reason:
     """Why a positive hit is only a "check", or "" when it is a clear positive."""
-    if _near_past_marker(tokens, clause, hit):
+    if is_past(tokens, clause, hit.start_tok, hit.end_tok, False, PAST_REACH):
         return "past"
+    if is_hypothetical(tokens, hit.start_tok, hit.end_tok, hit.via_prefix):
+        return "hypothetical"
     if _is_low_confidence(tokens, range(hit.start_tok, hit.end_tok)):
         return "low_conf"
     if hit.kind == "dia":
         return "dialect"
-    if _has_loose_negator(clause, hit, loose):
+    if _has_loose_negator(clause, hit, active, loose):
         return "negation_unclear"
     return ""
 
 
 def _negated_reason(
-    tokens: Sequence[Token], clause: Sequence[int], hit: _Hit, negators: Sequence[int]
+    tokens: Sequence[Token],
+    clause: Sequence[int],
+    hit: _Hit,
+    negators: Sequence[int],
+    probable_only: bool,
 ) -> Reason:
-    """A negated hit is hidden only when it is a clean negation: one negator, heard clearly,
-    and no past marker. Otherwise it stays visible as a "check"."""
-    if _near_past_marker(tokens, clause, hit):
+    """A negated hit is hidden only when it is a clean negation: one negator, heard clearly, a
+    standard spelling, no past marker, and a negator that clearly belongs to it. Otherwise it
+    stays visible as a "check"."""
+    if is_past(tokens, clause, hit.start_tok, hit.end_tok, True, PAST_REACH):
         return "negated_past"
-    if len(negators) > 1 or _is_low_confidence(tokens, negators):
+    if probable_only or len(negators) > 1 or _is_low_confidence(tokens, negators):
         return "negation_unclear"
+    if any(is_dialect_negator(tokens[n]) for n in negators):
+        return "dialect"
     return ""
 
 
@@ -353,14 +426,18 @@ def detect_danger(
     visit_type: str | None,
     signs: SignTable,
     lex: Lexicon,
+    *,
+    also_types: Sequence[str] = (),
 ) -> DangerResult:
-    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised."""
+    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised. `also_types`
+    are further visit types whose signs apply as well (a household card plus a spoken cue)."""
     sign_by_id = {sign.id: sign for sign in signs.signs}
-    applicable = [sign for sign in signs.signs if _applies(sign, visit_type)]
+    applicable = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
     negatable, positive = _collect(tokens, applicable, lex)
     masked = {i for hit in positive for i in range(hit.start_tok, hit.end_tok)}
-    active = _active_negators(tokens, masked)
-    negators_of, consumed = _negations(tokens, negatable, active)
+    noun_ends = {hit.last_tok for hit in negatable + positive if not hit.via_prefix}
+    active = _active_negators(tokens, masked, noun_ends)
+    negators_of, unclear_hits, consumed = _negations(tokens, negatable, active)
     clause = _clause_ids(tokens)
     loose = [n for n in active if n not in consumed]
     best: dict[str, tuple[tuple[int, int], FlagHit]] = {}
@@ -384,11 +461,12 @@ def detect_danger(
 
     for index, hit in enumerate(negatable):
         if index in negators_of:
-            offer(hit, True, _negated_reason(tokens, clause, hit, negators_of[index]))
+            reason = _negated_reason(tokens, clause, hit, negators_of[index], index in unclear_hits)
+            offer(hit, True, reason)
         else:
-            offer(hit, False, _check_reason(tokens, clause, hit, loose))
+            offer(hit, False, _check_reason(tokens, clause, hit, active, loose))
     for hit in positive:
-        offer(hit, False, _check_reason(tokens, clause, hit, loose))
+        offer(hit, False, _check_reason(tokens, clause, hit, active, loose))
     flags = tuple(
         flag for _, flag in sorted(best.values(), key=lambda pair: (pair[0], pair[1].code))
     )
