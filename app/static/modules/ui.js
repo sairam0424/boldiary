@@ -1,0 +1,240 @@
+// DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
+// can never become markup. Nothing here fetches, speaks or decides.
+import { dangerBanner, dueChip, formatDate } from "./view-model.js";
+
+const WAVE_BAR_PX = 4;
+const WAVE_GAP_PX = 2;
+const WAVE_MIN_BAR_PX = 2;
+const TOAST_MS = 4000;
+
+const byId = (id) => document.getElementById(id);
+
+function node(tag, { text, attrs = {}, data = {} } = {}, children = []) {
+  const element = document.createElement(tag);
+  if (text !== undefined && text !== null) element.textContent = text;
+  for (const [name, value] of Object.entries(attrs))
+    element.setAttribute(name, value);
+  for (const [name, value] of Object.entries(data))
+    element.dataset[name] = value;
+  element.append(...children);
+  return element;
+}
+
+function chip(text, kind) {
+  return node("span", { text, attrs: { class: "chip" }, data: { kind } });
+}
+
+export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
+  const items = rows.map((row) => {
+    const pressed = row.id === selectedId;
+    const button = node(
+      "button",
+      { attrs: { type: "button", "aria-pressed": String(pressed) } },
+      [
+        node("span", { text: row.name_hi }),
+        node("span", {
+          text: t(`visit.${row.category}`),
+          attrs: { class: "meta" },
+        }),
+        ...dueChips(row, doneIds, t),
+      ],
+    );
+    button.addEventListener("click", () => onSelect(row.id));
+    return node("li", { data: { id: row.id } }, [button]);
+  });
+  byId("household-list")
+    .querySelector("ul")
+    .replaceChildren(...items);
+}
+
+function dueChips(row, doneIds, t) {
+  const chips = [];
+  if (row.due_days !== null && row.due_days !== undefined) {
+    const due = dueChip(row.due_days);
+    chips.push(chip(t(due.key, { n: due.n }), "due"));
+  }
+  if (doneIds.has(row.id)) chips.push(chip(t("household.done"), "done"));
+  return chips;
+}
+
+// The page waits for the speech engine only while it says "loading"; typed input never waits.
+export function engineReadiness(status) {
+  if (!status) return "false";
+  const state = status.stt ? status.stt.state : "loading";
+  if (state === "ready" || state === "degraded") return "true";
+  if (state === "loading" || state === undefined) return "loading";
+  return "false";
+}
+
+const ENGINE_TEXT_KEY = Object.freeze({
+  ready: "status.ready",
+  degraded: "status.ready",
+  loading: "status.loading",
+});
+
+export function renderEngine(status, t) {
+  const section = byId("engine-status");
+  section.dataset.ready = engineReadiness(status);
+  const text = (component) =>
+    t(ENGINE_TEXT_KEY[component && component.state] || "status.unavailable");
+  byId("engine-stt").textContent = text(status && status.stt);
+  byId("engine-tts").textContent = text(status && status.tts);
+  const models = status && status.models;
+  byId("engine-models").textContent = models
+    ? t("status.models", { n: models.loaded, m: models.total })
+    : "";
+  byId("engine-cloud").textContent =
+    status && status.cloud && !status.cloud.key_set ? t("status.no_key") : "";
+}
+
+function rowText(row, t) {
+  if (row.valueText !== null) return row.valueText;
+  return row.valueKey ? t(row.valueKey) : "";
+}
+
+function recordRow(row, t) {
+  const parts = [node("dd", { text: rowText(row, t) })];
+  if (row.quote) {
+    parts.push(
+      node("dd", {
+        text: `${t("field.said")}: ${row.quote}`,
+        attrs: { class: "quote" },
+      }),
+    );
+  }
+  if (row.sourceKey) {
+    parts.push(
+      node("dd", { text: t(row.sourceKey), attrs: { class: "source" } }),
+    );
+  }
+  const id = `record-${row.key}`;
+  return node(
+    "div",
+    {
+      attrs: { id, "data-testid": id },
+      data: {
+        status: row.status,
+        source: row.sourceKey ? row.sourceKey.slice(4) : "",
+        value: row.dataValue,
+      },
+    },
+    [node("dt", { text: t(row.labelKey) }), ...parts],
+  );
+}
+
+export function renderRecord({ rows, readbackText, t }) {
+  byId("record-rows").replaceChildren(...rows.map((row) => recordRow(row, t)));
+  byId("readback-text").textContent = readbackText || "";
+  byId("record-card").hidden = false;
+}
+
+export function focusRecord() {
+  byId("record-heading").focus();
+}
+
+export function hideRecord() {
+  byId("record-card").hidden = true;
+  byId("record-rows").replaceChildren();
+  byId("readback-text").textContent = "";
+}
+
+export function renderDanger(flags, t) {
+  const banner = byId("danger-banner");
+  const model = dangerBanner(flags);
+  if (model === null) {
+    banner.hidden = true;
+    byId("danger-chips").replaceChildren();
+    return;
+  }
+  banner.dataset.level = model.level;
+  banner.querySelector("strong").textContent = t(
+    model.level === "red" ? "danger.title" : "danger.check",
+  );
+  byId("danger-chips").replaceChildren(
+    ...model.chips.map((quote) => node("li", { text: quote })),
+  );
+  banner.hidden = false;
+}
+
+export function renderSaved({ visits, todayIso, t }) {
+  byId("saved-empty").hidden = visits.length > 0;
+  const items = visits.map((visit) => {
+    const parts = [
+      node("span", { text: visit.beneficiary_name }),
+      node("span", {
+        text: formatDate(visit.visit_date, todayIso),
+        attrs: { class: "meta" },
+      }),
+    ];
+    if (visit.danger && visit.danger.length > 0)
+      parts.push(chip(t("chip.danger"), "danger"));
+    return node(
+      "li",
+      {
+        attrs: { "data-testid": "saved-item" },
+        data: { confirmedVia: visit.confirmed_via },
+      },
+      parts,
+    );
+  });
+  byId("saved-list")
+    .querySelector("ul")
+    .replaceChildren(...items);
+}
+
+export function renderTranscript({ finalText, partialText }) {
+  const target = byId("transcript");
+  const parts = [];
+  if (finalText)
+    parts.push(node("span", { text: finalText, attrs: { class: "final" } }));
+  if (partialText) {
+    parts.push(
+      node("span", {
+        text: `${finalText ? " " : ""}${partialText}`,
+        attrs: { class: "partial" },
+      }),
+    );
+  }
+  target.replaceChildren(...parts);
+}
+
+export function drawWaveform(canvas, levels) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = getComputedStyle(canvas).color;
+  const slot = WAVE_BAR_PX + WAVE_GAP_PX;
+  const first = Math.max(0, levels.length - Math.floor(canvas.width / slot));
+  levels.slice(first).forEach((level, index) => {
+    const height = Math.max(WAVE_MIN_BAR_PX, level * canvas.height);
+    context.fillRect(
+      index * slot,
+      (canvas.height - height) / 2,
+      WAVE_BAR_PX,
+      height,
+    );
+  });
+}
+
+let toastTimer = null;
+
+export function showToast(
+  text,
+  setTimeoutImpl = setTimeout,
+  clearTimeoutImpl = clearTimeout,
+) {
+  const toast = byId("toast");
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeoutImpl(toastTimer);
+  toastTimer = setTimeoutImpl(() => {
+    toast.hidden = true;
+  }, TOAST_MS);
+}
+
+export function showError(text, tone = "error") {
+  const banner = byId("error-banner");
+  banner.dataset.tone = tone;
+  banner.textContent = text || "";
+  banner.hidden = !text;
+}

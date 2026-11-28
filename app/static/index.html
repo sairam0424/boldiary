@@ -1,77 +1,73 @@
 <!doctype html>
 <html lang="hi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BolDiary · बोल डायरी</title>
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-  <link rel="stylesheet" href="/static/styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolDiary · बोल डायरी</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+<script type="module" src="/static/app.js"></script>
 </head>
-<body>
-  <main data-boldiary="main">
-    <header class="top">
-      <h1>BolDiary <span class="brand-hi">बोल डायरी</span></h1>
-      <p class="offline-note">इंटरनेट के बिना चल रहा है</p>
-      <p id="engine-status" data-testid="engine-status" data-stt="loading" data-tts="loading">तैयार हो रहे हैं, कृपया रुकिए…</p>
-    </header>
-
-    <div id="status" data-testid="status" data-state="booting" role="status" aria-live="polite"></div>
-
-    <div id="error-banner" data-testid="error-banner" class="banner banner-error" role="alert" hidden></div>
-    <div id="danger-banner" data-testid="danger-banner" class="banner banner-danger" role="alert" hidden>
-      ख़तरे का संकेत! ANM या PHC को तुरंत बताइए
-      <small class="gloss" lang="en">Danger sign! Tell ANM or PHC at once</small>
-    </div>
-
-    <section class="controls" aria-label="actions">
-      <button type="button" id="mic-button" data-testid="mic-button" class="mic" disabled>
-        बोलकर बताइए
-        <small class="gloss" lang="en">Tell the visit by speaking</small>
-      </button>
-      <button type="button" id="sample-button" data-testid="sample-button" class="secondary" disabled>
-        नमूना आवाज़ चलाइए
-        <small class="gloss" lang="en">Play a sample voice</small>
-      </button>
-      <button type="button" id="stop-button" data-testid="stop-button" class="secondary" hidden>
-        रोकिए
-        <small class="gloss" lang="en">Stop</small>
-      </button>
-    </section>
-
-    <section class="record" aria-label="visit">
-      <p id="transcript" data-testid="transcript" aria-live="polite"></p>
-      <p id="readback-text" data-testid="readback-text"></p>
-      <button type="button" id="readback-play" data-testid="readback-play" class="secondary" hidden>
-        सुनिए
-        <small class="gloss" lang="en">Listen</small>
-      </button>
-      <div class="confirm-row">
-        <button type="button" id="confirm-button" data-testid="confirm-button" hidden>
-          सही है, सेव कीजिए
-          <small class="gloss" lang="en">Correct, save</small>
-        </button>
-        <button type="button" id="correct-button" data-testid="correct-button" class="secondary" hidden>
-          एक बात बदलिए
-          <small class="gloss" lang="en">Change one thing</small>
-        </button>
-      </div>
-    </section>
-
-    <section class="lists">
-      <div>
-        <h2>आज के घर <small class="gloss" lang="en">Households to visit today</small></h2>
-        <ul id="household-list" data-testid="household-list"></ul>
-      </div>
-      <div>
-        <h2>सेव किए गए रिकॉर्ड <small class="gloss" lang="en">Saved records</small></h2>
-        <ul id="saved-list" data-testid="saved-list"></ul>
-      </div>
-    </section>
-
-    <footer>
-      <p>यह प्रोटोटाइप है, चिकित्सा उपकरण नहीं</p>
-    </footer>
-  </main>
-  <script src="/static/app.js" defer></script>
+<body data-state="booting">
+<main data-boldiary="main">
+<h1><span data-i18n="app.name">बोल डायरी</span><small class="gloss" lang="en">BolDiary: a spoken home-visit diary</small></h1>
+<p id="demo-chip" data-i18n="demo.chip">डेमो डेटा: सभी मरीज़ काल्पनिक हैं</p>
+<p data-i18n="status.offline_ok">इंटरनेट के बिना चल रहा है</p>
+<p id="status" data-testid="status" data-state="booting" role="status" data-i18n="status.loading">तैयार हो रहे हैं, कृपया रुकिए…</p>
+<div id="error-banner" data-testid="error-banner" role="alert" data-tone="error" hidden></div>
+<div id="net-banner" data-testid="net-banner" role="status" data-i18n="net.offline" hidden>इंटरनेट बंद है, कोई बात नहीं। ऐप चलता रहेगा</div>
+<section id="engine-status" data-testid="engine-status" data-ready="loading">
+<h2><span data-i18n="status.title">इंजन की स्थिति</span><small class="gloss" lang="en">Engine status</small></h2>
+<p><span data-i18n="status.stt">बोली पहचान</span>: <output id="engine-stt"></output></p>
+<p><span data-i18n="status.tts">आवाज़</span>: <output id="engine-tts"></output></p>
+<p id="engine-models"></p>
+<p id="engine-cloud"></p>
+</section>
+<section id="capture">
+<button id="mic-button" data-testid="mic-button" type="button" aria-pressed="false" disabled><span data-i18n="mic.start">बोलकर बताइए</span><small class="gloss" lang="en">Tell the visit by speaking</small></button>
+<output id="timer" data-testid="timer">00:00</output>
+<canvas id="waveform" data-testid="waveform" width="240" height="48" aria-hidden="true"></canvas>
+<button id="sample-button" data-testid="sample-button" type="button" disabled><span data-i18n="sample.button">नमूना आवाज़ चलाइए</span><small class="gloss" lang="en">Play a sample voice</small></button>
+<p id="sample-pill" data-testid="sample-pill" data-i18n="sample.label" hidden>रिकॉर्ड की हुई नमूना आवाज़</p>
+<button id="mute-toggle" data-testid="mute-toggle" type="button" aria-pressed="false"><span data-i18n="mute.mute">आवाज़ बंद कीजिए</span><small class="gloss" lang="en">Mute the voice</small></button>
+<label for="typed-input"><span data-i18n="typed.label">लिखकर बताइए</span><small class="gloss" lang="en">Tell by typing</small></label>
+<textarea id="typed-input" data-testid="typed-input" rows="3"></textarea>
+<button id="typed-submit" data-testid="typed-submit" type="button"><span data-i18n="typed.submit">रिकॉर्ड बनाइए</span><small class="gloss" lang="en">Make the record</small></button>
+</section>
+<p id="transcript" data-testid="transcript" aria-live="polite"></p>
+<div id="danger-banner" data-testid="danger-banner" role="alert" data-level="red" aria-label="ख़तरे का संकेत! ANM या PHC को तुरंत बताइए" hidden>
+<p><strong data-i18n="danger.title">ख़तरे का संकेत!</strong><small class="gloss" lang="en">Danger sign! Tell ANM or PHC at once</small></p>
+<ul id="danger-chips"></ul>
+<p data-i18n="danger.action">ANM या PHC को तुरंत बताइए</p>
+<p data-i18n="danger.note">यह सिर्फ़ याद दिलाने के लिए है, जाँच का विकल्प नहीं</p>
+</div>
+<section id="record-card" data-testid="record-card" aria-labelledby="record-heading" hidden>
+<h2 id="record-heading" tabindex="-1" data-i18n="card.title">विज़िट रिकॉर्ड</h2>
+<dl id="record-rows"></dl>
+<p id="readback-text" data-testid="readback-text" lang="hi"></p>
+<p id="correct-hint" data-testid="correct-hint" hidden></p>
+<div>
+<button id="readback-play" data-testid="readback-play" type="button" hidden><span data-i18n="readback.listen">सुनिए</span><small class="gloss" lang="en">Listen</small></button>
+<button id="stop-button" data-testid="stop-button" type="button" hidden><span data-i18n="readback.stop">रोकिए</span><small class="gloss" lang="en">Stop</small></button>
+<button id="confirm-button" data-testid="confirm-button" type="button" hidden><span data-i18n="confirm.button">सही है, सेव कीजिए</span><small class="gloss" lang="en">Correct, save</small></button>
+<button id="correct-button" data-testid="correct-button" type="button" hidden><span data-i18n="correct.button">एक बात बदलिए</span><small class="gloss" lang="en">Change one thing</small></button>
+<button id="sample-correct-button" data-testid="sample-correct-button" type="button" hidden><span data-i18n="sample.correct">नमूना सुधार चलाइए</span><small class="gloss" lang="en">Play sample correction</small></button>
+<button id="sample-confirm-button" data-testid="sample-confirm-button" type="button" hidden><span data-i18n="sample.confirm">नमूना हाँ चलाइए</span><small class="gloss" lang="en">Play sample yes</small></button>
+<button id="cancel-draft" data-testid="cancel-draft" type="button"><span data-i18n="draft.cancel">रद्द कीजिए</span><small class="gloss" lang="en">Cancel</small></button>
+</div>
+</section>
+<section id="household-list" data-testid="household-list">
+<h2><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small></h2>
+<ul></ul>
+</section>
+<section id="saved-list" data-testid="saved-list">
+<h2><span data-i18n="saved.title">सेव किए गए रिकॉर्ड</span><small class="gloss" lang="en">Saved records</small></h2>
+<p id="saved-empty" data-testid="saved-empty" data-i18n="saved.empty">अभी कोई रिकॉर्ड सेव नहीं हुआ। ऊपर बोलकर बताइए बटन दबाइए</p>
+<ul></ul>
+</section>
+<div id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
+<p data-i18n="privacy.note">माइक की आवाज़ सेव नहीं होती, सिर्फ़ लिखा रिकॉर्ड रखा जाता है</p>
+<p data-i18n="disclaimer.prototype">यह प्रोटोटाइप है, चिकित्सा उपकरण नहीं। ख़तरे के संकेतों की सूची अभी किसी चिकित्सक ने नहीं जाँची है</p>
+</main>
 </body>
 </html>
