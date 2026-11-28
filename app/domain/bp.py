@@ -67,9 +67,11 @@ _HIGH_WORDS = _keys("हाई", "high", "ज्यादा", "ज़्या�
 # The words of other fields: a number after one of them is not a blood pressure.
 _OTHER_CUES = _keys("वजन", "तापमान", "गर्भ", "गर्भावस्था")
 _OTHER_CANON = frozenset({"Hb", "deg", "kg", "g", "IFA", "follow-up"})
-# A cue of another field owns the number said right after it ("हीमोग्लोबिन 10", "वजन 65"); a unit
-# does not own the one that follows it.
-_OWNER_CANON = frozenset({"Hb", "IFA", "follow-up"})
+# A cue of another field owns the number said right after it ("हीमोग्लोबिन 10", "वजन 65", "तापमान
+# 38"), unless a number or a unit stands right before the cue: "68 किलो वजन 100 बाई 60" has its
+# weight already.
+_OWNER_CANON = frozenset({"Hb"})
+_OWNER_KEYS = _keys("वजन", "तापमान")
 _UNIT_CANON = frozenset({"kg", "g", "deg"})
 # A number followed by one of these is a duration, a schedule or a count of something ("सात दिन
 # बाद", "5 तारीख", "आठ गोली", "छह बजे"), never a reading.
@@ -90,7 +92,6 @@ _IMPLICIT_REACH = 8  # ... and in which two numbers with no connector are looked
 _LONE_REACH = 3  # a lone number must start within this many tokens of the cue
 _BEFORE_REACH = 8  # tokens before the cue in which a reading said ahead of its cue is looked for
 _BEFORE_GAP = 2  # ... and the words allowed between that reading and the cue ("160 बटा 110 है बीपी")
-_OWNED_REACH = 2  # a number starting this close after an owning cue belongs to that cue
 _HIGH_REACH = 3  # "हाई" must follow the cue this closely
 _DENIAL_REACH = 2  # tokens after "हाई" in which a "नहीं" still denies it
 
@@ -283,8 +284,8 @@ def _skip_fillers(u: Parsed, at: int, step: int) -> int:
 
 def _joined(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     """Readings with a connector between the numbers; a missing number leaves a half reading. A
-    filler between a number and the connector ("150 अं बटा 100") is skipped, and the reading is
-    then uncertain."""
+    filler between a number and the connector ("150 अं बटा 100") is skipped when that gives a
+    plausible pair, and the reading is then uncertain."""
     found: list[_Reading] = []
     for t in range(lo, hi):
         key = u.canon[t].key
@@ -292,18 +293,28 @@ def _joined(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
         if key in _CONNECTORS or (key == _UPPER and left is not None and right is not None):
             exact = left is not None and right is not None
             if key in _CONNECTORS and not exact:
-                left = (
-                    left
-                    if left is not None
-                    else _free_before(u, _skip_fillers(u, t, -1), lo, claimed)
-                )
-                right = (
-                    right if right is not None else _free_at(u, _skip_fillers(u, t + 1, 1), claimed)
-                )
+                left, right = _across_fillers(u, t, lo, claimed, (left, right))
             claimed.update(i for i in (left, right) if i is not None)
             span = (u.canon[t].start, u.canon[t].end)
             found.append(_Reading(left, right, exact, t, span))
     return found
+
+
+def _across_fillers(
+    u: Parsed, t: int, lo: int, claimed: set[int], plain: tuple[int | None, int | None]
+) -> tuple[int | None, int | None]:
+    """The numbers of the connector at `t` found past fillers; `plain` when that is no plausible
+    pair or its second number counts something else."""
+    left = (
+        plain[0] if plain[0] is not None else _free_before(u, _skip_fillers(u, t, -1), lo, claimed)
+    )
+    right = plain[1] if plain[1] is not None else _free_at(u, _skip_fillers(u, t + 1, 1), claimed)
+    if left is None or right is None:
+        return left, right
+    first, second = u.numbers[left], u.numbers[right]
+    if _plausible(first.value, second.value) and not _is_measure(u, second):
+        return left, right
+    return plain
 
 
 def _connector_word(u: Parsed, first: int, second: int) -> Token | None:
@@ -356,17 +367,36 @@ def _implicit(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     return []
 
 
+def _has_own_number(u: Parsed, at: int) -> bool:
+    """A number of the cue at token `at` stands in front of it ("98.2 फारेनहाइट तापमान", "68 किलो
+    वज़न"): the number ends right before it or before one unit word, and no other cue owns it."""
+    index = u.by_end.get(at)
+    if index is None and at >= 1:
+        index = u.by_end.get(at - 1)
+    if index is None:
+        return False
+    first = u.numbers[index].start_tok
+    return first == 0 or not _is_owner(u, first - 1)
+
+
+def _is_owner(u: Parsed, at: int) -> bool:
+    token = u.canon[at]
+    return token.key in _OWNER_KEYS or token.canon in _OWNER_CANON
+
+
+def _owns_next(u: Parsed, stop: int) -> bool:
+    """The token at `stop` is the cue of a field whose number follows it: a weight, a temperature
+    or an Hb cue that no number of its own stands in front of."""
+    return _is_owner(u, stop) and not _has_own_number(u, stop)
+
+
 def _owned_end(u: Parsed, stop: int, cue: int) -> int:
     """First token after the number that the cue of another field at token `stop` owns (the one
-    starting within `_OWNED_REACH` tokens after it), or `stop + 1` when it owns none."""
-    token = u.canon[stop]
-    if token.key not in _OTHER_CUES and token.canon not in _OWNER_CANON:
+    that starts right after it: "हीमोग्लोबिन 10"), or `stop + 1` when it owns none."""
+    index = u.by_start.get(stop + 1)
+    if index is None or not _owns_next(u, stop):
         return stop + 1
-    for t in range(stop + 1, min(cue, stop + 1 + _OWNED_REACH)):
-        index = u.by_start.get(t)
-        if index is not None:
-            return min(u.numbers[index].end_tok, cue)
-    return stop + 1
+    return min(u.numbers[index].end_tok, cue)
 
 
 def _before_start(u: Parsed, cue: int) -> int:
@@ -420,10 +450,7 @@ def _is_date_or_count(u: Parsed, left: int, right: int) -> bool:
     if second.end_tok < len(u.canon) and u.canon[second.end_tok].key in _MONTHS:
         return True
     before = first.start_tok - 1
-    if before < 0:
-        return False
-    token = u.canon[before]
-    return token.key in _OTHER_CUES or token.canon in _OWNER_CANON
+    return before >= 0 and (u.canon[before].key in _OTHER_CUES or _owns_next(u, before))
 
 
 def _is_high(sys_value: float, dia_value: float) -> bool:

@@ -439,3 +439,68 @@ def test_a_comma_pair_in_another_sentence_than_the_cue_is_still_read_with_the_ch
     record = ex("बीपी ठीक है। आज 170,120 आया")
     assert pair_of(record) == (170, 120)
     assert HIGH in checks(record)
+
+
+@pytest.mark.parametrize(
+    "text,pair",
+    [
+        ("अभी देखा , 101 डिग्री तापमान तो 128 बाई 56 बीपी", (128, 56)),
+        ("तापमान तो 130 बाई 90 बीपी", (130, 90)),
+        ("आयरन की गोली ली । 90 बटा 60 ब्लड प्रेशर", (90, 60)),
+        ("आयरन की गोली 120 बटा 80 बीपी", (120, 80)),
+        ("वजन अड़सठ किलो 146 बटा 60 है बीपी", (146, 60)),
+        ("हीमोग्लोबिन दस 124 बाटा 100 बीपी", (124, 100)),
+        ("फॉलो अप 140 बाई 70 है ब्लडप्रेशर", (140, 70)),
+    ],
+)
+def test_only_the_number_right_after_another_cue_is_left_to_it(text, pair):
+    assert pair_of(ex(text)) == pair
+
+
+@pytest.mark.parametrize(
+    "text,pair",
+    [
+        ("68 किलो वज़न 100 बाई 60 बीपी", (100, 60)),
+        ("चार महीने का गर्भ एक सौ छियालीस बटा साठ है बीपी", (146, 60)),
+        ("अड़तीस हफ्ते की गर्भावस्था १२४/९० है बीपी", (124, 90)),
+        ("101 डिग्री तापमान तो 128 बाई 56 बीपी", (128, 56)),
+        ("तीन किलो पाँच सौ ग्राम वज़न 108 बटा 76 रक्तचाप", (108, 76)),
+        ("फॉलो अप गुरुवार एक सौ नब्बे ऊपर पचास बीपी", (190, 50)),
+    ],
+)
+def test_a_cue_that_already_has_its_number_leaves_the_next_pair_to_the_bp(text, pair):
+    assert pair_of(ex(text)) == pair
+
+
+def test_a_filler_never_carries_the_pair_over_a_month_count():
+    record = ex("बीपी है 120 बटा अभी तो 6 महीने की बच्ची", "child")
+    assert pair_of(record) is None
+    assert record.child_age_months.value == 6
+    record = ex("ब्लड प्रैशर एक सौ चौवालीस / ठीक । ८ महीने की गर्भावस्था")
+    assert record.gestation_weeks.value is not None
+    assert "8" not in (record.bp.source_quote or "")
+
+
+@pytest.mark.parametrize("text", ["बीपी अस्सी और बटा एक सौ बीस", "बीपी अस्सी अं बटा एक सौ बीस"])
+def test_a_filler_never_turns_a_lone_high_diastolic_into_an_unreadable_pair(text):
+    assert HIGH in checks(ex(text))
+
+
+@pytest.mark.parametrize(
+    "text,pair",
+    [
+        ("hb छह पॉइंट पाँच 98.2 फारेनहाइट तापमान सौ चौंतीस बटा चौरानवे बीपी", (134, 94)),
+        ("101.5 फारेनहाइट तापमान ... दो सौ ऊपर साठ है बीपी", (200, 60)),
+        ("तापमान 38 हीमोग्लोबिन 10 130 बता 90 बीपी", (130, 90)),
+    ],
+)
+def test_a_value_then_unit_then_cue_has_its_number_and_the_chain_of_cues_is_read(text, pair):
+    record = ex(text)
+    assert pair_of(record) == pair
+    assert verify_quotes(record) == []
+
+
+def test_a_chain_of_cues_keeps_each_number():
+    record = ex("तापमान 38 हीमोग्लोबिन 10 130 बता 90 बीपी")
+    assert record.hb_g_dl.value == 10.0
+    assert record.temperature.value.value == 38.0
