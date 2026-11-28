@@ -1,0 +1,10 @@
+{
+  "id": "360-newborn-cord-past",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "पिछले हफ्ते नाभि से पीप आती थी अब सूखी है",
+  "gloss": "the navel had pus last week and is dry now",
+  "check": [
+    "NB_CORD_PUS"
+  ]
+}

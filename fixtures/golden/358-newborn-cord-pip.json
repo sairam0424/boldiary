@@ -1,0 +1,10 @@
+{
+  "id": "358-newborn-cord-pip",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "नाभि से पीप आ रही है",
+  "gloss": "pus is coming from the navel",
+  "red": [
+    "NB_CORD_PUS"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "350-newborn-chest-indrawing",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे की छाती धँस रही है",
+  "gloss": "the baby's chest is drawing in",
+  "red": [
+    "NB_BREATHING"
+  ]
+}

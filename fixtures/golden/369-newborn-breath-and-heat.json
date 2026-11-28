@@ -1,0 +1,11 @@
+{
+  "id": "369-newborn-breath-and-heat",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे की साँस उखड़ी हुई है और बदन भी गरम है",
+  "gloss": "the baby's breath is laboured and the body is also hot",
+  "red": [
+    "NB_BREATHING",
+    "NB_COLD_OR_FEVER"
+  ]
+}

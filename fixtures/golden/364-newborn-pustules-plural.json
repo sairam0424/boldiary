@@ -1,0 +1,10 @@
+{
+  "id": "364-newborn-pustules-plural",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे के बदन पर फुंसियाँ निकली हैं",
+  "gloss": "pustules have come out on the baby's body",
+  "check": [
+    "NB_PUSTULES"
+  ]
+}
