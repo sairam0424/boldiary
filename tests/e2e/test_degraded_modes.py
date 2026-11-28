@@ -8,8 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 TEXT = (
-    "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। "
-    "तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
+    "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 )
 
 
@@ -35,7 +34,9 @@ def test_model_missing_container_stays_healthy_and_serves_the_main_screen(degrad
         urllib.request.urlopen(url + "/readyz")
     assert e.value.code == 503
     req = urllib.request.Request(
-        url + "/api/extract", json.dumps({"text": TEXT}).encode(), {"content-type": "application/json"}
+        url + "/api/extract",
+        json.dumps({"text": TEXT}).encode(),
+        {"content-type": "application/json"},
     )
     with urllib.request.urlopen(req) as r:
         data = json.load(r)

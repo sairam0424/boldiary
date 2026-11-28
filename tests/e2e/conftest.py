@@ -236,9 +236,16 @@ def degraded_stack() -> Iterator[tuple[str, str]]:
     """A second container with no speech model, on its own port: `(url, container name)`."""
     subprocess.run(
         [
-            "docker", "run", "-d", "--rm", "--name", DEGRADED_NAME,
-            "-p", f"{DEGRADED_PORT}:3000",
-            "-e", "BOLDIARY_MODEL_DIR=/nonexistent",
+            "docker",
+            "run",
+            "-d",
+            "--rm",
+            "--name",
+            DEGRADED_NAME,
+            "-p",
+            f"{DEGRADED_PORT}:3000",
+            "-e",
+            "BOLDIARY_MODEL_DIR=/nonexistent",
             "boldiary:local",
         ],
         check=True,
