@@ -57,6 +57,8 @@ _CUELESS_CONNECTORS = _CONNECTORS | _MISHEARD_CONNECTORS
 _MONTHS = _keys(
     "जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "सितम्बर",
     "अक्टूबर", "अक्तूबर", "नवंबर", "नवम्बर", "दिसंबर", "दिसम्बर",
+    "फ़रवरी", "फरबरी", "अप्रेल", "जुलाइ", "सेप्टेंबर", "ऑक्टोबर", "अक्टोबर", "नवमबर",
+    "डिसेंबर", "डिसम्बर", "जनवरि",
 )  # fmt: skip
 _UPPER, _LOWER = fold(normalize("ऊपर")), fold(normalize("नीचे"))  # "ऊपर" is also a connector
 _LABEL_SUFFIXES = _keys("का", "वाला", "वाली", "की")
@@ -73,13 +75,13 @@ _OTHER_CANON = frozenset({"Hb", "deg", "kg", "g", "IFA", "follow-up"})
 _OWNER_CANON = frozenset({"Hb"})
 _OWNER_KEYS = _keys("वजन", "तापमान")
 _UNIT_CANON = frozenset({"kg", "g", "deg"})
-# A number followed by one of these is a duration, a schedule or a count of something ("सात दिन
-# बाद", "5 तारीख", "आठ गोली", "छह बजे"), never a reading.
+# A number followed by one of these is a duration, a schedule, a date or a count of something ("सात
+# दिन बाद", "5 तारीख", "10 दिसंबर", "आठ गोली", "छह बजे"), never a reading.
 _DURATION_WORDS = _keys(
     "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक",
     "बार",
 )  # fmt: skip
-SCHEDULE_WORDS = _DURATION_WORDS | COUNT_NOUNS
+SCHEDULE_WORDS = _DURATION_WORDS | COUNT_NOUNS | _MONTHS
 
 _KNOWN_WORDS = (
     _FUNCTION_WORDS | _NEGATORS | _OTHER_CUES | _HIGH_WORDS | SCHEDULE_WORDS | _LABEL_SUFFIXES

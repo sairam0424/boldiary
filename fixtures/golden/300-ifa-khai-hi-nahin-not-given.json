@@ -1,0 +1,10 @@
+{
+  "id": "300-ifa-khai-hi-nahin-not-given",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली खाई ही नहीं",
+  "gloss": "a particle between the verb and the negator: the iron tablet was not eaten",
+  "expect": {
+    "ifa_given": false
+  }
+}

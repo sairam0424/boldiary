@@ -1,0 +1,10 @@
+{
+  "id": "301-ifa-de-di-nahin-not-given",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली दे दी नहीं",
+  "gloss": "a compound verb before the negator: the iron tablet was not given",
+  "expect": {
+    "ifa_given": false
+  }
+}

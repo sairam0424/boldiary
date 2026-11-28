@@ -55,6 +55,7 @@ def _keys(*words: str) -> frozenset[str]:
 
 _HB_RANGE = (3.0, 20.0)
 _HB_REACH = 3
+_DATE_MARKER = _key("को")  # "की जाँच 8 को": a day to do the test, not a reading
 _FAHRENHEIT, _CELSIUS = (90, 110), (34, 42)
 _CUED_REACH = 2  # a temperature or weight cue this close before a number names it
 _WEIGHT_RANGES: dict[VisitType | None, tuple[float, float]] = {
@@ -108,7 +109,17 @@ _PAST_WORDS = _keys(
 )  # fmt: skip
 _FUTURE_ENDINGS = ("एगा", "एगी", "एंगे", "ेंगे", "ेगा", "ेगी", "ोगा", "ोगी", "ोंगे")
 _PAST_AWARE_CUES = frozenset({"follow_up", "referral"})
-_IFA_BRIDGE = _keys(*_IFA_COPULAS)
+# What may stand between the verb of the iron tablets and its "नहीं" without breaking the clause:
+# a copula or aspect word, an emphatic particle ("खाई ही नहीं"), the second verb of a compound ("दे
+# दी नहीं", "खा ली नहीं") and a past auxiliary ("दी गई नहीं"). Assumption: needs clinician review.
+_IFA_PARTICLES = _keys("ही", "भी", "कभी", "तो", "अभी", "बिल्कुल", "बिलकुल", "कतई")
+_IFA_AUX = _keys(
+    "गई", "गयी", "गया", "गए", "गये", "चुकी", "चुका", "चुके", "रही", "रहा", "रहे", "पाई", "पाया",
+    "जा", "जाती", "जाता", "जाते"
+)  # fmt: skip
+_IFA_BRIDGE = _keys(*_IFA_COPULAS) | _IFA_PARTICLES | _IFA_AUX | _IFA_VERBS
+_IFA_BRIDGE_REACH = 3  # tokens after the verb in which its "नहीं" is looked for
+_TAG_NO = _key("न")  # "दी न गई" negates only when a verb follows; "खाई न" alone is a tag question
 
 _DECIDING_ORIGINS = frozenset({"button", "default"})  # a button, or the household card
 
@@ -287,11 +298,15 @@ def _find_hb(u: _Utterance, used: set[int]) -> Fld[float]:
             continue
         if u.is_key(number.end_tok, SCHEDULE_WORDS):
             continue
-        plausible = _within(number.value, _HB_RANGE)
-        if not plausible and number.start_tok != cue + 1:
+        right_after = number.start_tok == cue + 1
+        if u.is_key(number.end_tok, _DATE_MARKER) and not right_after:
+            continue  # "हीमोग्लोबिन की जाँच 8 को": a day for the test, left to the dates module
+        if not _within(number.value, _HB_RANGE) and not right_after:
             continue  # only a number right after the cue is read as the haemoglobin, even if absurd
         used.add(index)
-        return _corrected(u, used, _hb_at(u, index), lambda n: _hb_at(u, n))
+        found = _corrected(u, used, _hb_at(u, index), lambda n: _hb_at(u, n))
+        dated = u.is_key(number.end_tok, _DATE_MARKER)  # "हीमोग्लोबिन 8 को": a reading or a date?
+        return found if not dated else found.model_copy(update={"uncertain": True})
     return Fld()
 
 
@@ -562,10 +577,19 @@ def _is_negator(u: _Utterance, i: int) -> bool:
 
 
 def _negated_after_verb(u: _Utterance, verb: int) -> bool:
-    """A "नहीं" right after the verb, past one copula or aspect word ("दी नहीं", "ली नहीं है", "खा
-    रही नहीं"): the tablets were not given. Only "नहीं" counts, a "ना" there is a tag question."""
-    at = verb + 2 if u.is_key(verb + 1, _IFA_BRIDGE) else verb + 1
-    return u.is_key(at, _NO)
+    """A "नहीं" after the verb, past any copula, aspect word, particle or compound-verb part ("दी
+    नहीं", "खाई ही नहीं", "दे दी नहीं", "खा रही नहीं", "दी न गई"): the tablets were not given.
+    The walk stops at the first other word, so a "नहीं" of the next clause ("दीं बुखार नहीं है")
+    is not read. A bare "न" counts only before a verb word; "ना" is a tag question."""
+    last = min(len(u.canon), verb + 1 + _IFA_BRIDGE_REACH)
+    for at in range(verb + 1, last):
+        if u.is_key(at, _NO):
+            return True
+        if u.is_key(at, _TAG_NO):
+            return u.is_key(at + 1, _IFA_BRIDGE)
+        if not u.is_key(at, _IFA_BRIDGE):
+            return False
+    return False
 
 
 def _ifa_given(u: _Utterance, i: int) -> bool | None:

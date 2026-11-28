@@ -1,0 +1,10 @@
+{
+  "id": "307-hb-month-date-five-future",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन जाँच 5 दिसंबर को होगी",
+  "gloss": "a future test date must not become a severe-anaemia value",
+  "null": [
+    "hb_g_dl"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "302-ifa-di-na-gai-not-given",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली दी न गई",
+  "gloss": "a bare न between the verb and its auxiliary: not given",
+  "expect": {
+    "ifa_given": false
+  }
+}

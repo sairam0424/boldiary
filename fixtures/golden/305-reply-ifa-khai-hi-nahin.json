@@ -1,0 +1,14 @@
+{
+  "id": "305-reply-ifa-khai-hi-nahin",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "आयरन की गोलियाँ दीं",
+  "transcript": "नहीं आयरन की गोली खाई ही नहीं",
+  "gloss": "reply: no, the iron tablet was not eaten at all; the record becomes not given",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "ifa_given": false
+    }
+  }
+}

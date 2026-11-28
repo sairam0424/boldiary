@@ -1,0 +1,10 @@
+{
+  "id": "303-ifa-khai-kabhi-nahin-not-given",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली खाई कभी नहीं",
+  "gloss": "कभी between the verb and the negator: never eaten, not given",
+  "expect": {
+    "ifa_given": false
+  }
+}
