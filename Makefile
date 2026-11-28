@@ -70,3 +70,16 @@ eval-nlu: ; $(PY) python scripts/eval_nlu.py $(ARGS)
 .PHONY: eval-speech
 
 eval-speech: ; $(PY) python scripts/eval_speech.py --url http://localhost:3000 $(ARGS)
+
+# E4
+.PHONY: eval eval-full eval-gate eval-accept eval-mine
+
+eval: ; $(PY) python scripts/eval.py $(ARGS)
+
+eval-full: ; $(PY) python scripts/eval.py --suites nlu,numbers,speech --url http://localhost:3000 $(ARGS)
+
+eval-gate: ; $(PY) python scripts/eval_gate.py $(ARGS)
+
+eval-accept: ; $(PY) python scripts/eval_gate.py --accept $(ARGS)
+
+eval-mine: ; $(PY) python scripts/eval_mine.py $(ARGS)

@@ -18,3 +18,5 @@ htmlcov/
 models/unpacked/
 .archify/
 test-results/
+eval/results/
+eval/candidates/
