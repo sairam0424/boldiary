@@ -1,16 +1,12 @@
 BolDiary
-Copyright 2026 sairam0424
+Copyright 2026 sairam0424. Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The code of this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
-
-Third-party components and data:
-
-- Vosk and the model vosk-model-small-hi-0.22: Apache-2.0 (https://alphacephei.com/vosk/).
-- Voice hi_IN-priyamvada-medium for Piper: CC BY-NC-SA 4.0, non-commercial (https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  Files in models/piper/ and audio in fixtures/audio/ are not under the Apache-2.0 licence of this repository.
-- Noto Sans Devanagari: SIL Open Font License 1.1.
-- piper-tts 1.8.0, installed by pip: GPL-3.0 (the exact identifier is in models/MODELS.md, written in T4).
-  It runs as a separate child process; no code under app/ imports it.
-- fixtures/audio: synthesised by scripts/make_fixtures.py with the Piper voice hi_IN-priyamvada-medium (CC BY-NC-SA 4.0); no real person recorded.
-
-Not legal advice.
+Distributed in this repository (URLs, sizes and checksums: models/MODELS.md):
+- vosk-model-small-hi-0.22, Alpha Cephei, Apache-2.0 (models/vosk/)
+- Piper voice hi_IN-priyamvada-medium, redistributed unchanged (models/piper/); trained by PravalX (https://github.com/PravalX), credit line as in models/MODELS.md; dataset licence CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial, attribution, share-alike.
+- fixtures/audio/*.wav are synthesised with that voice by scripts/make_fixtures.py. They are NOT under Apache-2.0; non-commercial use only. No real person is recorded.
+Installed at image build from pinned, hash-locked wheels:
+- Vosk API, Apache-2.0
+- piper-tts 1.8.0, GPL-3.0-or-later, run as a separate child process; the app never imports it
+- Noto Sans Devanagari, SIL OFL 1.1 (app/static/fonts/OFL.txt)
+This notice is not legal advice.
