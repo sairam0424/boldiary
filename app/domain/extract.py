@@ -34,6 +34,7 @@ from app.domain.schema import (
     Beneficiary,
     DangerFlag,
     Fld,
+    Origin,
     RosterEntry,
     Symptom,
     Temp,
@@ -108,6 +109,8 @@ _PAST_WORDS = _keys(
 _FUTURE_ENDINGS = ("एगा", "एगी", "एंगे", "ेंगे", "ेगा", "ेगी", "ोगा", "ोगी", "ोंगे")
 _PAST_AWARE_CUES = frozenset({"follow_up", "referral"})
 _IFA_BRIDGE = _keys(*_IFA_COPULAS)
+
+_DECIDING_ORIGINS = frozenset({"button", "default"})  # a button, or the household card
 
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
@@ -620,16 +623,20 @@ def _visit_type(
 
 
 def _danger_types(
-    u: _Utterance, button: VisitType | str | None, entry: RosterEntry | None
+    u: _Utterance,
+    button: VisitType | str | None,
+    entry: RosterEntry | None,
+    hint: VisitType | None = None,
 ) -> tuple[str | None, tuple[str, ...]]:
     """The visit types whose signs are checked: (main type, further types). A button decides alone.
-    Otherwise the household card decides and a spoken cue ("टीकाकरण", "नवजात") only adds its signs;
-    with neither a button nor a card every sign is checked, one spoken word cannot narrow it."""
+    Otherwise the household card decides and a spoken cue ("टीकाकरण", "नवजात"), or the `hint` of a
+    type spoken earlier, only adds its signs; with neither a button nor a card every sign is
+    checked, one spoken word cannot narrow it."""
     if button is not None:
         return VisitType(button).value, ()
     if entry is None:
         return None, ()
-    spoken = _spoken_visit_type(u).value
+    spoken = _spoken_visit_type(u).value or hint
     return entry.visit_type.value, (spoken.value,) if spoken is not None else ()
 
 
@@ -759,15 +766,20 @@ def extract(
     *,
     lexicon: Lexicon | None = None,
     signs: SignTable | None = None,
+    visit_origin: Origin = "button",
 ) -> VisitRecord:
     """The visit record of one utterance. `now` must be timezone-aware; `visit_type` and
     `selected_id` come from buttons and win over what was said. Without `selected_id`, a spoken
-    full name that exactly matches one person of `roster` fills `beneficiary`."""
+    full name that exactly matches one person of `roster` fills `beneficiary`. `visit_origin` says
+    where `visit_type` came from (the type of a record being corrected): only a button or a card
+    decides the signs, a type that was merely spoken is no more than a hint for the fields."""
     reference = to_ist(now)
     u = _parse(normalize(text), word_conf, reference)
     entry, person = _resolve_beneficiary(u, roster, selected_id)
-    type_field = _visit_type(u, visit_type, entry)
-    vitals, bp_heard, hits = _vitals_dates_ages(u, type_field.value)
+    decided = visit_type if visit_origin in _DECIDING_ORIGINS else None
+    hint = VisitType(visit_type) if visit_type is not None and decided is None else None
+    type_field = _visit_type(u, decided, entry)
+    vitals, bp_heard, hits = _vitals_dates_ages(u, type_field.value or hint)
     fields: dict[str, Fld[Any]] = {
         "visit_type": type_field,
         "visit_date": Fld(value=today_ist(reference), origin="default"),
@@ -780,7 +792,7 @@ def extract(
         fields["beneficiary"] = person
     symptoms, flags = _flags_and_symptoms(
         u,
-        _danger_types(u, visit_type, entry),
+        _danger_types(u, decided, entry, hint),
         bp_heard,
         lexicon or _default_lexicon(),
         signs or _default_signs(),

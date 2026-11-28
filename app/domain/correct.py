@@ -39,13 +39,21 @@ def _union(old: tuple[DangerFlag, ...], added: tuple[DangerFlag, ...]) -> tuple[
     return tuple(flags)
 
 
+def _deciding_type(record: VisitRecord) -> str | None:
+    """The visit type that limits the signs: one from a button or a card. A type the ASHA only
+    spoke ("पोषण आहार") never narrows them, so the high-BP check stays for any visit."""
+    kind = record.visit_type
+    if kind.value is None or kind.origin not in ("button", "default"):
+        return None
+    return kind.value.value
+
+
 def _refresh_bp_flag(
     flags: tuple[DangerFlag, ...], bp: Fld[Any], record: VisitRecord
 ) -> tuple[DangerFlag, ...]:
     kept = [flag for flag in flags if flag.code != _BP_RULE_CODE]
     if bp.value is not None and bp.source_quote is not None:
-        visit_type = record.visit_type.value.value if record.visit_type.value is not None else None
-        hit = bp_flag(bp.value.sys, bp.value.dia, bp.source_quote, visit_type)
+        hit = bp_flag(bp.value.sys, bp.value.dia, bp.source_quote, _deciding_type(record))
         if hit is not None:
             kept.append(to_danger_flag(hit))
     return tuple(kept)

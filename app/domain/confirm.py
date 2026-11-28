@@ -174,9 +174,46 @@ def _is_news(flag: DangerFlag, known: Mapping[str, str]) -> bool:
     return flag.code not in known or (known[flag.code] == "check" and flag.level == "red")
 
 
+def _household_card(record: VisitRecord, roster: Sequence[RosterEntry]) -> str | None:
+    """The id of the household card the visit was opened with, when the roster still lists it."""
+    person = record.beneficiary
+    if person.origin != "button" or person.value is None:
+        return None
+    return next((e.id for e in roster if e.id == person.value.id), None)
+
+
+def _hear_reply(
+    rest: str,
+    record: VisitRecord,
+    word_conf: Sequence[WordConf] | None,
+    roster: Sequence[RosterEntry],
+) -> VisitRecord:
+    """The reply read as the record's visit would read it: a button or card type decides the signs
+    and a type that was only spoken never narrows them (with a card, its type plus the spoken
+    one apply). The spoken word of a reply never changes the visit type of a record that has one."""
+    kind = record.visit_type
+    card = None if kind.origin in ("button", "default") else _household_card(record, roster)
+    return extract(
+        rest,
+        record.reference_time,
+        kind.value,
+        roster,
+        word_conf,
+        card,
+        visit_origin=kind.origin,
+    )
+
+
 def _passing_name(record: VisitRecord, rest: str) -> bool:
     """A name said in a reply never moves a card-selected visit; only the word "नाम" does."""
     return record.beneficiary.origin == "button" and "beneficiary" not in _cue_fields(rest)
+
+
+def _not_corrections(record: VisitRecord, rest: str) -> set[str]:
+    """Spoken things that are no correction: a passing name, and a visit word ("टीकाकरण") when the
+    record has its visit type already."""
+    names = {"beneficiary"} if _passing_name(record, rest) else set()
+    return names | ({"visit_type"} if record.visit_type.value is not None else set())
 
 
 # --- commands ----------------------------------------------------------------------------------
@@ -202,10 +239,10 @@ def _correction(
     rest = clean[body[0].start :] if body else ""
     if not rest:
         return Command(kind=CommandKind.ASK, ask=AskCode.WHICH_FIELD, text=clean)
-    heard = extract(rest, record.reference_time, record.visit_type.value, roster, word_conf)
+    heard = _hear_reply(rest, record, word_conf, roster)
     known = {flag.code: flag.level for flag in record.danger_signs}
     added = tuple(flag for flag in heard.danger_signs if _is_news(flag, known))
-    spoken = _spoken_fields(heard) - ({"beneficiary"} if _passing_name(record, rest) else set())
+    spoken = _spoken_fields(heard) - _not_corrections(record, rest)
     mentioned = sorted(_cue_fields(rest) | spoken)
     if not mentioned:
         if added:
