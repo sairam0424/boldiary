@@ -1,0 +1,10 @@
+{
+  "id": "363-newborn-yellow-condition",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "अगर हथेली पीली दिखे तो उसी रोज़ पीएचसी ले जाना",
+  "gloss": "advice: if the palm looks yellow, go to the PHC the same day",
+  "check": [
+    "NB_JAUNDICE"
+  ]
+}

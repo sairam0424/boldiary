@@ -1,0 +1,10 @@
+{
+  "id": "352-newborn-ice-cold-feet",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे के पैर बर्फ जैसे ठंडे हैं",
+  "gloss": "the baby's feet are ice cold",
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ]
+}

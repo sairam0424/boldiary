@@ -1,0 +1,10 @@
+{
+  "id": "368-newborn-eye-past",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "कल बच्ची की आँख पक गई थी दवा डाली",
+  "gloss": "the baby girl's eye was infected yesterday and a medicine was put in",
+  "check": [
+    "NB_EYE_PUS"
+  ]
+}
