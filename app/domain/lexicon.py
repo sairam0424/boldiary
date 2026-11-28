@@ -15,8 +15,9 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from app.domain.normalize import Token, fold, normalize
@@ -24,6 +25,7 @@ from app.domain.normalize import Token, fold, normalize
 DATA_DIR = Path(__file__).parent / "data"
 _PREFIX_MARK = "*"
 MAX_FILLERS = 2  # a phrase tolerates at most this many filler words between two of its words
+INDEX_CACHE_SIZE = 32  # phrase sets kept indexed: each mix of visit types, and the English terms
 
 
 @dataclass(frozen=True)
@@ -63,10 +65,14 @@ def _compile(key: str, phrase: str) -> _Pattern | None:
     return _Pattern(key, phrase, tuple(words), tuple(prefix))
 
 
-def _word_matches(token: Token, word: str, is_prefix: bool) -> bool:
-    forms = (
-        (token.fold.lower(),) if token.canon is None else (token.fold.lower(), token.canon.lower())
-    )
+def _forms(token: Token) -> tuple[str, ...]:
+    """The lower-case spellings a phrase word is compared with: the token's fold, then its canon."""
+    if token.canon is None:
+        return (token.fold.lower(),)
+    return (token.fold.lower(), token.canon.lower())
+
+
+def _word_matches(forms: tuple[str, ...], word: str, is_prefix: bool) -> bool:
     return any(form == word or (is_prefix and form.startswith(word)) for form in forms)
 
 
@@ -85,47 +91,109 @@ def _compile_fillers(fillers: Sequence[str]) -> tuple[tuple[str, ...], ...]:
     return tuple(unit for unit in units if unit)
 
 
-def _filler_units(
-    tokens: Sequence[Token], start: int, stop: int, units: tuple[tuple[str, ...], ...]
-) -> int | None:
-    """The fewest filler words that make up `tokens[start:stop]`, or `None` if something else is
-    in it. "कल से" is one filler word of two tokens."""
-    if start == stop:
-        return 0
-    counts = [
-        rest + 1
-        for unit in units
-        if start + len(unit) <= stop
-        and all(tokens[start + k].fold.lower() == word for k, word in enumerate(unit))
-        and (rest := _filler_units(tokens, start + len(unit), stop, units)) is not None
-    ]
-    return min(counts) if counts else None
+@dataclass(frozen=True)
+class _PhraseIndex:
+    """The patterns of one phrase set, in phrase order, filed by their first word, so that a token
+    is only tried against the patterns that can start with it. `exact` holds the patterns whose
+    first word must equal the token, `prefix` those whose first word ends in `*`; the dictionaries
+    hold positions in `patterns`, and `prefix_lengths` the lengths the prefix words have."""
+
+    patterns: tuple[_Pattern, ...]
+    exact: Mapping[str, tuple[int, ...]]
+    prefix: Mapping[str, tuple[int, ...]]
+    prefix_lengths: tuple[int, ...]
+
+    def starting_with(self, forms: tuple[str, ...]) -> set[int]:
+        """Positions of exactly the patterns whose first word `_word_matches` accepts for a token
+        with these `forms`."""
+        found: set[int] = set()
+        for form in forms:
+            found.update(self.exact.get(form, ()))
+            for length in self.prefix_lengths:
+                if length > len(form):
+                    break
+                found.update(self.prefix.get(form[:length], ()))
+        return found
 
 
-def _match_from(
-    tokens: Sequence[Token],
-    pattern: _Pattern,
-    word: int,
-    at: int,
-    units: tuple[tuple[str, ...], ...],
-) -> int | None:
-    """The token after the last word, when `pattern.words[word:]` matches from token `at` on,
-    allowing up to `MAX_FILLERS` filler words between two phrase words; otherwise `None`."""
-    if at >= len(tokens):
+type _PhraseSet = tuple[tuple[str, tuple[str, ...]], ...]
+
+
+@lru_cache(maxsize=INDEX_CACHE_SIZE)
+def _index_for(phrase_set: _PhraseSet) -> _PhraseIndex:
+    patterns = tuple(
+        pattern
+        for key, texts in phrase_set
+        for text in texts
+        if (pattern := _compile(key, text)) is not None
+    )
+    exact: dict[str, list[int]] = {}
+    prefix: dict[str, list[int]] = {}
+    for number, pattern in enumerate(patterns):
+        filed = prefix if pattern.prefix[0] else exact
+        filed.setdefault(pattern.words[0], []).append(number)
+    return _PhraseIndex(
+        patterns,
+        MappingProxyType({word: tuple(numbers) for word, numbers in exact.items()}),
+        MappingProxyType({word: tuple(numbers) for word, numbers in prefix.items()}),
+        tuple(sorted({len(word) for word in prefix})),
+    )
+
+
+class _Scan:
+    """One call of `match_phrases`: the spellings of its tokens and its fillers. How many filler
+    words fill the gap between two token positions is asked for again and again while the patterns
+    are tried, so each answer is kept for the length of the call (and no longer)."""
+
+    def __init__(self, tokens: Sequence[Token], units: tuple[tuple[str, ...], ...]) -> None:
+        self._forms = tuple(_forms(token) for token in tokens)
+        self._units = units
+        self._reach = MAX_FILLERS * max((len(unit) for unit in units), default=0)
+        self._gaps: dict[tuple[int, int], int | None] = {}
+
+    def starts(self, index: _PhraseIndex) -> list[tuple[int, int]]:
+        """(pattern position, token position) of every pattern whose first word fits the token,
+        in the order the full scan would reach them: by pattern, then by token."""
+        return sorted(
+            (number, at)
+            for at, forms in enumerate(self._forms)
+            for number in index.starting_with(forms)
+        )
+
+    def _filler_units(self, start: int, stop: int) -> int | None:
+        """The fewest filler words that make up the tokens `start` to `stop`, or `None` if
+        something else is in them. "कल से" is one filler word of two tokens."""
+        if start == stop:
+            return 0
+        if (start, stop) not in self._gaps:
+            counts = [
+                rest + 1
+                for unit in self._units
+                if start + len(unit) <= stop
+                and all(self._forms[start + k][0] == word for k, word in enumerate(unit))
+                and (rest := self._filler_units(start + len(unit), stop)) is not None
+            ]
+            self._gaps[(start, stop)] = min(counts) if counts else None
+        return self._gaps[(start, stop)]
+
+    def match_from(self, pattern: _Pattern, word: int, at: int) -> int | None:
+        """The token after the last word, when `pattern.words[word:]` matches from token `at` on,
+        allowing up to `MAX_FILLERS` filler words between two phrase words; otherwise `None`."""
+        if at >= len(self._forms):
+            return None
+        if not _word_matches(self._forms[at], pattern.words[word], pattern.prefix[word]):
+            return None
+        if word == len(pattern.words) - 1:
+            return at + 1
+        longest = at + 1 + self._reach
+        for following in range(at + 1, min(longest, len(self._forms)) + 1):
+            gap = self._filler_units(at + 1, following)
+            if gap is None or gap > MAX_FILLERS:
+                continue
+            end = self.match_from(pattern, word + 1, following)
+            if end is not None:
+                return end
         return None
-    if not _word_matches(tokens[at], pattern.words[word], pattern.prefix[word]):
-        return None
-    if word == len(pattern.words) - 1:
-        return at + 1
-    longest = at + 1 + (MAX_FILLERS * max((len(unit) for unit in units), default=0))
-    for following in range(at + 1, min(longest, len(tokens)) + 1):
-        gap = _filler_units(tokens, at + 1, following, units)
-        if gap is None or gap > MAX_FILLERS:
-            continue
-        end = _match_from(tokens, pattern, word + 1, following, units)
-        if end is not None:
-            return end
-    return None
 
 
 def match_phrases(
@@ -138,29 +206,29 @@ def match_phrases(
     Where two matches of one key overlap, only the longest is kept (an exact match beats a prefix
     match of the same span); separate occurrences of a key are all returned. With `fillers`, up to
     `MAX_FILLERS` of them may stand between two words of a phrase; the hit then spans them.
+
+    A phrase set is indexed by the first word of its phrases the first time it is seen (see
+    `_PhraseIndex`), so a token is only tried against the phrases that can start with it. The
+    index only leaves out phrases whose first word the token cannot match: the hits, and their
+    order, are those of trying every phrase at every token.
     """
-    patterns = [
-        pattern
-        for key, texts in phrases.items()
-        for text in texts
-        if (pattern := _compile(key, text)) is not None
-    ]
-    units = _compile_fillers(fillers)
+    index = _index_for(tuple((key, tuple(texts)) for key, texts in phrases.items()))
+    scan = _Scan(tokens, _compile_fillers(fillers))
     found: dict[str, list[PhraseHit]] = {}
-    for pattern in patterns:
-        for i in range(len(tokens)):
-            end = _match_from(tokens, pattern, 0, i, units)
-            if end is not None:
-                hit = PhraseHit(
-                    pattern.key,
-                    pattern.phrase,
-                    i,
-                    end,
-                    tokens[i].start,
-                    tokens[end - 1].end,
-                    any(pattern.prefix),
-                )
-                found.setdefault(pattern.key, []).append(hit)
+    for number, i in scan.starts(index):
+        pattern = index.patterns[number]
+        end = scan.match_from(pattern, 0, i)
+        if end is not None:
+            hit = PhraseHit(
+                pattern.key,
+                pattern.phrase,
+                i,
+                end,
+                tokens[i].start,
+                tokens[end - 1].end,
+                any(pattern.prefix),
+            )
+            found.setdefault(pattern.key, []).append(hit)
     hits = [hit for key_hits in found.values() for hit in _longest_non_overlapping(key_hits)]
     return sorted(hits, key=lambda h: (h.start_tok, h.key))
 
