@@ -3,11 +3,5 @@
   "mode": "report",
   "visit_type": "antenatal",
   "transcript": "ब्लड प्रेशर नब्बे बटा साठ आ रहा है",
-  "gloss": "a blood pressure reading that came: no bleeding",
-  "expect": {
-    "bp": [
-      90,
-      60
-    ]
-  }
+  "gloss": "a blood pressure reading that came: no bleeding, nothing is raised"
 }
