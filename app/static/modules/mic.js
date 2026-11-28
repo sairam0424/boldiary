@@ -26,6 +26,12 @@ function workletError(cause) {
   return error;
 }
 
+function stoppedWhileStarting() {
+  const error = new Error("the microphone was stopped before it began");
+  error.name = "AbortError";
+  return error;
+}
+
 export class AudioHub {
   constructor({
     AudioContextImpl = globalThis.AudioContext ?? globalThis.webkitAudioContext,
@@ -64,10 +70,12 @@ export class MicCapture {
     this._stream = null;
     this._nodes = [];
     this._port = null;
+    this._generation = 0; // stop() moves it on: a start() that is still waiting must give up
   }
 
   async start() {
     this.stop();
+    const generation = this._generation;
     const ctx = this._hub.ensure(); // before any await, so the gesture is still valid
     const processing = !this._raw;
     // No sampleRate constraint: the worklet resamples whatever rate the device gives.
@@ -80,11 +88,20 @@ export class MicCapture {
       },
       video: false,
     });
+    const release = () => stream.getTracks().forEach((track) => track.stop());
+    if (generation !== this._generation) {
+      release(); // stopped while the permission prompt was open: the microphone must not go live
+      throw stoppedWhileStarting();
+    }
     try {
       await loadWorklet(ctx);
     } catch (cause) {
-      stream.getTracks().forEach((track) => track.stop());
+      release();
       throw workletError(cause);
+    }
+    if (generation !== this._generation) {
+      release();
+      throw stoppedWhileStarting();
     }
     const source = ctx.createMediaStreamSource(stream);
     const node = new globalThis.AudioWorkletNode(ctx, WORKLET_NAME, {
@@ -105,6 +122,7 @@ export class MicCapture {
   }
 
   stop() {
+    this._generation += 1;
     if (this._port) this._port.onmessage = null;
     this._nodes.forEach((node) => node.disconnect());
     if (this._stream) this._stream.getTracks().forEach((track) => track.stop());

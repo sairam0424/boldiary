@@ -7,6 +7,7 @@ import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
+import { TurnGate } from "./modules/turn-gate.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
@@ -72,7 +73,7 @@ let capture = null;
 let session = null;
 let feeder = null;
 let turn = null; // {mode: "report"|"confirm"|"correct", sample: boolean} while a turn is open
-let turnToken = 0; // a turn that was abandoned while it was starting must not go on
+const gate = new TurnGate(); // a turn that was abandoned while it was starting must not go on
 let turnTimers = [];
 let sampleEndTimer = null;
 let readbackTimer = null;
@@ -597,6 +598,7 @@ function endTurn() {
 // The turn is over (or never got going): nothing keeps listening or feeding.
 function finishTurn() {
   clearTurnTimers();
+  gate.finish();
   if (feeder) feeder.abort();
   feeder = null;
   if (capture) capture.stop();
@@ -608,15 +610,27 @@ function finishTurn() {
 
 // Drops a turn that is still open, together with its socket, so the server frees the slot.
 function abandonTurn() {
-  turnToken += 1;
+  gate.abandon();
   const wasOpen = turn !== null;
   finishTurn();
   if (wasOpen && session) session.close();
 }
 
+// A press before the turn has opened (the permission prompt, the socket) cancels it: the microphone
+// is released as soon as it is granted and nothing starts behind a button that says idle.
+function cancelStartingTurn() {
+  abandonTurn();
+  go(model.draft ? "awaiting-confirm" : "idle");
+}
+
 async function onMicClick() {
   hub.ensure();
-  if (model.listening) {
+  const press = gate.pressAction(model.listening);
+  if (press === "abandon") {
+    cancelStartingTurn();
+    return;
+  }
+  if (press === "end") {
     endTurn();
     return;
   }
@@ -630,8 +644,7 @@ async function onMicClick() {
 }
 
 async function openLiveTurn(mode) {
-  turnToken += 1;
-  const token = turnToken;
+  const token = gate.begin();
   turn = { mode, sample: false };
   update({ listening: true });
   ui.setMicButton(true, model.t);
@@ -640,7 +653,7 @@ async function openLiveTurn(mode) {
   try {
     await mine.start();
     const info = await ensureSession().connect();
-    if (token !== turnToken) {
+    if (!gate.opened(token)) {
       mine.stop();
       return;
     }
@@ -648,7 +661,7 @@ async function openLiveTurn(mode) {
     startTurnTimers(info.max_turn_s);
   } catch (error) {
     mine.stop();
-    if (token !== turnToken) return;
+    if (!gate.isCurrent(token)) return;
     failTurnStart(mode, error);
   }
 }
@@ -840,12 +853,11 @@ function sendClipFrame(pcm) {
 }
 
 async function startClipTurn(clipId) {
-  turnToken += 1;
-  const token = turnToken;
+  const token = gate.begin();
   try {
     const clip = await loadClip(clipId);
     const info = await ensureSession().connect();
-    if (token !== turnToken) return;
+    if (!gate.opened(token)) return;
     turn = { mode: clip.mode, sample: true };
     update({ levels: [] });
     syncControls();
@@ -858,7 +870,7 @@ async function startClipTurn(clipId) {
       sampleEndTimer = setTimeout(endTurn, SAMPLE_END_MS);
     });
   } catch (error) {
-    if (token !== turnToken) return;
+    if (!gate.isCurrent(token)) return;
     console.warn("sample clip could not be played", error);
     abandonTurn();
     if (error && error.code === "stt_unavailable") {
