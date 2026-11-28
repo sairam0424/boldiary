@@ -41,10 +41,9 @@ log = logging.getLogger(__name__)
 def _open_store(app: FastAPI) -> None:
     """Open the database. A failure leaves the main screen up and the `db` component unavailable."""
     settings: Settings = app.state.settings
-    roster = app.state.roster if settings.seed_demo else ()
     readiness: ReadinessRegistry = app.state.readiness
     try:
-        app.state.store = Store.open(settings.data_dir / DB_FILE, roster=roster)
+        app.state.store = Store.open(settings.data_dir / DB_FILE, roster=app.state.roster)
     except StoreError:
         log.exception("the database could not be opened")
         app.state.reasons["db"] = "open_failed"
@@ -87,7 +86,9 @@ async def _start_tts(app: FastAPI) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.roster = load_roster()
+    # One roster serves the database and the extraction: with the demo off there are no households,
+    # so no demo name may be matched either.
+    app.state.roster = load_roster() if app.state.settings.seed_demo else ()
     app.state.selftest_lock = asyncio.Lock()
     app.state.background = []
     app.state.readiness.register("db", required=True)
