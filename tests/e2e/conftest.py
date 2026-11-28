@@ -173,3 +173,78 @@ def open_ui(browser: Browser) -> Iterator[OpenUi]:
     finally:
         for context in contexts:
             context.close()
+
+
+MIC_FLAGS = [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    "--autoplay-policy=no-user-gesture-required",
+]
+DEGRADED_NAME = "bd-degraded"
+DEGRADED_PORT = 3199
+
+
+@pytest.fixture
+def open_app(base_url: str) -> Iterator[Callable[..., tuple[Page, list[str]]]]:
+    """`open_app(clip=None, *, path="/?raw=1", init=None, url=None) -> (page, external)`.
+
+    One browser per call, because the fake-microphone clip flag is process-wide.
+    """
+    playwright = sync_playwright().start()
+    browsers: list[Browser] = []
+
+    def _open(
+        clip: str | None = None,
+        *,
+        path: str = "/?raw=1",
+        init: str | None = None,
+        url: str | None = None,
+    ) -> tuple[Page, list[str]]:
+        flags = list(MIC_FLAGS)
+        if clip:
+            wav = REPO / "fixtures" / "audio" / clip
+            assert wav.is_file(), f"missing fixture {wav}"
+            flags.append(f"--use-file-for-fake-audio-capture={wav}%noloop")
+        chromium = playwright.chromium.launch(args=flags)
+        browsers.append(chromium)
+        context = chromium.new_context(permissions=["microphone"], locale="hi-IN")
+        external: list[str] = []
+
+        def note(request: Any) -> None:
+            if urlsplit(request.url).scheme in ("http", "https", "ws", "wss") and (
+                urlsplit(request.url).hostname not in LOCAL_HOSTS
+            ):
+                external.append(request.url)
+
+        context.on("request", note)
+        if init:
+            context.add_init_script(init)
+        page = context.new_page()
+        page.goto((url or base_url).rstrip("/") + path)
+        return page, external
+
+    try:
+        yield _open
+    finally:
+        for chromium in browsers:
+            chromium.close()
+        playwright.stop()
+
+
+@pytest.fixture
+def degraded_stack() -> Iterator[tuple[str, str]]:
+    """A second container with no speech model, on its own port: `(url, container name)`."""
+    subprocess.run(
+        [
+            "docker", "run", "-d", "--rm", "--name", DEGRADED_NAME,
+            "-p", f"{DEGRADED_PORT}:3000",
+            "-e", "BOLDIARY_MODEL_DIR=/nonexistent",
+            "boldiary:local",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    try:
+        yield f"http://127.0.0.1:{DEGRADED_PORT}", DEGRADED_NAME
+    finally:
+        subprocess.run(["docker", "stop", DEGRADED_NAME], capture_output=True)

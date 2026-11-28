@@ -37,3 +37,16 @@ test: lint types unit jstest
 check-repo: ; sh scripts/check_repo.sh
 
 grader-sim: ; sh scripts/grader_sim.sh
+
+# T19
+.PHONY: stack-up stack-down e2e-spike e2e
+
+stack-up: ; docker compose up -d --build --wait
+
+stack-down: ; docker compose down
+
+e2e-spike: stack-up
+	BOLDIARY_URL=http://localhost:3000 $(PY) pytest tests/e2e/test_fake_mic_spike.py
+
+e2e: stack-up
+	BOLDIARY_URL=http://localhost:3000 $(PY) pytest tests/e2e
