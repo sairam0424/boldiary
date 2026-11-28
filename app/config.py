@@ -64,6 +64,7 @@ class Settings:
     host: str = "0.0.0.0"
     vosk_model: str = VOSK_MODEL
     piper_voice: str = PIPER_VOICE
+    idle_s: float = 15.0  # constructor-only (contract C7): never read from the environment
 
 
 def env_value(environ: Mapping[str, str], name: str, default: str) -> str:

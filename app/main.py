@@ -26,6 +26,8 @@ from app.health import ReadinessRegistry, SessionCounter, current_rss_mb
 from app.security import install_security
 from app.store import DB_FILE, Store, StoreError
 from app.voice.fixtures import fixtures_router, load_manifest
+from app.voice.stt import VoskProvider
+from app.voice.ws import router as ws_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 UNREGISTERED = "unavailable"
@@ -48,6 +50,19 @@ def _open_store(app: FastAPI) -> None:
     readiness.set_state("db", "ready")
 
 
+async def _load_stt(app: FastAPI) -> None:
+    """Load the speech model in the background. The main screen is up whatever the outcome."""
+    stt: VoskProvider = app.state.stt
+    try:
+        await stt.load()
+    except Exception:
+        log.exception("the speech model could not be loaded")
+        stt.reason = "vosk_load_failed"
+        stt.state = "unavailable"
+    app.state.reasons["stt"] = stt.reason
+    app.state.readiness.set_state("stt", stt.state)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.roster = load_roster()
@@ -55,6 +70,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.background = []
     app.state.readiness.register("db", required=True)
     _open_store(app)
+    app.state.readiness.register("stt", required=True)
+    app.state.background.append(asyncio.create_task(_load_stt(app)))
     try:
         yield
     finally:
@@ -62,6 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        app.state.stt.close()
         store: Store | None = app.state.store
         if store is not None:
             store.close()
@@ -84,10 +102,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.roster = ()
     app.state.reasons = {}
     app.state.fixtures = load_manifest(app.state.settings.fixtures_dir)
+    app.state.stt = VoskProvider(app.state.settings)
     install_security(app)
     install_error_handlers(app)
     app.include_router(api_router)
     app.include_router(fixtures_router)
+    app.include_router(ws_router)
 
     @app.get("/", include_in_schema=False)
     async def main_screen() -> FileResponse:
