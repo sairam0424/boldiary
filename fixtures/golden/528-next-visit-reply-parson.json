@@ -1,0 +1,14 @@
+{
+  "id": "528-next-visit-reply-parson",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "अगली विज़िट परसों",
+  "gloss": "reply with the app's own wording: next visit the day after tomorrow",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "follow_up_date": "2026-11-30"
+    }
+  }
+}

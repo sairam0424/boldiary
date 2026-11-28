@@ -1,0 +1,11 @@
+{
+  "id": "520-next-visit-kal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगली विज़िट कल",
+  "gloss": "next visit tomorrow",
+  "expect": {
+    "follow_up_date": "2026-11-29",
+    "visit_date": "2026-11-28"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "527-next-visit-control-earlier-visit-only",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछली विज़िट परसों हुई थी",
+  "gloss": "the earlier visit was the day before yesterday",
+  "expect": {
+    "visit_date": "2026-11-26"
+  },
+  "null": [
+    "follow_up_date"
+  ]
+}

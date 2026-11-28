@@ -71,7 +71,7 @@ _IFA_CLAUSE_REACH = 4  # tokens after the iron tablets in which their verb is lo
 _IFA_COPULAS = ("है", "हैं", "था", "थी", "थे", "थीं", "रही", "रहा", "रहे")  # may sit before a "नहीं"
 _REFERRAL_PLACE_REACH = 4
 _DATE_CUE_REACH = 5
-_CUE_SPAN_MAX = 2  # a cue is one or two tokens wide
+_CUE_SPAN_MAX = 3  # a cue is one to three tokens wide ("आने वाली विज़िट")
 _PAST_REACH = 3  # tokens after a date and its cue in which a past-tense word still belongs to them
 _GRAMS_PER_KG = 1000
 
@@ -126,9 +126,18 @@ _DECIDING_ORIGINS = frozenset({"button", "default"})  # a button, or the househo
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
 _REFERRAL_VERBS = _keys("रेफर", "refer", "भेजा", "भेजी")
-_VISIT_WORDS = _keys("विजिट")
+_VISIT_WORD = _key("विजिट")  # "विज़िट" and "विजिट" fold to the same key
+_VISIT_WORDS = frozenset({_VISIT_WORD})
 _FOLLOW_UP = "follow-up"
-_FOLLOW_PAIRS = ((_key("अगली"), _key("बार")), (_key("फिर"), _key("आना")))
+# The word groups that say "the next visit": the cue of the follow-up date, here and in confirm.py.
+# A visit word directly after a next-word is the app's own wording ("अगली विज़िट कल"), not a visit.
+_NEXT_WORDS = ("अगली", "अगला", "अगले")
+FOLLOW_UP_PAIRS: tuple[tuple[str, ...], ...] = (
+    (_key("अगली"), _key("बार")),
+    (_key("फिर"), _key("आना")),
+    *((_key(word), _VISIT_WORD) for word in _NEXT_WORDS),
+    (_key("आने"), _key("वाली"), _VISIT_WORD),
+)
 
 _NEWBORN_WORDS = _keys("नवजात")
 _CHILD_WORDS = _keys("टीकाकरण", "पोषण")
@@ -469,18 +478,30 @@ class _Cue:
     end_tok: int
 
 
+def follow_up_pair_len(keys: Sequence[str], i: int) -> int:
+    """The tokens of the follow-up word group ("अगली बार", "अगली विज़िट") that starts at `keys[i]`,
+    or 0 when none does."""
+    return next((len(p) for p in FOLLOW_UP_PAIRS if tuple(keys[i : i + len(p)]) == p), 0)
+
+
 def _cues(u: _Utterance) -> list[_Cue]:
+    """The cue words. A follow-up word group is one cue and takes its visit word with it."""
     found: list[_Cue] = []
-    for i, token in enumerate(u.canon):
-        key = token.key
-        if key == _FOLLOW_UP:
+    keys = [token.key for token in u.canon]
+    taken = -1  # the last token that belongs to a follow-up word group
+    for i, key in enumerate(keys):
+        pair = follow_up_pair_len(keys, i) if i > taken else 0
+        if pair:
+            found.append(_Cue("follow_up", i, i + pair))
+            taken = i + pair - 1
+        elif i <= taken:
+            continue
+        elif key == _FOLLOW_UP:
             found.append(_Cue("follow_up", i, i + 1))
         elif key in _REFERRAL_VERBS or key in _PLACES or key == _HOSPITAL:
             found.append(_Cue("referral", i, i + 1))
         elif key in _VISIT_WORDS:
             found.append(_Cue("visit", i, i + 1))
-        elif any(key == a and u.is_key(i + 1, b) for a, b in _FOLLOW_PAIRS):
-            found.append(_Cue("follow_up", i, i + 2))
     return found
 
 
