@@ -51,3 +51,7 @@ Trained by: https://github.com/PravalX
 1. Replace the two files under `piper/` with the new voice (same pair: `.onnx` and `.onnx.json`).
 2. Regenerate the sums: `cd models && shasum -a 256 vosk/*.zip piper/*.onnx piper/*.onnx.json > SHA256SUMS`.
 3. Update `PIPER_VOICE` in `app/config.py` and the pinned name, size and sha256 in `tests/unit/test_models_vendored.py`.
+
+## Python package licence
+
+piper-tts 1.8.0 licence field: GPL-3.0-or-later

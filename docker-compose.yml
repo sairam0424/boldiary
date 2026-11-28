@@ -1,0 +1,34 @@
+services:
+  boldiary:
+    build:
+      context: .
+      target: runtime
+    image: boldiary:local
+    ports:
+      - "3000:3000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      BOLDIARY_MAX_SESSIONS: ${BOLDIARY_MAX_SESSIONS:-}
+      BOLDIARY_SEED_DEMO: ${BOLDIARY_SEED_DEMO:-}
+      BOLDIARY_LOG_LEVEL: ${BOLDIARY_LOG_LEVEL:-}
+      BOLDIARY_TTS_ENGINE: ${BOLDIARY_TTS_ENGINE:-}
+    volumes:
+      - boldiary-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 10s
+volumes:
+  boldiary-data:
