@@ -11,6 +11,7 @@ import { mapMicError, probeMic } from "./modules/probe.js";
 import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { TurnGate } from "./modules/turn-gate.js";
+import { lostTurnKey } from "./modules/turn-loss.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
@@ -701,7 +702,7 @@ function failTurnStart(mode, error) {
   console.warn("voice turn could not start", error);
   abandonTurn();
   if (error && typeof error.code === "string") {
-    ui.showError(model.t(WS_ERROR_KEY[error.code] || "ws.lost"));
+    ui.showError(model.t(lostTurnKey(mode, error.code)));
     if (mode === "report") go("error");
     if (error.code === "stt_unavailable") $("typed-input").focus();
     return;
@@ -741,7 +742,7 @@ function onTranscriptEvent(event) {
 }
 
 function lostTurn(mode, code) {
-  const key = WS_ERROR_KEY[code] || "ws.lost";
+  const key = lostTurnKey(mode, code);
   if (mode === "report") {
     ui.showError(model.t(key));
     go("error");
@@ -764,8 +765,8 @@ function onSttError(event) {
 
 // No retry: a dropped socket is reported and the user taps the microphone again.
 function onSttClosed(event) {
-  if (event.expected || !event.midTurn) return;
-  const mode = turn ? turn.mode : "report";
+  if (event.expected || !event.midTurn || !turn) return; // no open turn: an error already said it
+  const { mode } = turn;
   finishTurn();
   lostTurn(mode, "closed");
 }

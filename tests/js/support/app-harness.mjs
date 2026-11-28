@@ -105,8 +105,14 @@ export function defaultRoutes() {
     "GET /api/status": jsonRoute(READY_STATUS),
     "GET /api/beneficiaries": jsonRoute(HOUSEHOLDS),
     "GET /api/visits": jsonRoute([]),
-    "GET /api/fixtures": jsonRoute([{ id: "demo_visit_laxmi", mode: "report" }]),
+    "GET /api/fixtures": jsonRoute([
+      { id: "demo_visit_laxmi", mode: "report" },
+      { id: "demo_correction_followup", mode: "correct" },
+      { id: "demo_confirm_haan", mode: "confirm" },
+    ]),
     "GET /fixtures/audio/demo_visit_laxmi.wav": { bytes: silentWav() },
+    "GET /fixtures/audio/demo_correction_followup.wav": { bytes: silentWav() },
+    "GET /fixtures/audio/demo_confirm_haan.wav": { bytes: silentWav() },
     "GET /tts/k1.wav": { bytes: new ArrayBuffer(16) },
   };
 }
@@ -130,7 +136,8 @@ export async function startApp({ routes = {}, search = "?pace=0", secure = false
   set("document", doc);
   set("window", win);
   set("location", { search, protocol: "http:", host: "localhost:3000" });
-  set("navigator", { onLine: true, mediaDevices: undefined });
+  const noMic = () => Promise.reject(new DOMException("no microphone in this test", "NotFoundError"));
+  set("navigator", { onLine: true, mediaDevices: secure ? { getUserMedia: noMic } : undefined });
   set("fetch", net);
   set("setTimeout", clock.setTimeout);
   set("clearTimeout", clock.clearTimeout);
@@ -209,6 +216,16 @@ export async function startApp({ routes = {}, search = "?pace=0", secure = false
     },
     audio: () => FakeAudioContext.instances[0],
     sockets: () => FakeSocket.instances,
+    socket: () => FakeSocket.instances.at(-1),
+    // Presses a sample button and lets the speech socket say ready, so the turn is open and fed.
+    async sampleTurn(buttonId) {
+      await app.click(buttonId);
+      const socket = FakeSocket.instances.at(-1);
+      if (socket && socket.sentJson().every((message) => message.t !== "turn"))
+        socket.serverSend({ t: "ready", model: "vosk-test", max_turn_s: 60 });
+      await app.settle();
+      return FakeSocket.instances.at(-1);
+    },
     stop() {
       console.warn = realWarn;
       for (const name of GLOBALS) {
