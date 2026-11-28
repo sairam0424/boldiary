@@ -16,6 +16,7 @@ from datetime import date, datetime
 from functools import cache
 from typing import Any
 
+from app.domain.beneficiaries import match_beneficiary
 from app.domain.danger import (
     FlagHit,
     SignTable,
@@ -498,6 +499,27 @@ def _selected_entry(roster: Sequence[RosterEntry], selected_id: str | None) -> R
     return next((entry for entry in roster if entry.id == selected_id), None)
 
 
+def _person(entry: RosterEntry) -> Beneficiary:
+    return Beneficiary(id=entry.id, name=entry.name_hi, score=1.0)
+
+
+def _resolve_beneficiary(
+    u: _Utterance, roster: Sequence[RosterEntry], selected_id: str | None
+) -> tuple[RosterEntry | None, Fld[Beneficiary]]:
+    """The person of the visit and the field that records how we know. A household card wins;
+    without one, a spoken full name that matches exactly one roster person is accepted."""
+    selected = _selected_entry(roster, selected_id)
+    if selected is not None:
+        return selected, Fld(value=_person(selected), origin="button")
+    if selected_id is None:
+        heard = match_beneficiary(u.tokens, roster)
+        if heard.entry is not None:
+            return heard.entry, Fld(
+                value=_person(heard.entry), source_quote=heard.quote, origin="speech"
+            )
+    return None, Fld()
+
+
 def _vitals_and_ages(
     u: _Utterance, visit_type: VisitType | None, hits: Sequence[DateHit]
 ) -> dict[str, Fld[Any]]:
@@ -537,10 +559,11 @@ def extract(
     signs: SignTable | None = None,
 ) -> VisitRecord:
     """The visit record of one utterance. `now` must be timezone-aware; `visit_type` and
-    `selected_id` come from buttons and win over what was said."""
+    `selected_id` come from buttons and win over what was said. Without `selected_id`, a spoken
+    full name that exactly matches one person of `roster` fills `beneficiary`."""
     reference = to_ist(now)
     u = _parse(normalize(text), word_conf, reference)
-    entry = _selected_entry(roster, selected_id)
+    entry, person = _resolve_beneficiary(u, roster, selected_id)
     type_field = _visit_type(u, visit_type, entry)
     hits = _date_hits(u)
     fields: dict[str, Fld[Any]] = {
@@ -551,9 +574,8 @@ def extract(
         **_vitals_and_ages(u, type_field.value, hits),
         **_assign_dates(u, hits),
     }
-    if entry is not None:
-        person = Beneficiary(id=entry.id, name=entry.name_hi, score=1.0)
-        fields["beneficiary"] = Fld(value=person, origin="button")
+    if person.value is not None:
+        fields["beneficiary"] = person
     symptoms, flags = _flags_and_symptoms(
         u, type_field.value, fields["bp"], lexicon or _default_lexicon(), signs or _default_signs()
     )
