@@ -1,0 +1,612 @@
+{
+  "about": "Scripted utterances for scripts/eval_speech.py. Text only and fictional: no real patient, no real speaker. Audio is made at run time by the app's own synthetic voice and is never stored.",
+  "golden_rule": "A golden entry names a golden case; its transcript and expectations are read from fixtures/golden at load time. Eligible: mode is report; the transcript has no ASCII or Devanagari digit; 3 to 25 words; no prev_transcript; the gloss does not mention hear, heard, misheard or engine; the visit type is antenatal, newborn or child. Chosen from the eligible cases in id order: every case with expect.bp (role bp); red positives, 12 per visit-type family, evenly spaced through that family's id-sorted list (role red); every case with a negated symptom and no red code (role negated); 12 cases with no red, check, negated symptom or blood pressure, evenly spaced (role clean). A case whose words repeat an earlier entry is listed under dropped.",
+  "dropped": [
+    {
+      "id": "175-fever-not-at-all",
+      "why": "same words as 079-fever-denied-with-adverb; the corpus keeps every text once"
+    }
+  ],
+  "golden": [
+    {
+      "id": "001-bp-words",
+      "role": "bp"
+    },
+    {
+      "id": "009-bp-no-connector",
+      "role": "bp"
+    },
+    {
+      "id": "029-name-sita-devi",
+      "role": "bp"
+    },
+    {
+      "id": "031-name-sita-bare",
+      "role": "bp"
+    },
+    {
+      "id": "101-bp-bare-sau-then-days",
+      "role": "bp"
+    },
+    {
+      "id": "102-bp-bare-sau-with-tail",
+      "role": "bp"
+    },
+    {
+      "id": "141-bp-blood-pressure-words",
+      "role": "bp"
+    },
+    {
+      "id": "142-bp-upar-neeche",
+      "role": "bp"
+    },
+    {
+      "id": "143-bp-numbers-without-anusvara",
+      "role": "bp"
+    },
+    {
+      "id": "147-bp-sau-then-sleep-word",
+      "role": "bp"
+    },
+    {
+      "id": "217-bp-sau-then-sleep-verb",
+      "role": "bp"
+    },
+    {
+      "id": "221-bp-words-before-cue",
+      "role": "bp"
+    },
+    {
+      "id": "020-fever-neg-bleeding",
+      "role": "red"
+    },
+    {
+      "id": "026-water-leak-pain-neg",
+      "role": "red"
+    },
+    {
+      "id": "054-fits-not-stopping",
+      "role": "red"
+    },
+    {
+      "id": "075-swelling-other-negator",
+      "role": "red"
+    },
+    {
+      "id": "082-bleeding-flowing",
+      "role": "red"
+    },
+    {
+      "id": "091-headache-spaced-spelling",
+      "role": "red"
+    },
+    {
+      "id": "111-gestation-duration-not-weeks",
+      "role": "red"
+    },
+    {
+      "id": "155-fever-came-tag-mid-sentence",
+      "role": "red"
+    },
+    {
+      "id": "161-bleeding-not-much",
+      "role": "red"
+    },
+    {
+      "id": "169-fever-tag-na-sahab",
+      "role": "red"
+    },
+    {
+      "id": "178-fits-started-coming",
+      "role": "red"
+    },
+    {
+      "id": "182-bleeding-coming-not-stopped",
+      "role": "red"
+    },
+    {
+      "id": "023-newborn-not-feeding",
+      "role": "red"
+    },
+    {
+      "id": "027-newborn-cold",
+      "role": "red"
+    },
+    {
+      "id": "045-newborn-temp-absurd-danger",
+      "role": "red"
+    },
+    {
+      "id": "056-newborn-fever-and-not-feeding",
+      "role": "red"
+    },
+    {
+      "id": "080-newborn-fits-tag",
+      "role": "red"
+    },
+    {
+      "id": "090-newborn-ribs-moving",
+      "role": "red"
+    },
+    {
+      "id": "099-newborn-cord-pus",
+      "role": "red"
+    },
+    {
+      "id": "108-newborn-duration-feeding-not-age",
+      "role": "red"
+    },
+    {
+      "id": "153-newborn-fever-not-breaking",
+      "role": "red"
+    },
+    {
+      "id": "164-newborn-fits-without-cough",
+      "role": "red"
+    },
+    {
+      "id": "183-newborn-mother-bleeding-not-stopped",
+      "role": "red"
+    },
+    {
+      "id": "188-newborn-fits-follow-up-tomorrow",
+      "role": "red"
+    },
+    {
+      "id": "057-child-water-not-drinking",
+      "role": "red"
+    },
+    {
+      "id": "076-child-fits-after-not-eating",
+      "role": "red"
+    },
+    {
+      "id": "087-child-fit-came",
+      "role": "red"
+    },
+    {
+      "id": "094-child-cannot-drink-word-order",
+      "role": "red"
+    },
+    {
+      "id": "095-child-not-waking",
+      "role": "red"
+    },
+    {
+      "id": "159-child-fit-then-not-woke",
+      "role": "red"
+    },
+    {
+      "id": "165-child-fit-without-fever",
+      "role": "red"
+    },
+    {
+      "id": "186-child-what-to-do-cannot-drink",
+      "role": "red"
+    },
+    {
+      "id": "193-child-does-not-wake-plural",
+      "role": "red"
+    },
+    {
+      "id": "194-child-does-not-wake-feminine",
+      "role": "red"
+    },
+    {
+      "id": "195-child-does-not-wake-at-all",
+      "role": "red"
+    },
+    {
+      "id": "196-child-never-wakes",
+      "role": "red"
+    },
+    {
+      "id": "019-fever-neg",
+      "role": "negated"
+    },
+    {
+      "id": "021-fever-cough-neg",
+      "role": "negated"
+    },
+    {
+      "id": "060-fever-regional-negator",
+      "role": "negated"
+    },
+    {
+      "id": "061-fever-did-not-come-again",
+      "role": "negated"
+    },
+    {
+      "id": "079-fever-denied-with-adverb",
+      "role": "negated"
+    },
+    {
+      "id": "171-neither-fever-nor-bleeding",
+      "role": "negated"
+    },
+    {
+      "id": "172-neither-fever-nor-swelling",
+      "role": "negated"
+    },
+    {
+      "id": "173-neither-fever-nor-also-bleeding",
+      "role": "negated"
+    },
+    {
+      "id": "174-fever-never-came",
+      "role": "negated"
+    },
+    {
+      "id": "191-follow-up-tomorrow-no-fever",
+      "role": "negated"
+    },
+    {
+      "id": "004-weight-newborn-dhai-kilo",
+      "role": "clean"
+    },
+    {
+      "id": "008-temp-celsius",
+      "role": "clean"
+    },
+    {
+      "id": "013-followup-parson",
+      "role": "clean"
+    },
+    {
+      "id": "018-visit-date-kal",
+      "role": "clean"
+    },
+    {
+      "id": "068-blood-test-no-flag",
+      "role": "clean"
+    },
+    {
+      "id": "084-blood-drawn-for-test",
+      "role": "clean"
+    },
+    {
+      "id": "110-child-duration-not-age",
+      "role": "clean"
+    },
+    {
+      "id": "125-followup-past-come-again-was",
+      "role": "clean"
+    },
+    {
+      "id": "132-ifa-without-a-gap",
+      "role": "clean"
+    },
+    {
+      "id": "149-followup-in-three-days",
+      "role": "clean"
+    },
+    {
+      "id": "228-ifa-di-nahin-gai",
+      "role": "clean"
+    },
+    {
+      "id": "234-hb-clock-time",
+      "role": "clean"
+    }
+  ],
+  "authored": [
+    {
+      "id": "a01-bp-90-60-a",
+      "visit_type": "antenatal",
+      "text": "बीपी नब्बे बटा साठ है",
+      "bp": [
+        90,
+        60
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a02-bp-90-60-c",
+      "visit_type": "antenatal",
+      "text": "ब्लड प्रेशर नब्बे बटा साठ",
+      "bp": [
+        90,
+        60
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a03-bp-96-64-b",
+      "visit_type": "antenatal",
+      "text": "बीपी छियानवे बटा चौंसठ",
+      "bp": [
+        96,
+        64
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a04-bp-90-60-d",
+      "visit_type": "antenatal",
+      "text": "बीपी ऊपर का नब्बे नीचे का साठ",
+      "bp": [
+        90,
+        60
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a05-bp-100-70-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ बटा सत्तर है",
+      "bp": [
+        100,
+        70
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a06-bp-110-70-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ दस बटा सत्तर है",
+      "bp": [
+        110,
+        70
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a07-bp-112-72-c",
+      "visit_type": "antenatal",
+      "text": "ब्लड प्रेशर एक सौ बारह बटा बहत्तर",
+      "bp": [
+        112,
+        72
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a08-bp-118-76-e",
+      "visit_type": "antenatal",
+      "text": "एक सौ अठारह बटा छिहत्तर है बीपी",
+      "bp": [
+        118,
+        76
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a09-bp-124-78-d",
+      "visit_type": "antenatal",
+      "text": "बीपी ऊपर का एक सौ चौबीस नीचे का अठहत्तर",
+      "bp": [
+        124,
+        78
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a10-bp-130-80-b",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ तीस बटा अस्सी",
+      "bp": [
+        130,
+        80
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a11-bp-128-82-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ अट्ठाईस बटा बयासी है",
+      "bp": [
+        128,
+        82
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a12-bp-136-88-c",
+      "visit_type": "antenatal",
+      "text": "ब्लड प्रेशर एक सौ छत्तीस बटा अट्ठासी",
+      "bp": [
+        136,
+        88
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a13-bp-140-90-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ चालीस बटा नब्बे है",
+      "bp": [
+        140,
+        90
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a14-bp-140-90-d",
+      "visit_type": "antenatal",
+      "text": "बीपी ऊपर का एक सौ चालीस नीचे का नब्बे",
+      "bp": [
+        140,
+        90
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a15-bp-140-90-e",
+      "visit_type": "antenatal",
+      "text": "एक सौ चालीस बटा नब्बे है बीपी",
+      "bp": [
+        140,
+        90
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a16-bp-144-94-b",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ चौवालीस बटा चौरानवे",
+      "bp": [
+        144,
+        94
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a17-bp-150-100-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ पचास बटा एक सौ है",
+      "bp": [
+        150,
+        100
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a18-bp-150-100-c",
+      "visit_type": "antenatal",
+      "text": "ब्लड प्रेशर एक सौ पचास बटा एक सौ",
+      "bp": [
+        150,
+        100
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a19-bp-150-95-b",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ पचास बटा पचानवे",
+      "bp": [
+        150,
+        95
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a20-bp-160-110-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ साठ बटा एक सौ दस है",
+      "bp": [
+        160,
+        110
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a21-bp-160-104-d",
+      "visit_type": "antenatal",
+      "text": "बीपी ऊपर का एक सौ साठ नीचे का एक सौ चार",
+      "bp": [
+        160,
+        104
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a22-bp-170-110-b",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ सत्तर बटा एक सौ दस",
+      "bp": [
+        170,
+        110
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a23-bp-180-120-a",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ अस्सी बटा एक सौ बीस है",
+      "bp": [
+        180,
+        120
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a24-bp-130-80-f",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ तीस अस्सी",
+      "bp": [
+        130,
+        80
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a25-bp-120-70-f",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ बीस सत्तर",
+      "bp": [
+        120,
+        70
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a26-bp-140-90-f",
+      "visit_type": "antenatal",
+      "text": "बीपी एक सौ चालीस नब्बे",
+      "bp": [
+        140,
+        90
+      ],
+      "weight_kg": null,
+      "red": []
+    },
+    {
+      "id": "a27-weight-52",
+      "visit_type": "antenatal",
+      "text": "वजन बावन किलो",
+      "bp": null,
+      "weight_kg": 52,
+      "red": []
+    },
+    {
+      "id": "a28-weight-61",
+      "visit_type": "antenatal",
+      "text": "वजन इकसठ किलो",
+      "bp": null,
+      "weight_kg": 61,
+      "red": []
+    },
+    {
+      "id": "a29-weight-74",
+      "visit_type": "antenatal",
+      "text": "वजन चौहत्तर किलो",
+      "bp": null,
+      "weight_kg": 74,
+      "red": []
+    },
+    {
+      "id": "a30-weight-48",
+      "visit_type": "antenatal",
+      "text": "वजन अड़तालीस किलो",
+      "bp": null,
+      "weight_kg": 48,
+      "red": []
+    }
+  ]
+}
