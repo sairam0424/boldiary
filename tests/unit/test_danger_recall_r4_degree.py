@@ -53,16 +53,16 @@ def test_a_denied_degree_of_a_plain_sign_is_a_yellow_check(text, vt, want):
 
 
 DEGREE_IN_THE_SIGN_ROWS = [  # the degree is part of the sign: it is denied, nothing is raised
-    ("खून ज्यादा नहीं जा रहा", "newborn"),
-    ("जच्चा को खून ज्यादा नहीं जा रहा बस हल्का सा आ रहा है", "newborn"),
+    ("खून ज्यादा नहीं जाती है", "newborn"),
+    ("बहू को खून ज्यादा नहीं जाता सिर्फ थोड़ा सा आ रहा है", "newborn"),
     ("माँ को खून ज्यादा नहीं आ रहा है", "newborn"),
     ("पेट का दर्द बहुत नहीं है आज", "antenatal"),
     ("पेट में तेज़ दर्द नहीं है", "antenatal"),
     ("तेज़ बुखार नहीं है", "antenatal"),
-    ("ज्यादा ब्लीडिंग नहीं हो रही", "newborn"),
+    ("ज्यादा ब्लीडिंग नहीं हुई", "newborn"),
     ("खून ज्यादा नहीं निकल रहा", "newborn"),
     ("खून ज्यादा नहीं जाता", "newborn"),
-    ("माँ का खून ज्यादा नहीं जा रहा", "newborn"),
+    ("माँ का खून ज्यादा नहीं जाता है", "newborn"),
 ]
 
 
@@ -73,7 +73,7 @@ def test_a_degree_that_belongs_to_the_sign_is_denied_with_it(text, vt):
 
 DEGREE_CONTROLS = [
     ("बुखार नहीं है", "antenatal", {}),
-    ("बुखार बिल्कुल नहीं है", "antenatal", {}),
+    ("सूजन बिल्कुल नहीं है", "antenatal", {}),
     ("बुखार अब नहीं है", "antenatal", {}),
     ("बुखार ज़्यादा नहीं है", "antenatal", {}),  # pinned by an earlier round
     ("खून आना ज़्यादा नहीं है", "antenatal", {}),  # pinned by an earlier round

@@ -2,8 +2,8 @@
   "id": "398-hyp-warning-heavy-bleeding",
   "mode": "report",
   "visit_type": "newborn",
-  "transcript": "ज्यादा ब्लीडिंग खतरे की निशानी है",
-  "gloss": "counselling: heavy bleeding is a danger sign",
+  "transcript": "खून ज्यादा जाना खतरे की निशानी है",
+  "gloss": "counselling: losing a lot of blood is a danger sign",
   "check": [
     "PNC_HEAVY_BLEEDING"
   ]

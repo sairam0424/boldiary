@@ -40,7 +40,7 @@ LIST_CONDITION_ROWS = [
     ("बुखार या झटके आएं तो एंबुलेंस बुलाना", "antenatal", check("ANC_FEVER", "ANC_FITS")),
     ("सांस फूलने लगे या चक्कर आए तो अस्पताल जाना", "antenatal", check("ANC_BREATHLESS")),
     ("खून जाए या झटके आएं तो एंबुलेंस बुलाना", "antenatal", check("ANC_BLEEDING", "ANC_FITS")),
-    ("बच्चा दूध पीना बंद कर दे तो फौरन दिखाना", "child", check("CH_CANNOT_DRINK")),
+    ("बच्ची दूध पीना छोड़ दे तो उसी वक्त दिखाना", "child", check("CH_CANNOT_DRINK")),
     ("बच्चा बार बार उल्टी करे तो अस्पताल लाना", "child", check("CH_VOMITS_EVERYTHING")),
     ("झटके आएं या बच्चा बेहोश हो जाए तो एंबुलेंस बुलाना", "child",
      check("CH_CONVULSION", "CH_LETHARGIC")),
@@ -50,7 +50,7 @@ LIST_CONDITION_ROWS = [
     ("बच्चे को तेज बुखार हो जाए या झटके पड़ने लगें तो गाड़ी बुलाना", "newborn",
      check("NB_COLD_OR_FEVER", "NB_CONVULSION")),
     ("पसली चलने लगे या बच्चा दूध छोड़ दे तो उसी दिन दिखाना", "newborn", check("NB_BREATHING")),
-    ("बुखार चढ़ जाए या पेट में बच्चा हिलना बंद कर दे तो देर मत करना", "antenatal",
+    ("तेज बुखार चढ़ जाए या पेट में बच्चे की हलचल बंद हो जाए तो पीएचसी चलना", "antenatal",
      check("ANC_FEVER", "ANC_NO_FETAL_MOVEMENT")),
     ("आँखों के आगे अँधेरा छाने लगे या पैरों में सूजन बढ़ जाए तो पीएचसी बताना", "antenatal",
      check("ANC_HEADACHE_VISION", "ANC_SWELLING")),
@@ -81,7 +81,7 @@ LIST_CONDITION_CONTROLS = [  # a present sign stays red, whatever "तो" follo
     ("बहू को बुखार आया और खून भी आया", "antenatal", red("ANC_FEVER", "ANC_BLEEDING")),
     ("बुखार है और झटके आए तो भी बताना", "antenatal",  # only the sign inside the condition
      {"ANC_FEVER": "red", "ANC_FITS": "check"}),
-    ("बच्चे को तेज बुखार है", "newborn", red("NB_COLD_OR_FEVER")),
+    ("नवजात को बहुत तेज बुखार है", "newborn", red("NB_COLD_OR_FEVER")),
 ]  # fmt: skip
 
 
@@ -131,7 +131,7 @@ FAR_IF_CONTROLS = [  # the "if" ended, or the sign is stated as present
     ("अगर दवा खत्म हो गई है तो सीधे पीएचसी जाना और बहू को बहुत तेज बुखार आ रहा है",
      "antenatal", red("ANC_FEVER")),
     ("अगर चाहो तो बाद में आना बहू को अभी तेज बुखार है", "antenatal", red("ANC_FEVER")),
-    ("अगर आप कहें तो मैं रुकती हूँ बहू को आज सुबह से तेज बुखार है", "antenatal",
+    ("अगर आप बोलें तो मैं ठहरूँ बहू को दो दिन से बहुत बुखार है", "antenatal",
      red("ANC_FEVER")),
     ("अगर समय मिले तो आइए बहू के पैरों में बहुत सूजन है", "antenatal", red("ANC_SWELLING")),
     ("अगर बात करनी है तो पूछ लो बहू को तेज बुखार आ रहा है", "antenatal", red("ANC_FEVER")),
@@ -150,7 +150,7 @@ def test_an_if_that_has_ended_does_not_reach_a_present_sign(text, vt, want):
 # --- 3. a counselling sentence that only calls the sign a warning --------------------------------
 
 WARNING_ROWS = [
-    ("ज्यादा ब्लीडिंग खतरे की निशानी है", "newborn", check("PNC_HEAVY_BLEEDING")),
+    ("खून ज्यादा जाना खतरे की निशानी है", "newborn", check("PNC_HEAVY_BLEEDING")),
     ("तेज बुखार होना खतरे का संकेत है", "antenatal", check("ANC_FEVER")),
     ("झटके आना बहुत खतरनाक होता है", "child", check("CH_CONVULSION")),
     ("पानी रिसना खतरे की निशानी है इसका ध्यान रखना", "antenatal", check("ANC_WATER_LEAKING")),
@@ -158,11 +158,11 @@ WARNING_ROWS = [
     ("पेट में तेज दर्द खतरे की निशानी है", "antenatal", check("ANC_SEVERE_ABD_PAIN")),
     ("झटके आना खतरे का लक्षण है", "antenatal", check("ANC_FITS")),
     ("सांस फूलना खतरनाक है इसलिए ध्यान रखना", "antenatal", check("ANC_BREATHLESS")),
-    ("खून जाना बहुत खतरनाक है", "antenatal", check("ANC_BLEEDING")),
+    ("खून आना बड़ी चेतावनी है", "antenatal", check("ANC_BLEEDING")),
     ("बच्चे का बेहोश हो जाना खतरे की निशानी है", "child", check("CH_LETHARGIC")),
     ("नाभि से पस आना खतरे का संकेत है", "newborn", check("NB_CORD_PUS")),
-    ("बुखार चढ़ना खतरे का संकेत है ऐसा हो तो अस्पताल जाना", "antenatal", check("ANC_FEVER")),
-    ("ज्यादा ब्लीडिंग खतरे की निशानी है ऐसा हो तो एंबुलेंस बुलाना", "newborn",
+    ("सांस फूलना खतरे का लक्षण है ऐसा हो तो पीएचसी बताना", "antenatal", check("ANC_BREATHLESS")),
+    ("खून ज्यादा जाना खतरे की निशानी है ऐसा दिखे तो गाड़ी बुलाना", "newborn",
      check("PNC_HEAVY_BLEEDING")),
     ("झटके आना या सांस फूलना ऐसा दिखे तो फौरन पीएचसी", "antenatal",
      check("ANC_FITS", "ANC_BREATHLESS")),
@@ -183,7 +183,7 @@ WARNING_CONTROLS = [  # a present sign that is also called dangerous, or a dange
     ("बुखार खतरनाक नहीं है", "antenatal", red("ANC_FEVER")),
     ("खून आ रहा है खतरे की बात है", "antenatal", red("ANC_BLEEDING")),
     ("सूजन बनी हुई है यह खतरनाक है", "antenatal", red("ANC_SWELLING")),
-    ("बच्चे की सांस तेज चल रही है खतरे का संकेत है", "newborn", red("NB_BREATHING")),
+    ("बच्चे की पसली तेज चल रही है खतरे का संकेत है", "newborn", red("NB_BREATHING")),
     ("बच्चे को झटके आए हैं खतरे की निशानी है", "child", red("CH_CONVULSION")),
 ]  # fmt: skip
 

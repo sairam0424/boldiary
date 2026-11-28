@@ -3,7 +3,7 @@
 * "न तो X बढ़ रही है न Y है": the opener negates the first phrase even when the phrase ends in
   its own verb; the item after the second न stays a yellow check (an earlier round pinned that:
   "न बुखार है न खून आ रहा है", golden 173 "न तो ... न ही ..."), also when a subject word stands
-  between them ("न ही वो बेहोश है").
+  between them ("न ही वो सुस्त है").
 * "बदन नहीं अकड़ा", "बच्चा कभी नहीं हांफा": a negator right in front of a sign that is itself a
   verb stem negates that verb. A negator in front of a sign NOUN ("नहीं बुखार है") stays a
   doubtful yellow check.
@@ -36,7 +36,7 @@ PAIR_ROWS = [  # a bare second न: the first phrase is denied, the second stays
     ("न तो पानी निकल रहा है न बहू को बुखार है", "antenatal", check("ANC_FEVER")),
     ("न सूजन बढ़ रही है न बुखार है", "antenatal", check("ANC_FEVER")),
     ("न सांस फूल रही है न बुखार है", "antenatal", check("ANC_FEVER")),
-    ("न तो झटके आ रहे हैं न बेहोशी है", "child", check("CH_LETHARGIC")),
+    ("न तो बच्चे को दौरा पड़ा है न बेहोशी है", "child", check("CH_LETHARGIC")),
     ("न बच्चा सुस्त पड़ा है न झटके आ रहे हैं", "newborn", check("NB_CONVULSION")),
     ("न तो बुखार चढ़ा है न सूजन बढ़ रही है", "antenatal", check("ANC_SWELLING")),
     ("न तो सूजन आई है न सांस फूल रही है", "antenatal", check("ANC_BREATHLESS")),
@@ -55,12 +55,12 @@ def test_the_first_phrase_of_a_neither_nor_pair_is_denied_the_second_is_yellow(t
 PAIR_WITH_HI_ROWS = [  # "न तो X ... न ही Y": the second phrase is yellow too (golden 173 pins it)
     ("न तो सूजन बढ़ रही है न ही बुखार है", "antenatal", check("ANC_FEVER")),
     ("न तो सांस फूल रही है न ही बुखार है", "antenatal", check("ANC_FEVER")),
-    ("न तो झटके आ रहे हैं न ही वो बेहोश है", "child", check("CH_LETHARGIC")),
+    ("न तो फिट आ रहा है न ही वो सुस्त है", "child", check("CH_LETHARGIC")),
     ("न तो बच्चा सुस्त पड़ा है न ही झटके आ रहे हैं", "newborn", check("NB_CONVULSION")),
     ("न तो पानी रिस रहा है न ही बुखार है", "antenatal", check("ANC_FEVER")),
     ("न तो बुखार चढ़ा है न ही सूजन बढ़ रही है", "antenatal", check("ANC_SWELLING")),
     ("न तो सूजन आई है न ही सांस फूल रही है", "antenatal", check("ANC_BREATHLESS")),
-    ("न तो बच्चे को झटके आ रहे हैं न ही वह बेहोश है", "child", check("CH_LETHARGIC")),
+    ("न तो मुन्ने को फिट आ रहा है न ही वह बेहोश है", "child", check("CH_LETHARGIC")),
     ("न तो पानी निकल रहा है न ही बहू को बुखार है", "antenatal", check("ANC_FEVER")),
     ("न तो बच्चा हांफ रहा है न ही उसे बुखार है", "newborn", check("NB_COLD_OR_FEVER")),
     ("न तो सूजन दिख रही है न ही बुखार है", "antenatal", check("ANC_FEVER")),
