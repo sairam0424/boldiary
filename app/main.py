@@ -25,6 +25,7 @@ from app.domain.dates import IST
 from app.health import ReadinessRegistry, SessionCounter, current_rss_mb
 from app.security import install_security
 from app.store import DB_FILE, Store, StoreError
+from app.voice.fixtures import fixtures_router, load_manifest
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 UNREGISTERED = "unavailable"
@@ -82,9 +83,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store = None
     app.state.roster = ()
     app.state.reasons = {}
+    app.state.fixtures = load_manifest(app.state.settings.fixtures_dir)
     install_security(app)
     install_error_handlers(app)
     app.include_router(api_router)
+    app.include_router(fixtures_router)
 
     @app.get("/", include_in_schema=False)
     async def main_screen() -> FileResponse:

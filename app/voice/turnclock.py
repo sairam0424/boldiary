@@ -38,9 +38,7 @@ class TurnClock:
             raise ValueError(f"unknown turn mode {mode!r}") from None
         self._end_ms = limits.end_ms
         self._no_speech_ms = limits.no_speech_ms
-        self._max_turn_ms = (
-            limits.max_turn_ms if max_turn_s is None else int(max_turn_s * MS_PER_S)
-        )
+        self._max_turn_ms = limits.max_turn_ms if max_turn_s is None else int(max_turn_s * MS_PER_S)
         self._last_text = ""
         self._activity_ms = 0
         self._has_text = False

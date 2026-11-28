@@ -11,6 +11,6 @@ Third-party components and data:
 - Noto Sans Devanagari: SIL Open Font License 1.1.
 - piper-tts 1.8.0, installed by pip: GPL-3.0 (the exact identifier is in models/MODELS.md, written in T4).
   It runs as a separate child process; no code under app/ imports it.
-- Fixture audio is synthesised with our own Piper voice by scripts/make_fixtures.py.
+- fixtures/audio: synthesised by scripts/make_fixtures.py with the Piper voice hi_IN-priyamvada-medium (CC BY-NC-SA 4.0); no real person recorded.
 
 Not legal advice.

@@ -1,0 +1,122 @@
+{
+  "lead_ms": 1000,
+  "tail_ms": 1500,
+  "clips": [
+    {
+      "id": "danger_bp",
+      "file": "danger_bp.wav",
+      "mode": "report",
+      "text": "कमला देवी का बीपी एक सौ पचास बटा एक सौ है, सिर में बहुत दर्द है, पीएचसी भेजा",
+      "label_hi": "नमूना: ऊँचा बीपी और तेज़ सिरदर्द",
+      "label_en": "Sample: high blood pressure and a bad headache",
+      "origin": "piper",
+      "must_contain": [
+        "कमला",
+        "बीपी"
+      ],
+      "expect": {
+        "danger": true
+      },
+      "duration_ms": 9651
+    },
+    {
+      "id": "followup_corrected",
+      "file": "followup_corrected.wav",
+      "mode": "report",
+      "text": "सीता कुमारी का बीपी एक सौ बीस बटा अस्सी है, फॉलो अप परसों",
+      "label_hi": "नमूना: सामान्य बीपी और फॉलो अप",
+      "label_en": "Sample: normal blood pressure with a follow-up",
+      "origin": "piper",
+      "must_contain": [
+        "सीता",
+        "बीपी"
+      ],
+      "expect": {
+        "danger": false
+      },
+      "duration_ms": 8130
+    },
+    {
+      "id": "demo_visit_laxmi",
+      "file": "demo_visit_laxmi.wav",
+      "mode": "report",
+      "text": "लक्ष्मी देवी की आज एएनसी जाँच की, बीपी एक सौ पचास बटा सौ, तेज़ सिरदर्द है और धुंधला दिखता है, पीएचसी भेजा, फॉलो अप कल",
+      "label_hi": "नमूना: लक्ष्मी देवी की एएनसी जाँच",
+      "label_en": "Sample: an antenatal visit for Laxmi Devi",
+      "origin": "piper",
+      "must_contain": [
+        "लक्ष्मी",
+        "सिरदर्द"
+      ],
+      "expect": {
+        "danger": true
+      },
+      "duration_ms": 13564
+    },
+    {
+      "id": "demo_correction_followup",
+      "file": "demo_correction_followup.wav",
+      "mode": "correct",
+      "text": "नहीं, फॉलो अप परसों",
+      "label_hi": "नमूना: फॉलो अप की तारीख़ सुधारना",
+      "label_en": "Sample: correcting the follow-up date",
+      "origin": "piper",
+      "must_contain": [
+        "नहीं",
+        "परसों"
+      ],
+      "expect": {
+        "danger": false
+      },
+      "duration_ms": 4415
+    },
+    {
+      "id": "demo_confirm_haan",
+      "file": "demo_confirm_haan.wav",
+      "mode": "confirm",
+      "text": "हाँ, सही है",
+      "label_hi": "नमूना: हाँ कहकर पक्का करना",
+      "label_en": "Sample: saying yes to confirm",
+      "origin": "piper",
+      "must_contain": [
+        "हाँ",
+        "सही"
+      ],
+      "expect": {
+        "danger": false
+      },
+      "duration_ms": 3603
+    },
+    {
+      "id": "no_fever",
+      "file": "no_fever.wav",
+      "mode": "report",
+      "text": "सीता कुमारी का बीपी एक सौ बीस बटा अस्सी है, बुखार नहीं है",
+      "label_hi": "नमूना: बुखार नहीं है, ऐसी जाँच",
+      "label_en": "Sample: a visit that says there is no fever",
+      "origin": "piper",
+      "must_contain": [
+        "बुखार",
+        "नहीं"
+      ],
+      "expect": {
+        "danger": false
+      },
+      "duration_ms": 7596
+    },
+    {
+      "id": "silence",
+      "file": "silence.wav",
+      "mode": "confirm",
+      "text": "",
+      "label_hi": "नमूना: चुप्पी",
+      "label_en": "Sample: silence",
+      "origin": "piper",
+      "must_contain": [],
+      "expect": {
+        "danger": false
+      },
+      "duration_ms": 7000
+    }
+  ]
+}
