@@ -18,7 +18,8 @@ export function statusKey({
   hasReadback = true,
   engine = ENGINE_READY,
 }) {
-  if (turnEnded && turnMode !== null && state !== "error") return STATE_TEXT_KEY.thinking;
+  if (turnEnded && turnMode !== null && state !== "error")
+    return STATE_TEXT_KEY.thinking;
   switch (state) {
     case "idle":
       if (engine === ENGINE_LOADING) return "status.loading";

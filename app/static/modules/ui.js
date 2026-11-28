@@ -1,7 +1,12 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
 import { focusFallbacks } from "./focus-plan.js";
-import { dangerBanner, dangerTexts, dueChip, formatDate } from "./view-model.js";
+import {
+  dangerBanner,
+  dangerTexts,
+  dueChip,
+  formatDate,
+} from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
 const WAVE_GAP_PX = 2;
@@ -149,7 +154,8 @@ export function focusRecord() {
 }
 
 const isHidden = (element) => Boolean(element.closest("[hidden]"));
-const cannotTakeFocus = (element) => element.disabled === true || isHidden(element);
+const cannotTakeFocus = (element) =>
+  element.disabled === true || isHidden(element);
 
 // A control that has the focus and is then hidden or switched off would drop it to the page. `held` is
 // what had the focus before the change; if that cannot keep it now, the focus goes to the first of
@@ -299,7 +305,8 @@ export function setTypedBox(view, t) {
   byId("typed-input").placeholder = view.placeholderKey
     ? t(view.placeholderKey)
     : "";
-  keepFocus(held, ["typed-input"]); // the button she pressed is off while the request is out
+  // the button she pressed is off while the request is out
+  keepFocus(held, ["typed-input"]);
 }
 
 export function clearTypedBox() {

@@ -1,7 +1,8 @@
 // Plays the spoken read-back: the server's clip when there is one, otherwise a LOCAL browser voice.
 // A patient's read-back holds a name and values, so it is never handed to a network voice.
 const AFTER_CLIP_MS = 1500;
-const CLIP_WAIT_MS = 4000; // a clip still being made after this long is left behind: the browser voice speaks
+// a clip still being made after this long is left behind: the browser voice speaks
+const CLIP_WAIT_MS = 4000;
 const HINDI_LANG = /^hi/i;
 
 export class TtsUnavailable extends Error {

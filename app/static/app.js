@@ -11,10 +11,10 @@ import { mapMicError, probeMic } from "./modules/probe.js";
 import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { statusKey } from "./modules/status-line.js";
-import { typedBoxView } from "./modules/typed-box.js";
 import { TurnGate } from "./modules/turn-gate.js";
-import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
+import { createTurnWatchdog } from "./modules/turn-watchdog.js";
+import { typedBoxView } from "./modules/typed-box.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
@@ -240,7 +240,8 @@ async function pollWhileLoading(attempt = 0) {
     setTimeout(() => pollWhileLoading(attempt + 1), STATUS_POLL_MS);
     return;
   }
-  ui.showError(model.t("status.slow"), "warn"); // polling stops: say what to do instead of waiting
+  // polling stops: say what to do instead of waiting
+  ui.showError(model.t("status.slow"), "warn");
 }
 
 const settledValue = (result, fallback) => {
@@ -315,7 +316,8 @@ const showNetwork = () => {
 function onSelectHousehold(id) {
   update({ selectedId: model.selectedId === id ? null : id });
   renderHouseholdList();
-  ui.focusHousehold(id); // the list is drawn again, so the card she pressed has a new button
+  // the list is drawn again, so the card she pressed has a new button
+  ui.focusHousehold(id);
   if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 
@@ -332,7 +334,8 @@ function applyHouseholdToDraft() {
     before,
     draftWithHousehold(before, selectedHousehold()),
   );
-  if (next === before) return; // the card changed nothing: a read-back or a turn goes on undisturbed
+  // the card changed nothing: a read-back or a turn goes on undisturbed
+  if (next === before) return;
   interruptSpeech();
   abandonTurn();
   draftSeq += 1; // a reply sent before the pick still carries the old household
@@ -351,7 +354,11 @@ async function makeDraft({ text, source, wordConf }) {
   const asked = model.selectedId;
   go("thinking");
   try {
-    const result = await api.draftEarly({ text, beneficiaryId: asked, wordConf });
+    const result = await api.draftEarly({
+      text,
+      beneficiaryId: asked,
+      wordConf,
+    });
     if (seq !== draftSeq) return;
     const made = {
       record: result.record,
@@ -377,8 +384,10 @@ async function makeDraft({ text, source, wordConf }) {
       timeouts: 0,
     });
     saveAlert.clear();
-    ui.clearError(); // a red message from an earlier failure is not true of this new draft
-    ui.clearTypedBox(); // the report is a draft now; the box is for the next change
+    // a red message from an earlier failure is not true of this draft, and
+    // the report is a draft now: the box is for the next change
+    ui.clearError();
+    ui.clearTypedBox();
     renderDraft();
     ui.focusRecord();
     go("review");
@@ -487,7 +496,8 @@ async function onTypedReply(text) {
   interruptSpeech();
   abandonTurn();
   const seq = draftSeq;
-  setReplyPending(true); // the button is off while the reply is awaited, not while it is spoken
+  // the button is off while the reply is awaited, not while it is spoken
+  setReplyPending(true);
   try {
     const reply = await api.replyEarly({
       text,
@@ -828,7 +838,8 @@ function onSttError(event) {
 
 // No retry: a dropped socket is reported and the user taps the microphone again.
 function onSttClosed(event) {
-  if (event.expected || !event.midTurn || !turn) return; // no open turn: an error already said it
+  // with no open turn an error has already said it
+  if (event.expected || !event.midTurn || !turn) return;
   const { mode } = turn;
   finishTurn();
   lostTurn(mode, "closed");

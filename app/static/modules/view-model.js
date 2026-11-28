@@ -103,7 +103,8 @@ const DANGER_TEXT_KEYS = Object.freeze({
   }),
 });
 
-export const dangerTexts = (level) => DANGER_TEXT_KEYS[level] || DANGER_TEXT_KEYS.red;
+export const dangerTexts = (level) =>
+  DANGER_TEXT_KEYS[level] || DANGER_TEXT_KEYS.red;
 
 // Voice can add a sign or raise it from check to red; nothing here ever removes one.
 export function mergeDanger(prev = [], next = []) {
