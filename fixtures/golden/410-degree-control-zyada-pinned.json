@@ -1,0 +1,10 @@
+{
+  "id": "410-degree-control-zyada-pinned",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार ज़्यादा नहीं है",
+  "gloss": "the fever is not high (an earlier round pinned this as a plain negation)",
+  "negated": [
+    "fever"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "427-present-since-two-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछले दो दिन से बुखार है",
+  "gloss": "fever for the last two days",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

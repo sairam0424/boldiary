@@ -1,0 +1,13 @@
+{
+  "id": "406-noun-frame-control-complaint-exists",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार की शिकायत है",
+  "gloss": "there is a complaint of fever",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

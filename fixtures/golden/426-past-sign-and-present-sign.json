@@ -1,0 +1,13 @@
+{
+  "id": "426-past-sign-and-present-sign",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "झटके पिछले महीने आए थे लेकिन आज सिर में बहुत दर्द फिर से उठा है",
+  "gloss": "jerks came last month but today a strong headache has started again",
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ],
+  "check": [
+    "ANC_FITS"
+  ]
+}

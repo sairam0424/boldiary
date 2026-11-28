@@ -1,0 +1,13 @@
+{
+  "id": "416-list-denied-sign-beside-a-stated-one",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार वगैरह कुछ नहीं है पर झटके आ रहे हैं",
+  "gloss": "no fever or the like but jerks are coming",
+  "red": [
+    "ANC_FITS"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

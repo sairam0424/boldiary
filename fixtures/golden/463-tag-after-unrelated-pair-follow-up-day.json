@@ -1,0 +1,10 @@
+{
+  "id": "463-tag-after-unrelated-pair-follow-up-day",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न कुछ खाया न पिया बुखार फॉलो अप कल ना",
+  "gloss": "not eaten or drunk, fever, follow-up tomorrow, right: the final ना is a tag",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

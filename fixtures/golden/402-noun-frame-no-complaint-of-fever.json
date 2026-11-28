@@ -1,0 +1,10 @@
+{
+  "id": "402-noun-frame-no-complaint-of-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार की कोई भी दिक्कत नहीं है",
+  "gloss": "no trouble of fever at all",
+  "negated": [
+    "fever"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "419-pair-second-item-subject-word",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "न तो फिट आ रहा है न ही वो सुस्त है",
+  "gloss": "neither is a fit coming nor is he limp: the first is denied, the second stays a yellow check",
+  "check": [
+    "CH_LETHARGIC"
+  ]
+}

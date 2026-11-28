@@ -1,0 +1,10 @@
+{
+  "id": "393-hyp-child-stops-milk-kar-de",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्ची दूध पीना छोड़ दे तो उसी वक्त दिखाना",
+  "gloss": "advice: if the girl stops drinking milk, show a doctor at once",
+  "check": [
+    "CH_CANNOT_DRINK"
+  ]
+}

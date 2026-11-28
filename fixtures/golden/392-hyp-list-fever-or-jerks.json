@@ -1,0 +1,11 @@
+{
+  "id": "392-hyp-list-fever-or-jerks",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार या झटके आएं तो एंबुलेंस बुलाना",
+  "gloss": "advice: if fever or jerks come, call the ambulance",
+  "check": [
+    "ANC_FEVER",
+    "ANC_FITS"
+  ]
+}

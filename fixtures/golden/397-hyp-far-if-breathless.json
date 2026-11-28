@@ -1,0 +1,10 @@
+{
+  "id": "397-hyp-far-if-breathless",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगर आज रात बहू को अचानक सांस फूलना शुरू हो जाता है तो फोन करना",
+  "gloss": "advice: if breathlessness suddenly starts tonight, phone",
+  "check": [
+    "ANC_BREATHLESS"
+  ]
+}

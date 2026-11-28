@@ -1,0 +1,10 @@
+{
+  "id": "418-pair-first-phrase-with-verb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न तो सूजन बढ़ रही है न बुखार है",
+  "gloss": "neither is the swelling growing nor is there fever",
+  "check": [
+    "ANC_FEVER"
+  ]
+}

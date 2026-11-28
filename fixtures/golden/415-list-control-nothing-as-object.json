@@ -1,0 +1,13 @@
+{
+  "id": "415-list-control-nothing-as-object",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार कुछ नहीं खा रही",
+  "gloss": "fever, and she is not eating anything",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

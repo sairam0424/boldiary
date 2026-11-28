@@ -1,0 +1,13 @@
+{
+  "id": "420-pair-control-earlier-round-yellow",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न बुखार है न खून आ रहा है",
+  "gloss": "neither fever nor is blood coming",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

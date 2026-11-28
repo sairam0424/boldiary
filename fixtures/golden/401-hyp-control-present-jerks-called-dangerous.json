@@ -1,0 +1,10 @@
+{
+  "id": "401-hyp-control-present-jerks-called-dangerous",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चे को झटके आ रहे हैं यह खतरे की निशानी है",
+  "gloss": "the child is having jerks now and that is a danger sign",
+  "red": [
+    "CH_CONVULSION"
+  ]
+}

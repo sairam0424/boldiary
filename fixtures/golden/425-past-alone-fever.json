@@ -1,0 +1,10 @@
+{
+  "id": "425-past-alone-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल रात बुखार था",
+  "gloss": "there was fever last night",
+  "check": [
+    "ANC_FEVER"
+  ]
+}

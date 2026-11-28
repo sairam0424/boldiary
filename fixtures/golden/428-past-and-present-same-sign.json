@@ -1,0 +1,10 @@
+{
+  "id": "428-past-and-present-same-sign",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछले हफ्ते खून आया था और आज भी खून आ रहा है",
+  "gloss": "blood came last week and is coming today too",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}
