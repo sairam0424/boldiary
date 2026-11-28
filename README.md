@@ -28,7 +28,9 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 
 **खोज शब्द:** आशा वर्कर, आशा डायरी, गृह भेंट, हिंदी वॉइस ऐप, गर्भवती महिला, बीपी, पीएचसी, एएनएम
 
-## What the banner is, and what it is not
+## Safety
+
+**What the banner is, and what it is not.**
 
 - It highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. It does not assess the patient and never diagnoses.
 - The danger-sign list and the thresholds are marked `[assumption: needs clinician review]`.
