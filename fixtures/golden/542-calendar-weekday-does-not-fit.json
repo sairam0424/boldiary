@@ -1,0 +1,13 @@
+{
+  "id": "542-calendar-weekday-does-not-fit",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप मंगलवार 5 दिसंबर",
+  "gloss": "follow-up Tuesday 5 December, but that day is a Saturday",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "548-calendar-reply-next-visit-date",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं अगली विज़िट 5 दिसंबर",
+  "gloss": "no, next visit on 5 December",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "follow_up_date": "2026-12-05"
+    }
+  }
+}

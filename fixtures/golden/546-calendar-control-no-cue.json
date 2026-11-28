@@ -1,0 +1,14 @@
+{
+  "id": "546-calendar-control-no-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दो दिसंबर को बारिश हुई",
+  "gloss": "it rained on 2 December",
+  "expect": {
+    "visit_date": "2026-11-28"
+  },
+  "null": [
+    "follow_up_date",
+    "referral_date"
+  ]
+}

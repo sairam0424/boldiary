@@ -10,13 +10,17 @@ result is reproducible. Days are counted in India Standard Time, which has no da
     visit   the date a visit happened; it only ever points back to today or earlier.
 
 A phrase that cannot be placed on the calendar (today in the future role, a number of days out of
-range, a vague "last week") gives `value=None` with `uncertain=True`, never a wrong date.
+range, a vague "last week", the 31st of November) gives `value=None` with `uncertain=True`, never a
+wrong date. A calendar date with a month ("5 दिसंबर", "बुधवार 2 दिसंबर") is the next such day for a
+follow-up or referral and the latest such day for a visit that happened; a day of the month with no
+month ("5 तारीख") is the latest such day for a visit and, for a follow-up or referral, heard but
+not placed.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone, tzinfo
 from typing import Literal
 
@@ -25,6 +29,7 @@ from app.domain.numerals import parse_number
 
 IST: tzinfo = timezone(timedelta(hours=5, minutes=30), "IST")  # fixed offset, India has no DST
 MAX_FUTURE_DAYS = 365
+MAX_VISIT_LOOKBACK_DAYS = 92  # assumption: a visit is recorded within three months of the day
 
 Role = Literal["future", "visit"]
 
@@ -71,6 +76,31 @@ _WEEKDAY_NAMES = (
     ("रविवार", "इतवार"),
 )
 _WEEKDAYS = {_key(name): index for index, names in enumerate(_WEEKDAY_NAMES) for name in names}
+
+# Calendar dates. The spellings of the months are the ones the app reads aloud plus the common
+# ones a speech engine writes (assumption: needs a native check).
+_DATE_WORDS = frozenset(_key(word) for word in ("तारीख", "तरीख"))
+_MONTH_SPELLINGS = (
+    ("जनवरी", "जनवरि"),
+    ("फरवरी", "फ़रवरी", "फरबरी"),
+    ("मार्च",),
+    ("अप्रैल", "अप्रेल"),
+    ("मई",),
+    ("जून",),
+    ("जुलाई", "जुलाइ"),
+    ("अगस्त",),
+    ("सितंबर", "सितम्बर", "सेप्टेंबर"),
+    ("अक्टूबर", "अक्तूबर", "अक्टोबर", "ऑक्टोबर"),
+    ("नवंबर", "नवम्बर", "नवमबर"),
+    ("दिसंबर", "दिसम्बर", "डिसेंबर", "डिसम्बर"),
+)
+_MONTHS = {_key(name): m for m, names in enumerate(_MONTH_SPELLINGS, 1) for name in names}
+_OF_WORDS = frozenset(_key(word) for word in ("की", "के"))  # "दिसंबर की 5 तारीख"
+_DAYS_IN_MONTH_MAX = 31
+_YEAR_RANGE = (1900, 2200)  # a number in this range right after a month name is its year
+_SEARCH_YEARS = 5  # years after today searched for a day and month ("29 फरवरी" is in a leap year)
+_RECENT_DAYS = 31  # a month and day that went by up to this long ago is not next year's
+_WRAP_SURE_DAYS = 92  # assumption: a day in next year this near is sure to be the coming one
 
 
 @dataclass(frozen=True)
@@ -249,6 +279,124 @@ def _named_weekday(tokens: Sequence[Token], i: int, today: date, role: Role) -> 
     return _hit(tokens, i, i + 1, role, _weekday(today, weekday, role))
 
 
+def _calendar_days(today: date, day: int, month: int | None) -> list[date]:
+    """The dates with this day number, in the given month of each year or in every month, from a
+    year before today on. A day the month does not have (31 November) is left out."""
+    months = range(1, 13) if month is None else (month,)
+    found: list[date] = []
+    for year in range(today.year - 1, today.year + _SEARCH_YEARS + 1):
+        for m in months:
+            try:
+                found.append(date(year, m, day))
+            except ValueError:
+                continue
+    return found
+
+
+def _resolve_calendar(
+    today: date, number: float, month: int | None, role: Role, corroborated: bool
+) -> tuple[date | None, bool]:
+    """(value, uncertain) of a day number and an optional month. Future: a day number with no month
+    is heard but not placed (the month would be a guess, and the numbers grid pins that "5 तारीख को
+    फिर आना है" leaves the follow-up empty); with a month it is the next such day, but a day that
+    has just gone by (or is today) is unplaced, because it cannot be next year's, and one in next
+    year farther than `_WRAP_SURE_DAYS` is uncertain unless a weekday that fits (`corroborated`)
+    says the year. Visit: the latest such day up to today, within `MAX_VISIT_LOOKBACK_DAYS`."""
+    if not number.is_integer() or not 1 <= number <= _DAYS_IN_MONTH_MAX:
+        return None, True
+    days = _calendar_days(today, int(number), month)
+    past = max((d for d in days if d <= today), default=None)
+    ahead = min((d for d in days if d > today), default=None)
+    if role == "visit":
+        recent = past is not None and (today - past).days <= MAX_VISIT_LOOKBACK_DAYS
+        return (past, False) if recent else (None, True)
+    if month is None or ahead is None or (ahead - today).days > MAX_FUTURE_DAYS:
+        return None, True
+    if past is not None and (today - past).days <= _RECENT_DAYS:
+        return None, True
+    far_next_year = ahead.year > today.year and (ahead - today).days > _WRAP_SURE_DAYS
+    return ahead, far_next_year and not corroborated
+
+
+def _month_before(tokens: Sequence[Token], i: int) -> tuple[int, int] | None:
+    """(month, its token) of `MONTH` or `MONTH की` right before token i."""
+    at = i - 2 if _is_key(tokens, i - 1, _OF_WORDS) else i - 1
+    month = _lookup(_MONTHS, tokens, at)
+    return None if month is None else (month, at)
+
+
+def _calendar_frame(
+    tokens: Sequence[Token], i: int, after: int
+) -> tuple[int | None, int, int] | None:
+    """(month or None, first token, end token) of the date whose day number runs from token i to
+    `after`: `5 दिसंबर`, `5 तारीख`, `दिसंबर की 5 तारीख`, `5 तारीख दिसंबर`; None when neither a month
+    name nor the word तारीख follows the number."""
+    month = _lookup(_MONTHS, tokens, after)
+    if month is not None:
+        return month, i, after + 1
+    if not _is_key(tokens, after, _DATE_WORDS):
+        return None
+    before = _month_before(tokens, i)
+    if before is not None:
+        return before[0], before[1], after + 1
+    named = _lookup(_MONTHS, tokens, after + 1)
+    return (named, i, after + 2) if named is not None else (None, i, after + 1)
+
+
+def _year_after(tokens: Sequence[Token], at: int) -> tuple[int, int] | None:
+    """(year, end token) of a four-digit year at token `at`."""
+    number = parse_number(tokens, at)
+    if number is None or not number.value.is_integer():
+        return None
+    low, high = _YEAR_RANGE
+    return (int(number.value), number.end_tok) if low <= number.value <= high else None
+
+
+def _calendar(
+    tokens: Sequence[Token],
+    i: int,
+    today: date,
+    role: Role,
+    claimed: frozenset[int],
+    corroborated: bool = False,
+) -> DateHit | None:
+    """A day number with तारीख or a month name ("5 तारीख", "5 दिसंबर", "5 दिसंबर 2026"). A year
+    that is not the one the date falls in leaves it unplaced. A number another field has read
+    (`claimed`) is never a day."""
+    number = parse_number(tokens, i)
+    frame = None if number is None or i in claimed else _calendar_frame(tokens, i, number.end_tok)
+    if number is None or frame is None:
+        return None
+    month, start, end = frame
+    year = _year_after(tokens, end) if month is not None else None
+    resolved = _resolve_calendar(today, number.value, month, role, corroborated)
+    if year is not None:
+        end = year[1]
+        if resolved[0] is not None and resolved[0].year != year[0]:
+            resolved = (None, True)
+    return _hit(tokens, start, end, role, resolved, number.uncertain)
+
+
+def _weekday_calendar(
+    tokens: Sequence[Token], i: int, today: date, role: Role, claimed: frozenset[int]
+) -> DateHit | None:
+    """`बुधवार 2 दिसंबर`, the way the app reads a date back: the weekday only checks the date. A
+    weekday that is not the date's leaves the date unplaced."""
+    weekday = _lookup(_WEEKDAYS, tokens, i)
+    inner = None if weekday is None else _calendar(tokens, i + 1, today, role, claimed, True)
+    if weekday is None or inner is None:
+        return None
+    fits = inner.value is None or inner.value.weekday() == weekday
+    value = inner.value if fits else None
+    return replace(
+        inner,
+        value=value,
+        uncertain=inner.uncertain or value is None,
+        start_tok=i,
+        start=tokens[i].start,
+    )
+
+
 def _match_at(
     tokens: Sequence[Token], i: int, today: date, role: Role, claimed: frozenset[int]
 ) -> DateHit | None:
@@ -257,6 +405,8 @@ def _match_at(
         or _next_week(tokens, i, today, role)
         or _past_phrase(tokens, i, role)
         or _day_name(tokens, i, today, role)
+        or _weekday_calendar(tokens, i, today, role, claimed)
+        or _calendar(tokens, i, today, role, claimed)
         or _named_weekday(tokens, i, today, role)
     )
 
@@ -271,12 +421,13 @@ def find_dates(
     holds the tokens of numbers another field has read."""
     today = today_ist(now)
     hits: list[DateHit] = []
-    i = 0
+    i = last_end = 0
     while i < len(tokens):
         hit = _match_at(tokens, i, today, role, claimed)
-        if hit is None:
+        # A date such as "दिसंबर की 5 तारीख" reaches back to its month, but never into a hit.
+        if hit is None or hit.start_tok < last_end:
             i += 1
         else:
             hits.append(hit)
-            i = hit.end_tok
+            i = last_end = hit.end_tok
     return hits

@@ -1,0 +1,13 @@
+{
+  "id": "543-calendar-todays-own-day",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप 28 नवंबर",
+  "gloss": "follow-up on 28 November, which is today: no follow-up day",
+  "uncertain": [
+    "follow_up_date"
+  ],
+  "null": [
+    "follow_up_date"
+  ]
+}

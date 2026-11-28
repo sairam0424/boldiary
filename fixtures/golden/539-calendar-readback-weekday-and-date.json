@@ -1,0 +1,11 @@
+{
+  "id": "539-calendar-readback-weekday-and-date",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगली विज़िट बुधवार, 16 दिसंबर",
+  "gloss": "next visit Wednesday 16 December, as the app reads a date back",
+  "expect": {
+    "follow_up_date": "2026-12-16",
+    "visit_date": "2026-11-28"
+  }
+}

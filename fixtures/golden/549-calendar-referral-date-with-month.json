@@ -1,0 +1,11 @@
+{
+  "id": "549-calendar-referral-date-with-month",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीएचसी भेजा 3 दिसंबर को",
+  "gloss": "sent to the PHC on 3 December",
+  "expect": {
+    "referral_to": "PHC",
+    "referral_date": "2026-12-03"
+  }
+}

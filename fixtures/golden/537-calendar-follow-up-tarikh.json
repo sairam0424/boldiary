@@ -1,0 +1,13 @@
+{
+  "id": "537-calendar-follow-up-tarikh",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप 5 तारीख को",
+  "gloss": "follow-up on the 5th: no month is said, so the day is heard but not placed",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}
