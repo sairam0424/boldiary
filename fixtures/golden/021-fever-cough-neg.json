@@ -1,0 +1,11 @@
+{
+  "id": "021-fever-cough-neg",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार और खांसी नहीं है",
+  "gloss": "no fever, no cough",
+  "negated": [
+    "cough",
+    "fever"
+  ]
+}

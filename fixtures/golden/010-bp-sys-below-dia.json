@@ -1,0 +1,13 @@
+{
+  "id": "010-bp-sys-below-dia",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी अस्सी बटा एक सौ बीस",
+  "gloss": "BP 80 over 120, systolic below diastolic",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ]
+}

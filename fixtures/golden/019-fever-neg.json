@@ -1,0 +1,10 @@
+{
+  "id": "019-fever-neg",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नहीं है",
+  "gloss": "no fever",
+  "negated": [
+    "fever"
+  ]
+}

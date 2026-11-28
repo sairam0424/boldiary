@@ -1,0 +1,13 @@
+{
+  "id": "001-bp-words",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस बटा अस्सी है",
+  "gloss": "BP 120 over 80",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "049-confirm-low-confidence",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "हाँ",
+  "conf": [
+    {
+      "w": "हाँ",
+      "c": 0.31
+    }
+  ],
+  "gloss": "a doubtful yes",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "reask"
+  }
+}

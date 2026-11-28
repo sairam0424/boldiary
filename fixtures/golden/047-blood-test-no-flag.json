@@ -1,0 +1,9 @@
+{
+  "id": "047-blood-test-no-flag",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून की जाँच कराई",
+  "gloss": "a blood test was done",
+  "present": [],
+  "negated": []
+}

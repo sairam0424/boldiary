@@ -1,0 +1,13 @@
+{
+  "id": "016-followup-saturday",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप शनिवार",
+  "gloss": "follow-up Saturday",
+  "expect": {
+    "follow_up_date": "2026-12-05"
+  },
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

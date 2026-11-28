@@ -1,0 +1,14 @@
+{
+  "id": "035-reply-weight-newborn",
+  "mode": "reply",
+  "visit_type": "newborn",
+  "prev_transcript": "वज़न ढाई किलो",
+  "transcript": "वज़न तीन किलो",
+  "gloss": "weight three kilos",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "weight_kg": 3.0
+    }
+  }
+}

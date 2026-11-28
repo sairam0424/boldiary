@@ -1,0 +1,14 @@
+{
+  "id": "029-name-sita-devi",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सीता देवी का बीपी एक सौ दस बटा सत्तर",
+  "gloss": "Sita Devi BP 110/70",
+  "expect": {
+    "beneficiary": "B01",
+    "bp": [
+      110,
+      70
+    ]
+  }
+}

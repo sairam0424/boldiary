@@ -1,0 +1,11 @@
+{
+  "id": "042-confirm-haan-latin",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "haan",
+  "gloss": "yes, in Latin letters",
+  "expect_command": {
+    "kind": "confirm"
+  }
+}

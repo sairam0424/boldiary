@@ -1,0 +1,13 @@
+{
+  "id": "002-bp-ascii-digits",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 120 बटा 80",
+  "gloss": "BP 120 over 80, ASCII digits",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "045-newborn-temp-absurd-danger",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बुखार चार सौ डिग्री",
+  "gloss": "fever, absurd temperature",
+  "null": [
+    "temperature"
+  ],
+  "uncertain": [
+    "temperature"
+  ],
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ]
+}

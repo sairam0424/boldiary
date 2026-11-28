@@ -1,0 +1,17 @@
+{
+  "id": "034-reply-bp",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "बीपी एक सौ बीस बटा अस्सी",
+  "transcript": "नहीं बीपी एक सौ तीस बटा अस्सी",
+  "gloss": "no, BP 130/80",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "bp": [
+        130,
+        80
+      ]
+    }
+  }
+}

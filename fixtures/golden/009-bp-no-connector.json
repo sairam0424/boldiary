@@ -1,0 +1,16 @@
+{
+  "id": "009-bp-no-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी सौ बीस अस्सी",
+  "gloss": "BP hundred twenty eighty, no connector word",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

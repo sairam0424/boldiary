@@ -1,0 +1,10 @@
+{
+  "id": "012-followup-kal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप कल",
+  "gloss": "follow-up tomorrow",
+  "expect": {
+    "follow_up_date": "2026-11-29"
+  }
+}

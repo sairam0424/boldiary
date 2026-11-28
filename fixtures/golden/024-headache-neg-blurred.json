@@ -1,0 +1,13 @@
+{
+  "id": "024-headache-neg-blurred",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सिरदर्द नहीं है पर धुंधला दिखता है",
+  "gloss": "no headache but blurred vision",
+  "negated": [
+    "headache"
+  ],
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

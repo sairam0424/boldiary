@@ -1,0 +1,11 @@
+{
+  "id": "041-confirm-theek",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "ठीक है",
+  "gloss": "okay",
+  "expect_command": {
+    "kind": "confirm"
+  }
+}

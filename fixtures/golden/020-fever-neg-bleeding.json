@@ -1,0 +1,16 @@
+{
+  "id": "020-fever-neg-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नहीं है लेकिन खून आ रहा है",
+  "gloss": "no fever but bleeding",
+  "negated": [
+    "fever"
+  ],
+  "present": [
+    "bleeding"
+  ],
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

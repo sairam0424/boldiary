@@ -1,0 +1,14 @@
+{
+  "id": "033-reply-followup",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं फॉलो अप परसों",
+  "gloss": "no, follow-up day after tomorrow",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "follow_up_date": "2026-11-30"
+    }
+  }
+}

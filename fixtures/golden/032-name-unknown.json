@@ -1,0 +1,13 @@
+{
+  "id": "032-name-unknown",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "प्रियंका देवी का वज़न पचास किलो",
+  "gloss": "name not on the roster",
+  "null": [
+    "beneficiary"
+  ],
+  "expect": {
+    "weight_kg": 50
+  }
+}

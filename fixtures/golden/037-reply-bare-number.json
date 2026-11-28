@@ -1,0 +1,13 @@
+{
+  "id": "037-reply-bare-number",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "एक सौ चालीस",
+  "gloss": "a bare number",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "which_field",
+    "changed": {}
+  }
+}

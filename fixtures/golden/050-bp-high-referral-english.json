@@ -1,0 +1,18 @@
+{
+  "id": "050-bp-high-referral-english",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सीता देवी का BP 130 by 90 है PHC refer किया",
+  "gloss": "English mix, high diastolic",
+  "expect": {
+    "beneficiary": "B01",
+    "bp": [
+      130,
+      90
+    ],
+    "referral_to": "PHC"
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

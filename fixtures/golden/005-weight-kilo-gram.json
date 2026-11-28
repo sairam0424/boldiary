@@ -1,0 +1,10 @@
+{
+  "id": "005-weight-kilo-gram",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वज़न दो किलो सात सौ ग्राम",
+  "gloss": "weight two kilos seven hundred grams",
+  "expect": {
+    "weight_kg": 2.7
+  }
+}

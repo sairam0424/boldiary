@@ -1,0 +1,11 @@
+{
+  "id": "015-referral-phc-wednesday",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुधवार को पीएचसी भेजा",
+  "gloss": "sent to the PHC on Wednesday",
+  "expect": {
+    "referral_to": "PHC",
+    "referral_date": "2026-12-02"
+  }
+}

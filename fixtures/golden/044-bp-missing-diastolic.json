@@ -1,0 +1,13 @@
+{
+  "id": "044-bp-missing-diastolic",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस बटा",
+  "gloss": "diastolic missing",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "026-water-leak-pain-neg",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पानी निकल गया है पेट में दर्द नहीं है",
+  "gloss": "water leaking, no abdominal pain",
+  "negated": [
+    "abdominal_pain"
+  ],
+  "red": [
+    "ANC_WATER_LEAKING"
+  ]
+}

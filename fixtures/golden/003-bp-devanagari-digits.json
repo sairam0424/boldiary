@@ -1,0 +1,13 @@
+{
+  "id": "003-bp-devanagari-digits",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी १२० बटा ८०",
+  "gloss": "BP 120 over 80, Devanagari digits",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

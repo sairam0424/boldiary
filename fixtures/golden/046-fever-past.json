@@ -1,0 +1,13 @@
+{
+  "id": "046-fever-past",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछले हफ्ते बुखार था",
+  "gloss": "had fever last week",
+  "check": [
+    "ANC_FEVER"
+  ],
+  "symptoms_uncertain": [
+    "fever"
+  ]
+}

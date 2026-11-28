@@ -1,0 +1,13 @@
+{
+  "id": "017-followup-aaj",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप आज",
+  "gloss": "follow-up today",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

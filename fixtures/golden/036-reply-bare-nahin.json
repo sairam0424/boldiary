@@ -1,0 +1,13 @@
+{
+  "id": "036-reply-bare-nahin",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं",
+  "gloss": "bare no",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "which_field",
+    "changed": {}
+  }
+}

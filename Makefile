@@ -15,3 +15,10 @@ guard-tests: ; sh scripts/guard_tests.sh
 # T4
 .PHONY: image
 image: ; docker build --target runtime -t boldiary:local .
+
+# T12
+.PHONY: golden golden-one
+
+golden: ; $(PY) pytest tests/golden -q
+
+golden-one: ; $(PY) pytest tests/golden -q -k $(K)

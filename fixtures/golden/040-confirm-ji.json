@@ -1,0 +1,11 @@
+{
+  "id": "040-confirm-ji",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "जी",
+  "gloss": "yes",
+  "expect_command": {
+    "kind": "confirm"
+  }
+}

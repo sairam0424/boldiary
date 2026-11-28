@@ -1,0 +1,13 @@
+{
+  "id": "038-reply-two-fields",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं बीपी एक सौ तीस और फॉलो अप कल",
+  "gloss": "two fields at once",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "one_at_a_time",
+    "changed": {}
+  }
+}

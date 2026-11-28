@@ -1,0 +1,13 @@
+{
+  "id": "008-temp-celsius",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान छत्तीस पॉइंट आठ डिग्री",
+  "gloss": "temperature thirty-six point eight degrees",
+  "expect": {
+    "temperature": [
+      36.8,
+      "C"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "039-confirm-haan-sahi",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "हाँ सही है",
+  "gloss": "yes, that is right",
+  "expect_command": {
+    "kind": "confirm"
+  }
+}

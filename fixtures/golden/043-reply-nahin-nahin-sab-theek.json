@@ -1,0 +1,13 @@
+{
+  "id": "043-reply-nahin-nahin-sab-theek",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं नहीं सब ठीक है",
+  "gloss": "no no everything is fine",
+  "expect_command": {
+    "kind": "ask",
+    "ask": "which_field",
+    "changed": {}
+  }
+}
