@@ -3,8 +3,10 @@
 Server events: ``ready``, ``partial``, ``final``, ``turn_end``, ``error``. Every error is fatal: the
 server sends it and closes. Two timers bound a session: ``settings.idle_s`` runs before ``hello``
 and inside an open turn, and ``BETWEEN_TURN_IDLE_S`` runs between turns, so no socket holds one of
-the few session slots for ever. A slot is given back before the close handshake starts, because a
-peer that does not answer the handshake would otherwise keep it for seconds.
+the few session slots for ever. The between-turn timer starts when a turn ends (or at ``hello``)
+and only a new turn restarts it; a message that changes nothing does not. A slot is given back
+before the close handshake starts, because a peer that does not answer the handshake would
+otherwise keep it for seconds.
 """
 
 from __future__ import annotations
@@ -96,11 +98,20 @@ async def stt_socket(ws: WebSocket) -> None:
         return
     slot = _Slot(app.state.sessions)
     sess: Session | None = None
+    idle_since: float | None = None  # when the session last went idle between turns
+    clock = asyncio.get_running_loop().time
     try:
         await ws.accept()
         while True:
             between_turns = sess is not None and not sess.turn_open
-            timeout = BETWEEN_TURN_IDLE_S if between_turns else settings.idle_s
+            if between_turns:
+                # The limit counts from the moment the turn ended, not from the last message: a
+                # no-op end_turn or a stray audio frame must not hold the slot for ever.
+                idle_since = clock() if idle_since is None else idle_since
+                timeout = max(0.0, idle_since + BETWEEN_TURN_IDLE_S - clock())
+            else:
+                idle_since = None
+                timeout = settings.idle_s
             try:
                 msg = await asyncio.wait_for(ws.receive(), timeout)
             except TimeoutError as exc:
