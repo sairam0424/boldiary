@@ -11,6 +11,10 @@ import { TurnGate } from "./modules/turn-gate.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
+  createSaveAlert,
+  createUnsavedGuard,
+} from "./modules/unsaved-draft.js";
+import {
   AUTO_READBACK_DELAY_MS,
   formatTimer,
   mergeDanger,
@@ -63,9 +67,19 @@ let model = Object.freeze({
   corrections: 0,
   timeouts: 0,
 });
+const unsavedGuard = createUnsavedGuard(window);
 const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
+  unsavedGuard.sync(model.draft !== null); // a draft that is not saved yet is never closed quietly
 };
+// A failed save stays in the alert region until the draft is edited, saved or dropped.
+const saveAlert = createSaveAlert({
+  show: () => ui.showError(model.t("save.failed")),
+  clear: () => {
+    if ($("error-banner").textContent === model.t("save.failed"))
+      ui.showError("");
+  },
+});
 
 let state = "booting";
 let micUsable = false;
@@ -489,12 +503,13 @@ function failSave(error) {
     backToAwaiting();
     return;
   }
-  ui.showToast(model.t("save.failed"));
+  saveAlert.fail(); // a toast fades while the draft exists only on this screen
   go("review");
 }
 
 function finishSave() {
   draftSeq += 1;
+  saveAlert.clear();
   if (session) session.close();
   session = null;
   update({
@@ -533,6 +548,7 @@ function onCancelDraft() {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
+  saveAlert.clear();
   if (session) session.close();
   session = null;
   update({
