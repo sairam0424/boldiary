@@ -7,6 +7,8 @@ anyio==4.16.0
     #   httpx2
 ast-serialize==0.13.1
     # via mypy
+brotli==1.2.1
+    # via -r requirements-dev.in
 certifi==2026.11.20
     # via
     #   -c requirements.txt
@@ -14,6 +16,10 @@ certifi==2026.11.20
     #   httpx
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
+fonttools==4.69.1
+    # via -r requirements-dev.in
+greenlet==3.5.6
+    # via playwright
 h11==0.16.0
     # via
     #   -c requirements.txt
@@ -51,6 +57,8 @@ packaging==26.4
     #   pytest
 pathspec==1.1.1
     # via mypy
+playwright==1.65.2
+    # via -r requirements-dev.in
 pluggy==1.7.0
     # via pytest
 pygments==2.21.0

@@ -22,3 +22,11 @@ image: ; docker build --target runtime -t boldiary:local .
 golden: ; $(PY) pytest tests/golden -q
 
 golden-one: ; $(PY) pytest tests/golden -q -k $(K)
+
+# T17
+.PHONY: jstest test
+
+jstest:
+	node --test --test-reporter=spec tests/js/*.test.mjs
+
+test: lint types unit jstest
