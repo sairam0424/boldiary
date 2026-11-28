@@ -11,7 +11,7 @@ passed in. Standard library and the modules of this package only.
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import cache
@@ -66,6 +66,7 @@ _GESTATION_RANGE, _BABY_DAYS_RANGE, _CHILD_MONTHS_RANGE = (1, 42), (0, 42), (0, 
 _WEEKS_PER_MONTH = 4.35
 _GESTATION_REACH = 4
 _IFA_CLAUSE_REACH = 4  # tokens after the iron tablets in which their verb is looked for
+_IFA_COPULAS = ("है", "हैं", "था", "थी", "थे", "थीं", "रही", "रहा", "रहे")  # may sit before a "नहीं"
 _REFERRAL_PLACE_REACH = 4
 _DATE_CUE_REACH = 5
 _CUE_SPAN_MAX = 2  # a cue is one or two tokens wide
@@ -78,7 +79,17 @@ _MONTH_UNITS = _keys("महीने", "महीना")
 _DAY_UNIT = _key("दिन")
 _AGE_SUFFIXES = _keys("का", "की")
 _AFTER = _key("बाद")
-_FROM = _key("से")  # "तीन दिन से": a duration so far, never an age
+_NO = _key("नहीं")  # "37 नहीं 39": the speaker takes the first number back
+# After "NUM unit", these say a length of time, not an age or a gestation ("तीन दिन से", "तक", "भर",
+# "के लिए"); "में" counts only for an age. After का/की/के a course word does too ("तीन हफ्ते की
+# दवा"). Assumption: needs clinician review.
+_DURATION_ENDERS = _keys("से", "तक", "भर", "लिए")
+_DURATION_IN_AGE = _keys("में")
+_OF_WORDS = _keys("का", "की", "के")
+_COURSE_WORDS = _keys(
+    "दवा", "दवाई", "गोली", "गोलियाँ", "इलाज", "कोर्स", "खुराक", "छुट्टी", "आराम", "डोज़",
+    "इंजेक्शन", "पट्टी", "सिरप", "टीका", "लिए",
+)  # fmt: skip
 _NEGATORS = _keys("नहीं", "न", "ना", "बिना")
 _TEMPERATURE_CUES = _keys("तापमान", "टेम्प्रेचर", "टेम्परेचर", "टेंपरेचर", "temperature", "temp")
 _WEIGHT_CUES = _keys("वजन")
@@ -96,6 +107,7 @@ _PAST_WORDS = _keys(
 )  # fmt: skip
 _FUTURE_ENDINGS = ("एगा", "एगी", "एंगे", "ेंगे", "ेगा", "ेगी", "ोगा", "ोगी", "ोंगे")
 _PAST_AWARE_CUES = frozenset({"follow_up", "referral"})
+_IFA_BRIDGE = _keys(*_IFA_COPULAS)
 
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
@@ -203,6 +215,44 @@ def _temperature_of(value: float, spoken_unit: str | None) -> Temp | None:
     return None
 
 
+def _said_instead(u: _Utterance, end_tok: int, used: set[int]) -> int | None:
+    """The number said right after a "नहीं" that follows a reading ending at token `end_tok`, if it
+    does not count something else ("37 नहीं 39": the speaker took the first number back)."""
+    index = u.by_start.get(end_tok + 1)
+    if not u.is_key(end_tok, _NO) or index is None or index in used:
+        return None
+    return None if u.is_key(u.numbers[index].end_tok, SCHEDULE_WORDS) else index
+
+
+def _corrected[T](
+    u: _Utterance,
+    used: set[int],
+    first: tuple[Fld[T], int],
+    read: Callable[[int], tuple[Fld[T], int]],
+) -> Fld[T]:
+    """A reading the speaker took back is replaced by the number said after the "नहीं" (the later
+    reading wins), marked uncertain because two were said. `first` is the reading and the token
+    after it; `read` makes the reading of the number at an index of `u.numbers`."""
+    fld, end = first
+    while (index := _said_instead(u, end, used)) is not None:
+        used.add(index)
+        later, end = read(index)
+        fld = Fld(value=later.value, source_quote=later.source_quote, uncertain=True)
+    return fld
+
+
+def _temperature_at(u: _Utterance, index: int) -> tuple[Fld[Temp], int]:
+    """The reading of number `index` with its unit words, and the token after them."""
+    number = u.numbers[index]
+    words = _temperature_unit(u, number.end_tok)
+    end, unit = words if words is not None else (number.end_tok, None)
+    quote = u.quote(number.start, u.canon[end - 1].end)
+    reading = _temperature_of(number.value, unit)
+    if reading is None:
+        return _unreadable(quote), end
+    return _spoken(reading, quote, number.uncertain), end
+
+
 def _find_temperature(u: _Utterance, used: set[int]) -> Fld[Temp]:
     """A number with degree or unit words after it, or right after a temperature cue."""
     for index, number in enumerate(u.numbers):
@@ -213,13 +263,16 @@ def _find_temperature(u: _Utterance, used: set[int]) -> Fld[Temp]:
         if words is None and (not cued or u.is_key(number.end_tok, SCHEDULE_WORDS)):
             continue
         used.add(index)
-        end, unit = words if words is not None else (number.end_tok, None)
-        quote = u.quote(number.start, u.canon[end - 1].end)
-        reading = _temperature_of(number.value, unit)
-        if reading is None:
-            return _unreadable(quote)
-        return _spoken(reading, quote, number.uncertain)
+        return _corrected(u, used, _temperature_at(u, index), lambda n: _temperature_at(u, n))
     return Fld()
+
+
+def _hb_at(u: _Utterance, index: int) -> tuple[Fld[float], int]:
+    number = u.numbers[index]
+    quote = u.quote(number.start, number.end)
+    if not _within(number.value, _HB_RANGE):
+        return _unreadable(quote), number.end_tok
+    return _spoken(number.value, quote, number.uncertain), number.end_tok
 
 
 def _find_hb(u: _Utterance, used: set[int]) -> Fld[float]:
@@ -235,58 +288,85 @@ def _find_hb(u: _Utterance, used: set[int]) -> Fld[float]:
         if not plausible and number.start_tok != cue + 1:
             continue  # only a number right after the cue is read as the haemoglobin, even if absurd
         used.add(index)
-        quote = u.quote(number.start, number.end)
-        if not plausible:
-            return _unreadable(quote)
-        return _spoken(number.value, quote, number.uncertain)
+        return _corrected(u, used, _hb_at(u, index), lambda n: _hb_at(u, n))
     return Fld()
 
 
-def _weight_value(u: _Utterance, kg_at: int, whole: int, used: set[int]) -> tuple[float, int]:
-    """Kilograms and the end offset of `NUM kg [NUM g]` whose kg word is token `kg_at`."""
+def _weight_value(u: _Utterance, kg_at: int, whole: int, used: set[int]) -> tuple[float, int, int]:
+    """Kilograms, the end offset and the end token of `NUM kg [NUM g]` whose kg word is `kg_at`."""
     kilos = u.numbers[whole].value
-    end = u.canon[kg_at].end
+    end, end_tok = u.canon[kg_at].end, kg_at + 1
     extra = u.by_start.get(kg_at + 1)
     if extra is not None and extra not in used and u.is_key(u.numbers[extra].end_tok, "g"):
         used.add(extra)
         kilos += u.numbers[extra].value / _GRAMS_PER_KG
-        end = u.canon[u.numbers[extra].end_tok].end
-    return kilos, end
+        end_tok = u.numbers[extra].end_tok + 1
+        end = u.canon[end_tok - 1].end
+    return kilos, end, end_tok
+
+
+def _weight_at(
+    u: _Utterance, unit: int, index: int, bounds: tuple[float, float], used: set[int]
+) -> tuple[Fld[float], int]:
+    """The reading of number `index` whose unit word (kg or g) is token `unit`, and the token after
+    it."""
+    number = u.numbers[index]
+    if u.canon[unit].canon == "kg":
+        kilos, end, end_tok = _weight_value(u, unit, index, used)
+    else:
+        kilos, end, end_tok = number.value / _GRAMS_PER_KG, u.canon[unit].end, unit + 1
+    quote = u.quote(number.start, end)
+    if not _within(kilos, bounds):
+        return _unreadable(quote), end_tok
+    return _spoken(round(kilos, 3), quote, number.uncertain), end_tok
+
+
+def _guessed_weight_at(
+    u: _Utterance, index: int, bounds: tuple[float, float]
+) -> tuple[Fld[float], int]:
+    """A number with no unit: kilos if that fits the bounds, else grams; the unit was a guess, so
+    the value is uncertain."""
+    number = u.numbers[index]
+    quote = u.quote(number.start, number.end)
+    for kilos in (number.value, number.value / _GRAMS_PER_KG):
+        if _within(kilos, bounds):
+            return _spoken(round(kilos, 3), quote, True), number.end_tok
+    return _unreadable(quote), number.end_tok
+
+
+def _weight_after(
+    u: _Utterance, index: int, bounds: tuple[float, float], used: set[int]
+) -> tuple[Fld[float], int]:
+    """The reading of a number said in place of an earlier weight, with its unit or without."""
+    unit = u.numbers[index].end_tok
+    if 0 <= unit < len(u.canon) and u.canon[unit].canon in ("kg", "g"):
+        return _weight_at(u, unit, index, bounds, used)
+    return _guessed_weight_at(u, index, bounds)
 
 
 def _find_weight(u: _Utterance, visit_type: VisitType | None, used: set[int]) -> Fld[float]:
+    bounds = _WEIGHT_RANGES.get(visit_type, _ANY_WEIGHT_RANGE)
     for i, token in enumerate(u.canon):
         index = u.by_end.get(i)
         if token.canon not in ("kg", "g") or index is None or index in used:
             continue
         used.add(index)
-        number = u.numbers[index]
-        if token.canon == "kg":
-            kilos, end = _weight_value(u, i, index, used)
-        else:
-            kilos, end = number.value / _GRAMS_PER_KG, token.end
-        quote = u.quote(number.start, end)
-        if not _within(kilos, _WEIGHT_RANGES.get(visit_type, _ANY_WEIGHT_RANGE)):
-            return _unreadable(quote)
-        return _spoken(round(kilos, 3), quote, number.uncertain)
-    return _find_cued_weight(u, visit_type, used)
+        first = _weight_at(u, i, index, bounds, used)
+        return _corrected(u, used, first, lambda n: _weight_after(u, n, bounds, used))
+    return _find_cued_weight(u, bounds, used)
 
 
-def _find_cued_weight(u: _Utterance, visit_type: VisitType | None, used: set[int]) -> Fld[float]:
+def _find_cued_weight(u: _Utterance, bounds: tuple[float, float], used: set[int]) -> Fld[float]:
     """A number right after the weight cue with no unit: kilos if that fits the visit type, else
     grams; the unit was a guess, so the value is uncertain."""
-    bounds = _WEIGHT_RANGES.get(visit_type, _ANY_WEIGHT_RANGE)
     for index, number in enumerate(u.numbers):
         if index in used or not _right_after_cue(u, number, _WEIGHT_CUES):
             continue
         if u.is_key(number.end_tok, SCHEDULE_WORDS):
             continue
         used.add(index)
-        quote = u.quote(number.start, number.end)
-        for kilos in (number.value, number.value / _GRAMS_PER_KG):
-            if _within(kilos, bounds):
-                return _spoken(round(kilos, 3), quote, True)
-        return _unreadable(quote)
+        first = _guessed_weight_at(u, index, bounds)
+        return _corrected(u, used, first, lambda n: _weight_after(u, n, bounds, used))
     return Fld()
 
 
@@ -305,6 +385,14 @@ def _near(u: _Utterance, start: int, end: int, cues: frozenset[str], reach: int)
     return any(u.canon[i].key in cues for i in range(low, high) if not start <= i < end)
 
 
+def _is_duration(u: _Utterance, unit: int, extra: frozenset[str] = frozenset()) -> bool:
+    """`NUM unit` said as a length of time, never an age or a gestation: the unit is followed by
+    से, तक, भर or लिए (and the `extra` words), or by का/की/के and a course word ("तीन हफ्ते की दवा")."""
+    if u.is_key(unit + 1, _DURATION_ENDERS | extra):
+        return True
+    return u.is_key(unit + 1, _OF_WORDS) and u.is_key(unit + 2, _COURSE_WORDS)
+
+
 def _find_gestation(u: _Utterance, used: set[int]) -> Fld[int]:
     for unit, token in enumerate(u.canon):
         index = u.by_end.get(unit)
@@ -314,7 +402,7 @@ def _find_gestation(u: _Utterance, used: set[int]) -> Fld[int]:
         number = u.numbers[index]
         if (
             u.is_key(unit + 1, _AFTER)
-            or u.is_key(unit + 1, _FROM)
+            or _is_duration(u, unit)
             or not _near(u, number.start_tok, unit + 1, _GESTATION_CUES, _GESTATION_REACH)
         ):
             continue
@@ -335,13 +423,13 @@ def _find_age(
     used: set[int],
 ) -> Fld[int]:
     """The age in `units` from the first `NUM unit` that is not part of a date phrase (`covered`
-    holds the tokens of those) and not a duration ("तीन दिन से")."""
+    holds the tokens of those) and not a duration ("तीन दिन से", "तीन दिन तक")."""
     for unit, token in enumerate(u.canon):
         index = u.by_end.get(unit)
         if token.key not in units or index is None or index in used:
             continue
         number = u.numbers[index]
-        if u.is_key(unit + 1, _FROM) or any(
+        if _is_duration(u, unit, _DURATION_IN_AGE) or any(
             t in covered for t in range(number.start_tok, unit + 1)
         ):
             continue
@@ -385,8 +473,12 @@ def _gap(first: tuple[int, int], second: tuple[int, int]) -> int:
     return max(0, first[0] - second[1])
 
 
-def _date_hits(u: _Utterance) -> list[DateHit]:
-    return [*find_dates(u.canon, u.now, "future"), *find_dates(u.canon, u.now, "visit")]
+def _date_hits(u: _Utterance, claimed: frozenset[int]) -> list[DateHit]:
+    """The date phrases; `claimed` holds the tokens of the numbers another field has read."""
+    return [
+        *find_dates(u.canon, u.now, "future", claimed),
+        *find_dates(u.canon, u.now, "visit", claimed),
+    ]
 
 
 def _cues_in_reach(
@@ -466,14 +558,22 @@ def _is_negator(u: _Utterance, i: int) -> bool:
     return not (u.is_key(i, _WITHOUT) and u.is_key(i + 1, _REGULARLY))
 
 
+def _negated_after_verb(u: _Utterance, verb: int) -> bool:
+    """A "नहीं" right after the verb, past one copula or aspect word ("दी नहीं", "ली नहीं है", "खा
+    रही नहीं"): the tablets were not given. Only "नहीं" counts, a "ना" there is a tag question."""
+    at = verb + 2 if u.is_key(verb + 1, _IFA_BRIDGE) else verb + 1
+    return u.is_key(at, _NO)
+
+
 def _ifa_given(u: _Utterance, i: int) -> bool | None:
-    """Were the iron tablets (token `i`) given? Only the words up to their verb count: a "no" before
-    the verb ("गोलियाँ नहीं दीं") says not given, a "no" after it belongs to something else ("गोलियाँ
-    दीं, बुखार नहीं है"). Without a verb, only a "no" right after the tablets is read; else unclear."""
+    """Were the iron tablets (token `i`) given? A "no" before the verb ("गोलियाँ नहीं दीं") or right
+    after it ("गोली खाई नहीं") says not given; a "no" further on belongs to something else
+    ("गोलियाँ दीं, बुखार नहीं है"). Without a verb, only a "no" right after the tablets is read;
+    else unclear."""
     negated = False
     for j in range(i + 1, min(len(u.canon), i + 1 + _IFA_CLAUSE_REACH)):
         if u.is_key(j, _IFA_VERBS):
-            return not negated
+            return not (negated or _negated_after_verb(u, j))
         negated = negated or _is_negator(u, j)
     return False if _is_negator(u, i + 1) else None
 
@@ -608,15 +708,23 @@ def _resolve_beneficiary(
     return None, Fld()
 
 
-def _vitals_and_ages(
-    u: _Utterance, visit_type: VisitType | None, hits: Sequence[DateHit]
+def _vitals(
+    u: _Utterance, visit_type: VisitType | None, used: set[int]
 ) -> tuple[dict[str, Fld[Any]], tuple[Heard, ...]]:
-    used: set[int] = set()
     bp = find_bp(u, used)
-    temperature = _find_temperature(u, used)
-    hb = _find_hb(u, used)
-    weight = _find_weight(u, visit_type, used)
-    gestation = _find_gestation(u, used)
+    fields: dict[str, Fld[Any]] = {
+        "bp": bp.field,
+        "temperature": _find_temperature(u, used),
+        "hb_g_dl": _find_hb(u, used),
+        "weight_kg": _find_weight(u, visit_type, used),
+        "gestation_weeks": _find_gestation(u, used),
+    }
+    return fields, bp.heard
+
+
+def _ages(
+    u: _Utterance, visit_type: VisitType | None, hits: Sequence[DateHit], used: set[int]
+) -> dict[str, Fld[Any]]:
     covered = frozenset(t for h in hits for t in range(h.start_tok, h.end_tok))
     baby: Fld[int] = Fld()
     child: Fld[int] = Fld()
@@ -624,16 +732,21 @@ def _vitals_and_ages(
         baby = _find_age(u, frozenset({_DAY_UNIT}), _BABY_DAYS_RANGE, covered, used)
     if visit_type is VisitType.child:
         child = _find_age(u, _MONTH_UNITS, _CHILD_MONTHS_RANGE, covered, used)
-    fields: dict[str, Fld[Any]] = {
-        "bp": bp.field,
-        "temperature": temperature,
-        "hb_g_dl": hb,
-        "weight_kg": weight,
-        "gestation_weeks": gestation,
-        "baby_age_days": baby,
-        "child_age_months": child,
-    }
-    return fields, bp.heard
+    return {"baby_age_days": baby, "child_age_months": child}
+
+
+def _vitals_dates_ages(
+    u: _Utterance, visit_type: VisitType | None
+) -> tuple[dict[str, Fld[Any]], tuple[Heard, ...], list[DateHit]]:
+    """The vitals first, so the numbers they read are `claimed` when the dates are found; then the
+    ages, which leave out the words of a date phrase."""
+    used: set[int] = set()
+    vitals, bp_heard = _vitals(u, visit_type, used)
+    claimed = frozenset(
+        t for i in used for t in range(u.numbers[i].start_tok, u.numbers[i].end_tok)
+    )
+    hits = _date_hits(u, claimed)
+    return {**vitals, **_ages(u, visit_type, hits, used)}, bp_heard, hits
 
 
 def extract(
@@ -654,8 +767,7 @@ def extract(
     u = _parse(normalize(text), word_conf, reference)
     entry, person = _resolve_beneficiary(u, roster, selected_id)
     type_field = _visit_type(u, visit_type, entry)
-    hits = _date_hits(u)
-    vitals, bp_heard = _vitals_and_ages(u, type_field.value, hits)
+    vitals, bp_heard, hits = _vitals_dates_ages(u, type_field.value)
     fields: dict[str, Fld[Any]] = {
         "visit_type": type_field,
         "visit_date": Fld(value=today_ist(reference), origin="default"),

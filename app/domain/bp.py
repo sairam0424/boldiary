@@ -24,7 +24,7 @@ from typing import Protocol
 
 from app.domain.danger import FlagHit, bp_flag, bp_heard_high_flag, bp_said_high_flag
 from app.domain.normalize import Token, fold, normalize
-from app.domain.numerals import NumberSpan
+from app.domain.numerals import COUNT_NOUNS, NumberSpan
 from app.domain.schema import BP, Fld
 
 
@@ -54,9 +54,14 @@ _HIGH_WORDS = _keys("हाई", "high", "ज्यादा", "ज़्या�
 _OTHER_CUES = _keys("वजन", "तापमान", "गर्भ", "गर्भावस्था")
 _OTHER_CANON = frozenset({"Hb", "deg", "kg", "g", "IFA", "follow-up"})
 _UNIT_CANON = frozenset({"kg", "g", "deg"})
-# A number followed by one of these is a duration or a schedule ("सात दिन बाद"), never a reading.
-SCHEDULE_WORDS = _keys(
-    "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक", "बार"
+# A number followed by one of these is a duration, a schedule or a count of something ("सात दिन
+# बाद", "5 तारीख", "आठ गोली", "छह बजे"), never a reading.
+SCHEDULE_WORDS = (
+    _keys(
+        "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच",
+        "तक", "बार",
+    )
+    | COUNT_NOUNS
 )  # fmt: skip
 
 _KNOWN_WORDS = (

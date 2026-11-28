@@ -101,6 +101,19 @@ _UNPLACEABLE = 10.0**_MAX_WHOLE_DIGITS
 _COUNTED_UNITS = frozenset(
     fold(normalize(word)) for word in ("दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना")
 )
+# Nouns a number counts: a date, a clock time, tablets, doses, money. A number directly followed by
+# one is a count of that thing, never a measurement and never a digit of a decimal (assumption:
+# needs clinician review).
+COUNT_NOUNS = frozenset(
+    fold(normalize(word))
+    for word in (
+        "तारीख", "तारीख़", "बजे", "बजकर", "घंटे", "घंटा", "मिनट", "सेकंड", "रोज़", "दफा", "बारी",
+        "गोली", "गोलियाँ", "गोलियां", "टैबलेट", "टेबलेट", "tablet", "tablets", "कैप्सूल",
+        "capsule", "खुराक", "डोज़", "डोज", "इंजेक्शन", "टीका", "टीके", "शीशी", "बोतल", "पैकेट",
+        "चम्मच", "गिलास", "रुपये", "रुपए", "रुपया", "रु", "पैसे", "कदम",
+    )
+)  # fmt: skip
+_DECIMAL_STOPPERS = _COUNTED_UNITS | COUNT_NOUNS
 
 
 @dataclass(frozen=True)
@@ -165,23 +178,33 @@ def _below_thousand(tokens: Sequence[Token], i: int) -> tuple[float, int] | None
     return value, j
 
 
-def _decimal_digits(tokens: Sequence[Token], k: int) -> str | None:
-    """The digits of token `k` after a point word: a digit word (0 to 9) or a digit token."""
-    if 0 <= k < len(tokens) and _ASCII_DIGITS.fullmatch(tokens[k].text):
-        return tokens[k].text
+def _fraction_digit(tokens: Sequence[Token], k: int) -> tuple[str, bool] | None:
+    """One digit of a fraction at token `k`: (digit, is a digit token) for a one-character digit
+    token or a digit word 0 to 9. A longer digit token is a number of its own."""
+    if not 0 <= k < len(tokens):
+        return None
+    text = tokens[k].text
+    if len(text) == 1 and _ASCII_DIGITS.fullmatch(text):
+        return text, True
     digit = _small(tokens, k)
-    return str(digit) if digit is not None and digit < 10 else None
+    return (str(digit), False) if digit is not None and digit < 10 else None
 
 
 def _with_decimals(tokens: Sequence[Token], value: float, j: int) -> tuple[float, int]:
-    """A whole number followed by a point word and digits (words or digit tokens) gains its
-    decimals."""
+    """A whole number followed by a point word and one fraction digit gains its decimal. Further
+    digits of the same kind (words or tokens) are added, except one that counts something ("सात
+    पॉइंट दो तीन दिन बाद" is 7.2 and then three days): the number after a decimal is its own."""
     if not value.is_integer() or _key_at(tokens, j) not in _POINT_WORDS:
         return value, j
     digits: list[str] = []
+    kind: bool | None = None
     k = j + 1
-    while (digit := _decimal_digits(tokens, k)) is not None:
+    while (found := _fraction_digit(tokens, k)) is not None:
+        digit, is_token = found
+        if digits and (is_token != kind or _key_at(tokens, k + 1) in _DECIMAL_STOPPERS):
+            break
         digits.append(digit)
+        kind = is_token
         k += 1
     if not digits:
         return value, j

@@ -176,14 +176,19 @@ def _counted_tail(tokens: Sequence[Token], at: int, role: Role) -> tuple[int, in
     return (unit, after + 1) if fits else None
 
 
-def _counted(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
+def _counted(
+    tokens: Sequence[Token], i: int, today: date, role: Role, claimed: frozenset[int]
+) -> DateHit | None:
     """NUM unit बाद (future) or NUM दिन पहले (visit) starting at token i; "दो तीन दिन बाद" is a
-    range, which cannot be placed on one day."""
+    range, which cannot be placed on one day. A number in `claimed` (a reading of another field,
+    "हीमोग्लोबिन 9 15 दिन बाद") is never the first of a range: the count after it stands alone."""
     number = parse_number(tokens, i)
     if number is None:
         return None
     tail = _counted_tail(tokens, number.end_tok, role)
     if tail is None:
+        if i in claimed:
+            return None
         return _counted_range(tokens, i, number.end_tok, number.value, role)
     unit, end_tok = tail
     resolved = _shift(today, number.value * unit, role)
@@ -244,9 +249,11 @@ def _named_weekday(tokens: Sequence[Token], i: int, today: date, role: Role) -> 
     return _hit(tokens, i, i + 1, role, _weekday(today, weekday, role))
 
 
-def _match_at(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
+def _match_at(
+    tokens: Sequence[Token], i: int, today: date, role: Role, claimed: frozenset[int]
+) -> DateHit | None:
     return (
-        _counted(tokens, i, today, role)
+        _counted(tokens, i, today, role, claimed)
         or _next_week(tokens, i, today, role)
         or _past_phrase(tokens, i, role)
         or _day_name(tokens, i, today, role)
@@ -254,13 +261,19 @@ def _match_at(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateH
     )
 
 
-def find_dates(tokens: Sequence[Token], now: datetime, role: Role) -> list[DateHit]:
-    """Every date phrase, left to right, none overlapping another, resolved from `now`."""
+def find_dates(
+    tokens: Sequence[Token],
+    now: datetime,
+    role: Role,
+    claimed: frozenset[int] = frozenset(),
+) -> list[DateHit]:
+    """Every date phrase, left to right, none overlapping another, resolved from `now`. `claimed`
+    holds the tokens of numbers another field has read."""
     today = today_ist(now)
     hits: list[DateHit] = []
     i = 0
     while i < len(tokens):
-        hit = _match_at(tokens, i, today, role)
+        hit = _match_at(tokens, i, today, role, claimed)
         if hit is None:
             i += 1
         else:
