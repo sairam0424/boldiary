@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import date
+from functools import cache
+from types import MappingProxyType
 from typing import Any
 
 from pydantic import BaseModel
@@ -155,17 +157,28 @@ def applied_text(field: str, fld: Fld[Any], today: date) -> str:
     return f"{FIELD_LABEL_HI[field]} बदलकर {_VALUE_SPEECH[field](fld.value, today)} कर दिया"
 
 
-def _labels(flags: list[DangerFlag], signs: SignTable) -> str:
-    names = {sign.id: sign.label_hi for sign in signs.signs}
+def _label_names(signs: SignTable) -> Mapping[str, str]:
+    """The Hindi label of each sign, read-only."""
+    return MappingProxyType({sign.id: sign.label_hi for sign in signs.signs})
+
+
+@cache
+def _default_labels() -> Mapping[str, str]:
+    """The labels of the shipped sign table. The table is a 344 KB file, so it is read once, not
+    on every read-back and every spoken reply; what is kept is the read-only label mapping."""
+    return _label_names(load_signs())
+
+
+def _labels(flags: list[DangerFlag], names: Mapping[str, str]) -> str:
     return ", ".join(names.get(flag.code, flag.code) for flag in flags)
 
 
-def _danger_sentences(flags: tuple[DangerFlag, ...], signs: SignTable) -> list[str]:
+def _danger_sentences(flags: tuple[DangerFlag, ...], names: Mapping[str, str]) -> list[str]:
     sentences: list[str] = []
     for level, lead in (("red", _RED_LEAD), ("check", _CHECK_LEAD)):
         chosen = [flag for flag in flags if flag.level == level]
         if chosen:
-            sentences.append(f"{lead}: {_labels(chosen, signs)}{_DANDA}")
+            sentences.append(f"{lead}: {_labels(chosen, names)}{_DANDA}")
     return sentences
 
 
@@ -215,10 +228,10 @@ def _unplaced_sentences(record: VisitRecord, today: date) -> list[str]:
 def build_readback(record: VisitRecord, today: date, signs: SignTable | None = None) -> ReadBack:
     """What the app says back: danger first, then who and when, the numbers, the care given, and
     the question."""
-    table = signs if signs is not None else load_signs()
+    names = _label_names(signs) if signs is not None else _default_labels()
     who = _who_and_when(record, today)
     sentences = [
-        *_danger_sentences(record.danger_signs, table),
+        *_danger_sentences(record.danger_signs, names),
         *([who] if who else []),
         *_field_sentences(record, today),
         *_unplaced_sentences(record, today),
@@ -231,10 +244,10 @@ def reply_speech(command: Command, record: VisitRecord, today: date) -> str | No
     """What to say after a reply, or `None` for silence; `record` is `apply_command`'s result."""
     if command.kind is CommandKind.PATCH:
         parts = [applied_text(name, getattr(record, name), today) for name in command.patch]
-        parts.extend(_danger_sentences(command.added_flags, load_signs()))
+        parts.extend(_danger_sentences(command.added_flags, _default_labels()))
         return f"{_DANDA} ".join(parts) if parts else None
     if command.kind is CommandKind.ASK and command.ask is not None:
-        danger = _danger_sentences(command.added_flags, load_signs())
+        danger = _danger_sentences(command.added_flags, _default_labels())
         return " ".join([*danger, FIXED_PHRASES[ASK_PHRASE[command.ask]]])
     if command.kind is CommandKind.CONFIRM and missing_required(record):
         return FIXED_PHRASES["field.required"]
