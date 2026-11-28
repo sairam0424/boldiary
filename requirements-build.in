@@ -1,0 +1,5 @@
+# Build-time tools only. They are hash-locked in requirements-build.txt, installed first and
+# removed again after the runtime requirements are built, so no build tool is fetched unpinned.
+# Why: srt (a runtime dependency) ships only as a source archive, and pip would otherwise fetch an
+# unpinned, unhashed setuptools into a throwaway build environment.
+setuptools>=70.1
