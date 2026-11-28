@@ -3,13 +3,17 @@
 Usage:
     python scripts/eval_external.py fetch [--manifest FILE] [--cache DIR]
     python scripts/eval_external.py run [--url URL] [--limit N | --sample N] [--seed S]
+                                        [--json PATH]
 
 ``fetch`` downloads the pinned archive and transcripts into a private cache under the home directory
 (a ``.part`` file, then a rename, after a size and sha256 check) and extracts the clips safely.
 ``run`` streams every clip through ``/ws/stt`` of the running stack (the FLEURS files hold 32-bit
 float samples, so each is converted to 16-bit PCM first) and prints the corpus WER and CER.
+``--json PATH`` also writes the run in the shared result schema (counts and rates only: no clip id,
+no transcript) and changes nothing that is printed.
 Exit 0 whatever the numbers; 1 for a manifest or checksum error; 2 when the network, the stack or
-the cache is not there. Nothing is started, stopped or rebuilt; the stack is only spoken to.
+the cache is not there, or when the document cannot be written. Nothing is started, stopped or
+rebuilt; the stack is only spoken to.
 """
 
 from __future__ import annotations
@@ -49,13 +53,16 @@ from scripts.evalkit.external import (
     verify_or_discard,
 )
 from scripts.evalkit.external_audio import BYTES_PER_SECOND, read_pcm16
+from scripts.evalkit.external_export import run_document
 from scripts.evalkit.external_score import (
     FAILED,
     ClipRun,
+    Row,
     build_rows,
     format_report,
     read_outcome,
 )
+from scripts.evalkit.results import write_json
 from scripts.evalkit.stack import readyz
 
 DEFAULT_URL = "http://localhost:3000"
@@ -207,6 +214,20 @@ def run(
     print(format_report(manifest, args.url, limits[0] if limits else None, runs, rows))
     minutes, seconds = divmod(round(time.monotonic() - started), 60)
     say(f"run time: {minutes} min {seconds} s")
+    if args.json:
+        return write_document(Path(args.json), manifest, runs, rows, args.seed)
+    return 0
+
+
+def write_document(
+    path: Path, manifest: Manifest, runs: Sequence[ClipRun], rows: Sequence[Row], seed: int
+) -> int:
+    """Write the run document to ``path`` (exit code 0), or say why that failed (exit code 2)."""
+    try:
+        write_json(path, run_document(manifest, runs, rows, seed=seed))
+    except OSError as exc:
+        say(f"cannot write {path}: {exc}")
+        return 2
     return 0
 
 
@@ -233,6 +254,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     choice.add_argument("--limit", type=_positive, default=None, metavar="N")
     choice.add_argument("--sample", type=_positive, default=None, metavar="N")
     run_parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    run_parser.add_argument(
+        "--json", default=None, metavar="PATH", help="also write the run document"
+    )
     return parser.parse_args(argv)
 
 
