@@ -1,0 +1,20 @@
+{
+  "status": "[assumption: needs clinician review]",
+  "terms": [
+    {"id": "fever", "en": "fever", "hi": ["बुखार", "ज्वर", "बदन गरम", "फीवर"]},
+    {"id": "cough", "en": "cough", "hi": ["खांसी", "खाँसी", "कफ"]},
+    {"id": "cold", "en": "cold, runny nose", "hi": ["सर्दी", "जुकाम", "नाक बह*"]},
+    {"id": "vomiting", "en": "vomiting", "hi": ["उल्टी", "जी मिचल*", "वोमिटिंग"]},
+    {"id": "diarrhoea", "en": "loose stools", "hi": ["दस्त", "पतला पाखाना", "लूज मोशन"]},
+    {"id": "headache", "en": "headache", "hi": ["सिरदर्द", "सिर दर्द", "सर में दर्द"]},
+    {"id": "abdominal_pain", "en": "stomach pain", "hi": ["पेट में दर्द", "पेट दर्द"]},
+    {"id": "bleeding", "en": "bleeding", "hi": ["खून आ*", "ब्लीडिंग", "रक्तस्राव"]},
+    {"id": "swelling", "en": "swelling", "hi": ["सूजन", "फूल गया", "सूज गए"]},
+    {"id": "breathless", "en": "breathlessness", "hi": ["साँस फूल*", "हाँफ*", "साँस लेने में तकलीफ"]},
+    {"id": "weakness", "en": "weakness", "hi": ["कमज़ोरी", "कमजोर", "थकान"]},
+    {"id": "dizziness", "en": "dizziness", "hi": ["चक्कर", "सिर घूम*"]},
+    {"id": "anaemia", "en": "anaemia, low blood", "hi": ["खून की कमी", "एनीमिया"]},
+    {"id": "jaundice", "en": "jaundice", "hi": ["पीलिया", "पीला पड़*"]},
+    {"id": "pustules", "en": "skin pustules", "hi": ["फुंसी", "दाने", "फोड़ा"]}
+  ]
+}

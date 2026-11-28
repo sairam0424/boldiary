@@ -1,0 +1,39 @@
+{
+  "status": "[assumption: needs clinician review]",
+  "sources": {
+    "S0": "http://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/mcp_card1.pdf",
+    "S1": "http://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/my_safe_motherhood_booklet_english.pdf",
+    "S2": "http://nhm.gov.in/images/pdf/communitisation/asha/book-no-6.pdf",
+    "S3": "https://nhm.gov.in/New-Update-2022-24/CH-Programmes/HBNC-&-HBYC-Resource-%20Material/Revised_HBNC-OG-2014-English.pdf",
+    "S4": "https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf",
+    "S5": "https://www.who.int/news-room/fact-sheets/detail/pre-eclampsia",
+    "S6": "https://www.who.int/news-room/fact-sheets/detail/newborn-mortality"
+  },
+  "signs": [
+    {"id": "ANC_BLEEDING", "vt": ["antenatal"], "en": "vaginal bleeding in pregnancy", "label_hi": "खून बहना", "hi": ["खून आ*", "खून जा*", "ब्लीडिंग", "रक्तस्राव", "कपड़ा भीग*"], "inh": ["खून नहीं रुक*", "खून नहीं थम*"], "dia": ["लोही आवै"], "block": ["खून की जाँच", "खून की कमी", "खून चढ़*"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "ANC_FITS", "vt": ["antenatal"], "en": "fits, convulsions", "label_hi": "दौरे या झटके", "hi": ["दौरा", "झटके", "फिट्स", "कन्वल्शन", "बेहोश*"], "dia": ["झटका आवत बा"], "src": ["S1", "S2", "S6"], "lvl": "red"},
+    {"id": "ANC_HEADACHE_VISION", "vt": ["antenatal"], "en": "severe headache or blurred vision", "label_hi": "तेज़ सिरदर्द या धुंधला दिखना", "hi": ["तेज़ सिरदर्द", "सिर में बहुत दर्द", "धुंधला दिख*", "आँखों के आगे अंधेरा", "आँखों के आगे चिंगारी"], "src": ["S1", "S2", "S5"], "lvl": "red"},
+    {"id": "ANC_NO_FETAL_MOVEMENT", "vt": ["antenatal"], "en": "baby not moving in womb", "label_hi": "पेट में बच्चा हिल नहीं रहा", "hi": [], "inh": ["बच्चा हिल नहीं*", "हलचल नहीं", "हरकत नहीं कर*", "लात नहीं मार*", "हलचल बंद"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "ANC_SWELLING", "vt": ["antenatal"], "en": "swollen face, hands or legs", "label_hi": "चेहरे, हाथ या पैर में सूजन", "hi": ["सूजन", "पैर फूल*", "मुँह सूज*", "हाथ सूज*"], "src": ["S1", "S2", "S5"], "lvl": "red"},
+    {"id": "ANC_SEVERE_ABD_PAIN", "vt": ["antenatal"], "en": "severe or continuous abdominal pain", "label_hi": "पेट में तेज़ दर्द", "hi": ["पेट में तेज़ दर्द", "पेट में बहुत दर्द", "लगातार पेट दर्द"], "src": ["S1", "S5"], "lvl": "red"},
+    {"id": "ANC_FEVER", "vt": ["antenatal"], "en": "fever in pregnancy", "label_hi": "बुखार", "hi": ["बुखार", "तेज़ बुखार", "ज्वर", "बदन गरम", "फीवर"], "src": ["S1"], "lvl": "red"},
+    {"id": "ANC_WATER_LEAKING", "vt": ["antenatal"], "en": "water leaking or broken before labour", "label_hi": "पानी निकलना", "hi": ["पानी निकल*", "पानी टूट*", "पानी रिस*", "पानी जा रहा"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "ANC_BREATHLESS", "vt": ["antenatal"], "en": "breathlessness, palpitations, severe weakness", "label_hi": "साँस फूलना या बहुत कमज़ोरी", "hi": ["साँस फूल*", "साँस लेने में तकलीफ", "हाँफ*", "धड़कन तेज़", "बहुत कमज़ोरी"], "src": ["S1"], "lvl": "red"},
+    {"id": "PNC_HEAVY_BLEEDING", "vt": ["newborn"], "en": "heavy bleeding after delivery (mother)", "label_hi": "प्रसव के बाद ज़्यादा खून", "hi": ["खून आ*", "ब्लीडिंग", "खून ज़्यादा", "कपड़ा भीग*"], "inh": ["खून नहीं रुक*"], "block": ["खून की जाँच", "खून की कमी"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "PNC_FOUL_DISCHARGE", "vt": ["newborn"], "en": "foul-smelling discharge after delivery", "label_hi": "बदबूदार स्राव", "hi": ["बदबू वाला पानी", "बदबूदार स्राव", "बदबू आ*"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "NB_NOT_FEEDING", "vt": ["newborn"], "en": "baby not feeding or cannot suck", "label_hi": "बच्चा दूध नहीं पी रहा", "hi": [], "inh": ["दूध नहीं पी*", "छाती नहीं ले*", "चूस नहीं*", "दूध छोड़ दिया"], "src": ["S1", "S2", "S4", "S6"], "lvl": "red"},
+    {"id": "NB_CONVULSION", "vt": ["newborn"], "en": "baby has fits", "label_hi": "बच्चे को झटके", "hi": ["झटके", "दौरा", "फिट्स", "अकड़*"], "src": ["S1", "S4", "S6"], "lvl": "red"},
+    {"id": "NB_BREATHING", "vt": ["newborn"], "en": "fast or difficult breathing, chest indrawing", "label_hi": "तेज़ या मुश्किल साँस", "hi": ["साँस तेज़", "साँस फूल*", "पसली चल*", "पसली धँस*", "साँस लेने में तकलीफ"], "inh": ["साँस नहीं ले*"], "src": ["S1", "S2", "S4", "S6"], "lvl": "red"},
+    {"id": "NB_COLD_OR_FEVER", "vt": ["newborn"], "en": "baby cold to touch or feverish", "label_hi": "बच्चे का शरीर ठंडा या गरम", "hi": ["बदन ठंडा", "ठंडा पड़*", "हाथ पैर ठंडे", "बुखार", "बदन गरम"], "src": ["S2", "S4", "S6"], "lvl": "red"},
+    {"id": "NB_LETHARGIC_LIMP", "vt": ["newborn"], "en": "baby limp or lethargic", "label_hi": "बच्चा सुस्त या ढीला", "hi": ["सुस्त", "ढीला पड़*", "अंग ढीले", "बेहोश*"], "inh": ["हिलता नहीं", "हिल डुल नहीं*"], "src": ["S2", "S4"], "lvl": "red"},
+    {"id": "NB_CORD_PUS", "vt": ["newborn"], "en": "pus or redness at cord", "label_hi": "नाभि से मवाद", "hi": ["नाभि से मवाद", "नाभि में मवाद", "नाभि लाल", "नाभि पक*"], "src": ["S1", "S2"], "lvl": "red"},
+    {"id": "NB_JAUNDICE", "vt": ["newborn"], "en": "yellow skin or eyes", "label_hi": "पीलापन", "hi": ["पीलिया", "पीला पड़*", "आँखें पीली", "शरीर पीला"], "src": ["S1"], "lvl": "red"},
+    {"id": "NB_PUSTULES", "vt": ["newborn"], "en": "skin pustules, count unknown", "label_hi": "शरीर पर दाने या फुंसी", "hi": ["फुंसी", "फोड़ा", "फोड़े", "दाने"], "src": ["S1"], "lvl": "check"},
+    {"id": "NB_EYE_PUS", "vt": ["newborn"], "en": "pus in the eyes", "label_hi": "आँख से मवाद", "hi": ["आँख से मवाद", "आँख में मवाद", "आँख लाल", "आँखें चिपक*"], "src": ["S1"], "lvl": "red"},
+    {"id": "ANC_HIGH_BP", "vt": ["antenatal"], "en": "high BP (rule only)", "label_hi": "ऊँचा बीपी", "hi": [], "src": ["S1"], "lvl": "check", "rule": {"sys_gte": 140, "dia_gte": 90}},
+    {"id": "CH_CANNOT_DRINK", "vt": ["child"], "en": "cannot drink or breastfeed", "label_hi": "बच्चा पी नहीं पा रहा", "hi": [], "inh": ["पी नहीं पा*", "दूध नहीं पी*", "पानी नहीं पी*", "कुछ नहीं पी*"], "src": ["S4"], "lvl": "red"},
+    {"id": "CH_VOMITS_EVERYTHING", "vt": ["child"], "en": "vomits everything", "label_hi": "सब उल्टी कर देता है", "hi": ["सब उल्टी", "सब कुछ उल्टी", "उल्टी कर देत*", "बार बार उल्टी"], "src": ["S4"], "lvl": "red"},
+    {"id": "CH_CONVULSION", "vt": ["child"], "en": "convulsions", "label_hi": "बच्चे को दौरे", "hi": ["झटके", "दौरा", "फिट्स", "अकड़*"], "src": ["S4"], "lvl": "red"},
+    {"id": "CH_LETHARGIC", "vt": ["child"], "en": "lethargic or unconscious", "label_hi": "बच्चा सुस्त या बेहोश", "hi": ["सुस्त", "बेहोश*", "बहुत सोत*"], "inh": ["जाग* नहीं", "उठ* नहीं"], "src": ["S4"], "lvl": "red"}
+  ]
+}
