@@ -47,11 +47,17 @@ PROBE_TEXT = "नमस्ते"
 START_DEADLINE_S = 20.0
 PROBE_TIMEOUT_S = 5.0
 PROBE_PAUSE_S = 0.5
-SYNTH_TIMEOUT_S = 10.0
+SYNTH_TIMEOUT_S = 10.0  # the ceiling for one synthesis, however long the text
+MIN_SYNTH_TIMEOUT_S = 4.0  # the budget of a very short text
+SYNTH_TIMEOUT_PER_CHAR_S = 0.02
+MAX_SPOKEN_CHARS = 1000  # a full read-back is about 400; longer text is not a read-back
 STOP_WAIT_S = 5.0
 MAX_RESTARTS = 3
 RESTART_WINDOW_S = 60.0
 MEMORY_ITEMS = 32
+STDERR_TAIL_LINES = 20
+STDERR_LINE_CHARS = 200
+STDERR_DRAIN_WAIT_S = 1.0
 KEY_HEX_CHARS = 32
 SHA_PREFIX_CHARS = 8
 HASH_CHUNK = 1024 * 1024
@@ -67,6 +73,14 @@ Engine = Literal["piper", "cache"]
 
 class TtsUnavailable(Exception):
     """Speech could not be produced. The caller falls back to the browser voice, then to text."""
+
+
+class PiperRejected(TtsUnavailable):
+    """The child is alive and refused this one text. Nothing is wrong with Piper itself."""
+
+
+class PiperTimeout(TtsUnavailable):
+    """The child did not answer in time: it is hung, or the text is too slow to say."""
 
 
 def cache_key(
@@ -87,6 +101,11 @@ def child_env(environ: Mapping[str, str]) -> dict[str, str]:
     env = {name: environ[name] for name in CHILD_ENV_KEEP if name in environ}
     env["HOME"] = tempfile.mkdtemp(prefix=HOME_PREFIX)
     return env
+
+
+def synth_timeout(spoken: str) -> float:
+    """Seconds Piper may take for ``spoken``: less for a short text, never above the ceiling."""
+    return min(SYNTH_TIMEOUT_S, MIN_SYNTH_TIMEOUT_S + len(spoken) * SYNTH_TIMEOUT_PER_CHAR_S)
 
 
 class WavStore:
@@ -156,19 +175,22 @@ def _free_port() -> int:
 
 
 def _post(port: int, spoken: str, timeout: float) -> bytes:
-    """One synthesis request to the child. Anything but a 200 with a WAV is ``TtsUnavailable``."""
+    """One synthesis request to the child. Anything but a 200 with a WAV is ``TtsUnavailable``: a
+    live child that refuses the text is ``PiperRejected``, one that is too slow ``PiperTimeout``."""
     body = json.dumps({"text": spoken, "length_scale": LENGTH_SCALE}).encode("utf-8")
     connection = http.client.HTTPConnection(PIPER_HOST, port, timeout=timeout)
     try:
         connection.request("POST", PIPER_PATH, body, {"Content-Type": "application/json"})
         response = connection.getresponse()
         data = response.read()
+    except TimeoutError as error:
+        raise PiperTimeout("piper did not answer in time") from error
     except (OSError, http.client.HTTPException) as error:
         raise TtsUnavailable(f"piper request failed: {type(error).__name__}") from error
     finally:
         connection.close()
     if response.status != http.HTTPStatus.OK or not data.startswith(WAV_MAGIC):
-        raise TtsUnavailable(f"piper answered {response.status}")
+        raise PiperRejected(f"piper answered {response.status}")
     return data
 
 
@@ -183,6 +205,8 @@ class PiperSupervisor:
         self._home: str | None = None
         self._port: int | None = None
         self._spawns: deque[float] = deque()
+        self._stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
+        self._drain: asyncio.Task[None] | None = None
         self.state: ComponentState = "loading"
         self.reason = ""
 
@@ -198,12 +222,18 @@ class PiperSupervisor:
     def voice_path(self) -> Path:
         return self._voice_path
 
+    @property
+    def stderr_tail(self) -> list[str]:
+        """The last lines the current child printed (at most ``STDERR_TAIL_LINES``)."""
+        return list(self._stderr_tail)
+
     def _fail(self, reason: str) -> None:
         self.state = "unavailable"
         self.reason = reason
 
     async def start(self) -> None:
         if not self._voice_path.is_file():
+            log.warning("the piper voice file is missing: %s", self._voice_path)
             self._fail("voice_missing")
             return
         await self._spawn()
@@ -232,24 +262,61 @@ class PiperSupervisor:
         port = _free_port()
         env = child_env(os.environ)
         self._home = env["HOME"]
+        self._stderr_tail.clear()
         try:
             self._proc = await asyncio.create_subprocess_exec(
                 *self._command(port),
                 env=env,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.PIPE,
             )
         except OSError:
             log.exception("piper could not be started")
             self._fail("piper_did_not_start")
             return
         self._port = port
+        if self._proc.stderr is not None:
+            self._drain = asyncio.create_task(self._read_stderr(self._proc.stderr))
         if await self._wait_until_answering(self._proc, port):
             self.state = "ready"
         else:
+            await self._log_start_failure(self._proc)
             await self._terminate()
             self._fail("piper_did_not_start")
+
+    async def _read_stderr(self, stream: asyncio.StreamReader) -> None:
+        """Read the child's stderr to its end and keep the last lines. Without a reader a full
+        pipe would block the child. Only a start-up failure ever logs these lines."""
+        try:
+            while True:
+                try:
+                    raw = await stream.readline()
+                except ValueError:  # one over-long line: it is dropped, keep reading
+                    continue
+                if not raw:
+                    return
+                self._stderr_tail.append(
+                    raw.decode("utf-8", "replace").rstrip()[:STDERR_LINE_CHARS]
+                )
+        except Exception as error:
+            log.warning("piper stderr could not be read: %s", type(error).__name__)
+
+    async def _log_start_failure(self, proc: asyncio.subprocess.Process) -> None:
+        """Say why Piper did not start: how it ended and what it printed last (never user text:
+        only the fixed probe phrase has been sent to a child that has just started)."""
+        exited = proc.returncode is not None
+        if exited and self._drain is not None:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(asyncio.shield(self._drain), STDERR_DRAIN_WAIT_S)
+        outcome = (
+            f"exit code {proc.returncode}" if exited else f"no answer in {START_DEADLINE_S:.0f} s"
+        )
+        log.warning(
+            "piper did not start (%s); last output: %s",
+            outcome,
+            " | ".join(self._stderr_tail) or "(nothing)",
+        )
 
     async def _wait_until_answering(self, proc: asyncio.subprocess.Process, port: int) -> bool:
         """The first synthesis is the probe: the server is up only once it can speak."""
@@ -267,6 +334,10 @@ class PiperSupervisor:
         proc, self._proc = self._proc, None
         if proc is not None and proc.returncode is None:
             await _stop_process(proc)
+        drain, self._drain = self._drain, None
+        if drain is not None:
+            drain.cancel()
+            await asyncio.gather(drain, return_exceptions=True)
         if self._home is not None:
             shutil.rmtree(self._home, ignore_errors=True)
             self._home = None
@@ -282,6 +353,11 @@ class PiperSupervisor:
         while self._spawns and now - self._spawns[0] > RESTART_WINDOW_S:
             self._spawns.popleft()
         if len(self._spawns) >= MAX_RESTARTS:
+            log.warning(
+                "piper was restarted %d times in %.0f s; not again for now",
+                MAX_RESTARTS,
+                RESTART_WINDOW_S,
+            )
             await self._terminate()
             self._fail("restart_limit")
             return False
@@ -289,10 +365,21 @@ class PiperSupervisor:
         await self._spawn()
         return self.state == "ready"
 
-    async def synth(self, spoken: str, timeout: float = SYNTH_TIMEOUT_S) -> bytes:
+    def _child_alive(self) -> bool:
+        return self._proc is not None and self._proc.returncode is None
+
+    async def synth(self, spoken: str, timeout: float | None = None) -> bytes:
+        """The WAV for ``spoken``. A refusal from a child that is still running stays a
+        ``PiperRejected``; from one that has exited it is a plain failure and gets a restart."""
         if self.state != "ready" or self._port is None:
             raise TtsUnavailable(self.reason or self.state)
-        return await asyncio.to_thread(_post, self._port, spoken, timeout)
+        limit = synth_timeout(spoken) if timeout is None else timeout
+        try:
+            return await asyncio.to_thread(_post, self._port, spoken, limit)
+        except PiperRejected:
+            if self._child_alive():
+                raise
+            raise TtsUnavailable("piper exited while answering") from None
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,9 +394,9 @@ class TtsResult:
 class TtsService:
     """Speech for the app: pronounce, synthesise once, cache by key."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, argv: Sequence[str] | None = None) -> None:
         self._settings = settings
-        self._supervisor = PiperSupervisor(settings.model_dir, settings.piper_voice)
+        self._supervisor = PiperSupervisor(settings.model_dir, settings.piper_voice, argv=argv)
         self._lock = asyncio.Lock()
         self._onnx_sha8 = ""
         self._failure = ""
@@ -365,8 +452,10 @@ class TtsService:
         if self.state != "ready":
             raise TtsUnavailable(self.reason or self.state)
         spoken = to_spoken(text)
-        if not spoken:
-            raise TtsUnavailable("nothing_to_say")
+        if not any(char.isalnum() for char in spoken):
+            raise TtsUnavailable("nothing_to_say")  # Piper answers 500 to marks with no word
+        if len(spoken) > MAX_SPOKEN_CHARS:
+            raise TtsUnavailable("too_long")
         key = self._key(spoken)
         if use_cache and (hit := self.store.get(key)) is not None:
             return self._result(key, hit[0], cached=True)
@@ -380,12 +469,19 @@ class TtsService:
         return self._result(key, wav, cached=False)
 
     async def _synth_with_one_restart(self, spoken: str) -> bytes:
+        """Synthesise ``spoken``. A refusal by a live child (``PiperRejected``) is about this text
+        alone and costs no restart. A refused connection, a dead child or a timeout replaces the
+        child; only a fast failure is retried, so one text holds the lock for one timeout."""
         try:
             return await self._supervisor.synth(spoken)
-        except TtsUnavailable:
-            log.warning("piper failed; restarting it once")
-        if not await self._supervisor.restart():
-            raise TtsUnavailable(self._supervisor.reason)
+        except PiperRejected:
+            raise
+        except TtsUnavailable as failure:
+            log.warning("piper failed (%s); restarting it", failure)
+            if not await self._supervisor.restart():
+                raise TtsUnavailable(self._supervisor.reason) from failure
+            if isinstance(failure, PiperTimeout):
+                raise
         return await self._supervisor.synth(spoken)
 
     async def warm(self) -> None:
