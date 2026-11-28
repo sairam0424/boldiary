@@ -22,7 +22,7 @@ from app.api import api_router, install_error_handlers
 from app.config import Settings, load_settings
 from app.domain.beneficiaries import load_roster
 from app.domain.dates import IST
-from app.health import ReadinessRegistry, SessionCounter, current_rss_mb
+from app.health import PROBE_METHODS, ReadinessRegistry, SessionCounter, current_rss_mb
 from app.security import install_security
 from app.store import DB_FILE, Store, StoreError
 from app.voice.fixtures import fixtures_router, load_manifest
@@ -126,11 +126,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ws_router)
     app.include_router(tts_router)
 
-    @app.get("/", include_in_schema=False)
+    @app.api_route("/", methods=list(PROBE_METHODS), include_in_schema=False)
     async def main_screen() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
 
-    @app.get("/healthz", include_in_schema=False)
+    @app.api_route("/healthz", methods=list(PROBE_METHODS), include_in_schema=False)
     async def healthz(request: Request) -> JSONResponse:
         components = request.app.state.readiness.snapshot()
         return JSONResponse(
@@ -144,7 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }
         )
 
-    @app.get("/readyz", include_in_schema=False)
+    @app.api_route("/readyz", methods=list(PROBE_METHODS), include_in_schema=False)
     async def readyz(request: Request) -> JSONResponse:
         readiness: ReadinessRegistry = request.app.state.readiness
         ready = readiness.is_ready()

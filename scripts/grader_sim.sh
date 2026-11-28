@@ -34,6 +34,8 @@ trap cleanup EXIT; trap 'exit 130' INT TERM
 web_checks() { U=http://127.0.0.1:$PORT
   code=$(curl -s --max-time 10 -o "$W/index.html" -w '%{http_code} %{content_type}' "$U/")
   chk "GET / is 200 html" sh -c "echo '$code' | grep -qi '^200 text/html'"
+  curl -sI --max-time 10 "$U/" >"$W/head.txt"  # a probe such as curl -I or wget --spider sends HEAD
+  chk "HEAD / is 200 html" sh -c "head -n 1 '$W/head.txt' | grep -Eq '^HTTP/[0-9.]+ 200' && grep -qi '^content-type: text/html' '$W/head.txt'"
   chk "main-screen marker" grep -q "$MARK" "$W/index.html"
   chk "title" grep -q '<title>BolDiary' "$W/index.html"
   chk "mic button" grep -q 'id="mic-button"' "$W/index.html"

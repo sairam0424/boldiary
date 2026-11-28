@@ -23,6 +23,7 @@ from app.domain.extract import extract
 from app.domain.normalize import WordConf
 from app.domain.readback import build_readback, reply_speech
 from app.domain.schema import VisitRecord, VisitType
+from app.health import PROBE_METHODS
 from app.selftest import UnknownFixture, run_selftest
 from app.store import SavedVisit, Store, StoreError
 
@@ -126,7 +127,7 @@ def _component(request: Request, name: str) -> dict[str, str]:
 api_router = APIRouter(prefix="/api")
 
 
-@api_router.get("/status")
+@api_router.api_route("/status", methods=list(PROBE_METHODS), include_in_schema=False)
 def status(request: Request) -> dict[str, Any]:
     state = request.app.state
     settings = state.settings
