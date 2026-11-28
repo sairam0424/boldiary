@@ -1,0 +1,220 @@
+"""Hindi spoken numbers: words to values (`parse_number`) and values back to words (`to_words`).
+
+Pure functions over the tokens of `app.domain.normalize`. Grammar read left to right:
+
+    NUM := FRAC? SMALL | (SMALL|FRAC) सौ SMALL? | (SMALL|FRAC) हज़ार NUM<1000? | digits
+
+SMALL is one word of the 0..99 table (Hindi has an irregular word for every one of them). डेढ़ and
+ढाई are FRAC on their own; सवा, साढ़े and पौने add a quarter, add a half or take a quarter off the
+SMALL that follows.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from app.domain.normalize import Token, fold, normalize
+
+# Hand-typed on purpose: tests/support/hindi_numbers.py is the independent copy this is checked
+# against, so it must never be imported here.
+_WORDS_0_99: tuple[str, ...] = (
+    "शून्य", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ",
+    "दस", "ग्यारह", "बारह", "तेरह", "चौदह", "पंद्रह", "सोलह", "सत्रह", "अठारह", "उन्नीस",
+    "बीस", "इक्कीस", "बाईस", "तेईस", "चौबीस", "पच्चीस", "छब्बीस", "सत्ताईस", "अट्ठाईस", "उनतीस",
+    "तीस", "इकतीस", "बत्तीस", "तैंतीस", "चौंतीस", "पैंतीस", "छत्तीस", "सैंतीस", "अड़तीस", "उनतालीस",
+    "चालीस", "इकतालीस", "बयालीस", "तैंतालीस", "चौवालीस",
+    "पैंतालीस", "छियालीस", "सैंतालीस", "अड़तालीस", "उनचास",
+    "पचास", "इक्यावन", "बावन", "तिरपन", "चौवन", "पचपन", "छप्पन", "सत्तावन", "अट्ठावन", "उनसठ",
+    "साठ", "इकसठ", "बासठ", "तिरसठ", "चौंसठ", "पैंसठ", "छियासठ", "सड़सठ", "अड़सठ", "उनहत्तर",
+    "सत्तर", "इकहत्तर", "बहत्तर", "तिहत्तर", "चौहत्तर", "पचहत्तर", "छिहत्तर", "सतहत्तर", "अठहत्तर", "उन्यासी",
+    "अस्सी", "इक्यासी", "बयासी", "तिरासी", "चौरासी", "पचासी", "छियासी", "सत्तासी", "अट्ठासी", "नवासी",
+    "नब्बे", "इक्यानवे", "बानवे", "तिरानवे", "चौरानवे", "पचानवे", "छियानवे", "सत्तानवे", "अट्ठानवे", "निन्यानवे",
+)  # fmt: skip
+
+_TABLE_KEYS = {fold(word): n for n, word in enumerate(_WORDS_0_99)}
+assert len(_TABLE_KEYS) == 100, "fold() keys of the 0..99 words must be distinct"
+
+# Spellings a speech engine or a typist produces for some of the 0..99 words.
+_ALIASES = (
+    ("छः", 6),
+    ("छे", 6),
+    ("अठाईस", 28),
+    ("चवालीस", 44),
+    ("तिरेपन", 53),
+    ("अठावन", 58),
+    ("उनासी", 79),
+    ("अठानवे", 98),
+)
+_SMALL: dict[str, int] = {**{fold(word): n for word, n in _ALIASES}, **_TABLE_KEYS}
+
+_WHOLE_FRACTIONS = {fold("डेढ़"): 1.5, fold("ढाई"): 2.5}
+_SAVA = fold("सवा")
+_FRACTION_PREFIXES = {_SAVA: 0.25, fold("साढ़े"): 0.5, fold("पौने"): -0.25}
+
+_HUNDRED = fold("सौ")  # also the fold of "सो" (to sleep), see _BARE_MULTIPLIERS
+_THOUSAND = fold("हज़ार")
+_LAKH = fold("लाख")
+# With no number before it, a multiplier counts only when it is spelled exactly like this.
+_BARE_MULTIPLIERS = frozenset(normalize(word) for word in ("सौ", "हज़ार", "हजार"))
+_POINT_WORDS = frozenset(
+    fold(normalize(word)) for word in ("पॉइंट", "पाइंट", "पोइंट", "दशमलव", "point")
+)
+_ASCII_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+_LAKH_VALUE = 100_000
+
+
+@dataclass(frozen=True)
+class NumberSpan:
+    """A number found in tokens `start_tok:end_tok` (end exclusive), text offsets `start:end`."""
+
+    value: float
+    start_tok: int
+    end_tok: int
+    start: int
+    end: int
+    uncertain: bool
+
+
+def _key_at(tokens: Sequence[Token], i: int) -> str | None:
+    return tokens[i].key if 0 <= i < len(tokens) else None
+
+
+def _small(tokens: Sequence[Token], i: int) -> int | None:
+    key = _key_at(tokens, i)
+    return None if key is None else _SMALL.get(key)
+
+
+def _base(tokens: Sequence[Token], i: int) -> tuple[float, int] | None:
+    """FRAC? SMALL: the value at token i and the index after it, or None."""
+    key = _key_at(tokens, i)
+    if key is None:
+        return None
+    if key in _WHOLE_FRACTIONS:
+        return _WHOLE_FRACTIONS[key], i + 1
+    if key in _FRACTION_PREFIXES:
+        delta = _FRACTION_PREFIXES[key]
+        small = _small(tokens, i + 1)
+        if small is not None:
+            return small + delta, i + 2
+        return (1 + delta, i + 1) if key == _SAVA else None
+    small = _small(tokens, i)
+    return None if small is None else (float(small), i + 1)
+
+
+def _below_thousand(tokens: Sequence[Token], i: int) -> tuple[float, int] | None:
+    """(SMALL|FRAC) (सौ SMALL?)? starting at token i."""
+    base = _base(tokens, i)
+    if base is None:
+        return None
+    value, j = base
+    if _key_at(tokens, j) == _HUNDRED:
+        value, j = value * 100, j + 1
+        tail = _small(tokens, j)
+        if tail is not None:
+            value, j = value + tail, j + 1
+    return value, j
+
+
+def _with_decimals(tokens: Sequence[Token], value: float, j: int) -> tuple[float, int]:
+    """A whole number followed by a point word and digit words gains its decimals."""
+    if not value.is_integer() or _key_at(tokens, j) not in _POINT_WORDS:
+        return value, j
+    digits: list[str] = []
+    k = j + 1
+    while (digit := _small(tokens, k)) is not None and digit < 10:
+        digits.append(str(digit))
+        k += 1
+    if not digits:
+        return value, j
+    return float(f"{int(value)}.{''.join(digits)}"), k
+
+
+def _spoken_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool] | None:
+    """Value, index after the number and whether it is uncertain, for words starting at i."""
+    base = _base(tokens, i)
+    if base is None:
+        if tokens[i].text not in _BARE_MULTIPLIERS:
+            return None
+        base = (1.0, i)  # a bare multiplier counts as one of it
+    value, j = base
+    multiplier = _key_at(tokens, j)
+    if multiplier == _LAKH:
+        if j == i + 1 and _small(tokens, i) is not None:
+            return value * _LAKH_VALUE, j + 1, True
+        return value, j, False
+    if multiplier == _HUNDRED:
+        value, j = value * 100, j + 1
+        tail = _small(tokens, j)
+        if tail is not None:
+            value, j = value + tail, j + 1
+    elif multiplier == _THOUSAND:
+        value, j = value * 1000, j + 1
+        rest = _below_thousand(tokens, j)
+        if rest is not None:
+            value, j = value + rest[0], rest[1]
+    value, j = _with_decimals(tokens, value, j)
+    return value, j, False
+
+
+def parse_number(tokens: Sequence[Token], i: int) -> NumberSpan | None:
+    """The longest number starting at token i, or None."""
+    if not 0 <= i < len(tokens):
+        return None
+    if _ASCII_NUMBER.fullmatch(tokens[i].text):
+        value, end_tok, uncertain = float(tokens[i].text), i + 1, False
+    else:
+        spoken = _spoken_number(tokens, i)
+        if spoken is None:
+            return None
+        value, end_tok, uncertain = spoken
+    return NumberSpan(value, i, end_tok, tokens[i].start, tokens[end_tok - 1].end, uncertain)
+
+
+def find_numbers(tokens: Sequence[Token]) -> list[NumberSpan]:
+    """Every number, left to right, none overlapping another."""
+    spans: list[NumberSpan] = []
+    i = 0
+    while i < len(tokens):
+        span = parse_number(tokens, i)
+        if span is None:
+            i += 1
+        else:
+            spans.append(span)
+            i = span.end_tok
+    return spans
+
+
+def _hundreds(n: int) -> str:
+    """100..999 as '<h> सौ' plus the 0..99 tail; the 'एक' stays, as after हज़ार."""
+    hundreds, tail = divmod(n, 100)
+    words = f"{_WORDS_0_99[hundreds]} सौ"
+    return f"{words} {_WORDS_0_99[tail]}" if tail else words
+
+
+def to_words(n: int) -> str:
+    """0..9999 as spoken Hindi: 100 is 'सौ', 1250 is 'एक हज़ार दो सौ पचास'."""
+    if not 0 <= n <= 9999:
+        raise ValueError(f"to_words handles 0..9999, got {n}")
+    if n < 100:
+        return _WORDS_0_99[n]
+    if n == 100:
+        return "सौ"
+    if n < 1000:
+        return _hundreds(n)
+    thousands, rest = divmod(n, 1000)
+    words = f"{_WORDS_0_99[thousands]} हज़ार"
+    if rest == 0:
+        return words
+    return f"{words} {_hundreds(rest) if rest >= 100 else _WORDS_0_99[rest]}"
+
+
+def number_to_words(value: float) -> str:
+    """Whole numbers through `to_words`; others as '<whole> पॉइंट <digit words>' (3 places)."""
+    text = f"{value:.3f}".rstrip("0").rstrip(".")
+    whole, _, decimals = text.partition(".")
+    if not decimals:
+        return to_words(int(whole))
+    digits = " ".join(_WORDS_0_99[int(digit)] for digit in decimals)
+    return f"{to_words(int(whole))} पॉइंट {digits}"
