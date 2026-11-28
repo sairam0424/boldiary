@@ -1,0 +1,10 @@
+{
+  "id": "461-pair-persistence-fever-not-down",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न तो बुखार उतर रहा और न ही खून रुक रहा",
+  "gloss": "the fever is not coming down and the bleeding is not stopping: the fever is still there",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

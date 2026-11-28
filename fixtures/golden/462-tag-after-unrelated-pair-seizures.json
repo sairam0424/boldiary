@@ -1,0 +1,10 @@
+{
+  "id": "462-tag-after-unrelated-pair-seizures",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न कुछ खाया न पिया दौरे आने लगे ना",
+  "gloss": "she has not eaten or drunk, fits have started, is that not so: a tag, not a second negator",
+  "red": [
+    "ANC_FITS"
+  ]
+}

@@ -1,5 +1,5 @@
 """Hindi scope rules for the danger-sign detector: what a negator can reach, which particles are tag
-questions, and what makes a sign past, resolved or only hypothetical.
+questions, and what makes a sign only hypothetical (the past and resolved rules are in tense.py).
 
 Hindi is verb-final, so a negator follows what it negates. It belongs to a sign only when nothing
 but copula and aspect words stand between them; any other word means the negator belongs to a
@@ -27,7 +27,8 @@ _DIALECT_NEGATORS = _folds(("नाहीं", "नाही", "नइखे", "
 _AMBIGUOUS_NEGATOR_TEXTS = frozenset({"नई", "नै"})
 _AI_NEGATOR_TEXT = "नै"  # fold() turns it into "ने", so only its spelling can tell it apart
 _COPULAS = _folds(("है", "हैं", "था", "थी", "थे", "थीं"))
-_PRESENT_COPULAS = _folds(("है", "हैं"))
+PRESENT_COPULAS = _folds(("है", "हैं"))
+PRESENT_VERBS = PRESENT_COPULAS | _folds(("रहा", "रही", "रहे"))
 
 # Words that may stand between a sign and the negator that still belongs to it. Copula and aspect
 # words end a predicate; adverbs and particles only colour the next word, so they bridge a sign
@@ -62,7 +63,7 @@ _LIKE = _folds(("जैसा", "जैसी"))  # "बुखार जैस�
 _NA_PARTICLE = fold("न")
 _HI = fold("ही")
 
-# "बुखार की कोई शिकायत नहीं", "पानी निकलने जैसी कोई बात नहीं": a complaint noun with its linking
+# "बुखार की कोई शिकायत नहीं", "रिसने जैसी कोई बात नहीं": a complaint noun with its linking
 # words is one bridge word, and it only denies the sign when it is the end of the statement. A bare
 # "बात" or "चीज़" is a frame only after कोई or कुछ. [assumption: needs clinician review]
 _COMPLAINT_NOUNS = _folds(
@@ -83,7 +84,7 @@ _OCCURRED_FORMS = _folds(
         "उठी", "उठे", "बस", "और", "सब", "लेकिन", "मगर", "पर", "परंतु", "जबकि", "फिर",
     )
 )  # fmt: skip
-_ECHO_ONSETS = frozenset("वशस")  # "दौरा वौरा", "बुखार शुखार": the echo word swaps the first letter
+_ECHO_ONSETS = frozenset("वशस")  # "सूजन वूजन", "बुखार शुखार": the echo word swaps the first letter
 # "बदन नहीं अकड़ा": a negator right before a sign that is itself a verb negates that verb, but only
 # when a subject, a body part or a particle stands in front of the negator. After a verb ("हिला
 # नहीं अकड़ा पड़ा है") the negator belongs to that verb and the sign stays doubtful.
@@ -116,7 +117,7 @@ _ONGOING = _folds(("रहा", "रही", "रहे", "रहीं"))
 _OCCURRENCE_VERBS = _folds(
     ("आ", "हो", "लग", "पड़", "दिख", "निकल", "बह", "चल", "जा", "चढ़", "फूल", "फट", "रिस", "तप")
 )
-# "खून ज्यादा नहीं जा रहा": after a flow noun and a degree word that are part of the sign, जा is
+# "पानी ज्यादा नहीं जा रहा": after a flow noun and a degree word that are part of the sign, जा is
 # the blood going out, not the sign going away ("दर्द बहुत नहीं जा रहा" is the pain staying).
 _FLOW_VERBS = _folds(("जा", "जाता", "जाती", "जाते"))
 _FLOW_NOUNS = _folds(("खून", "रक्त", "ब्लड", "पानी", "स्राव"))
@@ -139,7 +140,7 @@ _CLAUSE_LINKS = _folds(("और", "या", "पर", "लेकिन", "मग
 _NA = fold("ना")
 _ADDRESS = _folds(("मैडम", "मैम", "मेम", "जी", "दीदी", "सर", "बहन", "बहनजी"))
 # A subject word or a form of address after the negator opens a new clause or ends the sentence
-# ("पीलापन कुछ नहीं बच्चे की रंगत ठीक", "बुखार कुछ नहीं दीदी").
+# ("सूजन कुछ नहीं बच्चे का रंग साफ है", "बुखार कुछ नहीं दीदी").
 _DENIAL_NEXT = _COPULAS | _OCCURRENCE_VERBS | _OCCURRED_FORMS | _SUBJECT_WORDS | _ADDRESS
 _OPENER_REACH = 4  # "न तो बच्चे को बुखार है": the opener is this close to its phrase
 _PAIR_REACH = 5  # "न तो X है न Y है": the second न comes this soon after the first phrase starts
@@ -182,7 +183,7 @@ def _is_ongoing_other_verb(tokens: Sequence[Token], i: int, own: Collection[int]
 
 
 def _is_flow_after_degree(tokens: Sequence[Token], i: int, own: Collection[int]) -> bool:
-    """ "खून ज्यादा नहीं जा रहा": the negator follows a flow noun and a degree word that are part
+    """ "पानी ज्यादा नहीं जा रहा": the negator follows a flow noun and a degree word that are part
     of the sign, so the जा after it is the sign's own flow ("not much goes"), not "does not go
     away"."""
     return (
@@ -240,18 +241,35 @@ def _is_tag_opener(tokens: Sequence[Token], i: int, hit_starts: Collection[int])
     return i > 0 and tokens[i - 1].fold in _TAG_AFTER and not _opens_phrase(tokens, i, hit_starts)
 
 
-def _is_tag_second(tokens: Sequence[Token], j: int) -> bool:
-    """A न or ना after a present copula or a finished verb that ends the utterance, or is followed
-    by a joiner or a form of address ("आया ना और बुखार भी है", "है न दीदी"): a tag, no second."""
-    if j == 0 or tokens[j - 1].fold not in _TAG_AFTER:
+def _is_tag_second(tokens: Sequence[Token], j: int, noun_ends: Collection[int]) -> bool:
+    """A न or ना that ends the utterance, or is followed by a joiner or a form of address, asks for
+    agreement whatever word stands before it ("आया ना और बुखार भी है", "है न दीदी", "दौरे आने लगे
+    ना", "फॉलो अप कल ना"): a tag, no second. Straight after a one-word sign noun ("बुखार ना") it
+    is still the word "no"."""
+    if j == 0 or (j - 1) in noun_ends:
         return False
     after = tokens[j + 1].fold if j + 1 < len(tokens) else ""
     return not after or after in _CLAUSE_LINKS or after in _ADDRESS
 
 
-def correlative_seconds(tokens: Sequence[Token], hit_starts: Collection[int]) -> dict[int, int]:
+def _opens_directly(tokens: Sequence[Token], first: int) -> bool:
+    """The न or ना that opens the phrase at `first` stands right before it, with only तो, ही, a
+    subject word or a noun with its postposition in between ("न तो बच्चे को बुखार", "न पैर में
+    सूजन"). In "न पिया सूजन बढ़ रही है" the न ends another clause, and opens nothing."""
+    k = first - 1
+    while k >= 0 and tokens[k].fold not in _TAG_PARTICLES:
+        word = tokens[k].fold
+        if word not in _OPENER_FILL and word not in _POSTPOSITIONS:
+            return False
+        k -= 2 if word in _POSTPOSITIONS else 1
+    return k >= 0
+
+
+def correlative_seconds(
+    tokens: Sequence[Token], hit_starts: Collection[int], noun_ends: Collection[int]
+) -> dict[int, int]:
     """The second न or ना of "न बुखार है न खांसी" and "ना तो बुखार है ना खून आ रहा है": an opener
-    (न or ना) just before a sign phrase, and the next न or ना after that phrase starts. Each
+    (न or ना) right before a sign phrase, and the next न or ना after that phrase starts. Each
     second is mapped to the start of the first phrase it closes. A tag question ("खून आया ना")
     is neither an opener nor a second, so an affirmed sign never closes as denied because of one."""
     seconds: dict[int, int] = {}
@@ -261,12 +279,31 @@ def correlative_seconds(tokens: Sequence[Token], hit_starts: Collection[int]) ->
         first = _first_phrase_after(tokens, opener, hit_starts)
         if first < 0 or _is_tag_opener(tokens, opener, hit_starts):
             continue
+        if not _opens_directly(tokens, first):  # "न पिया सूजन बढ़ रही है": not an opener
+            continue
         for j in range(first + 1, min(len(tokens), first + 1 + _PAIR_REACH)):
             if tokens[j].fold in _TAG_PARTICLES:
-                if not _is_tag_second(tokens, j):
+                if not _is_tag_second(tokens, j, noun_ends):
                     seconds.setdefault(j, first)
                 break
     return seconds
+
+
+def closes_pair(tokens: Sequence[Token], end: int, n: int, own: Collection[int]) -> bool:
+    """The second न at `n` of a pair closes the first phrase, which ends at `end`, over the verb
+    that follows it ("न तो सूजन बढ़ रही है न बुखार है"): what lies between is one finished
+    predicate. A word of persistence ("न झटके रुक रहे न ...": the sign is still there), a negator,
+    a joiner, or a stretch that ends in no verb ("बुखार फॉलो अप कल न") means the न belongs to
+    something else, and the sign stays raised. `own` are the tokens inside sign phrases."""
+    between = range(end + 1, n)
+    if end >= n or len(between) > _PREDICATE_REACH:
+        return False
+    if between and tokens[n - 1].fold not in _PREDICATE_ENDS:
+        return False
+    return not any(
+        tokens[k].fold in _PAIR_BREAKS or (k not in own and _is_persistence(tokens[k]))
+        for k in between
+    )
 
 
 def pair_second_items(
@@ -292,7 +329,7 @@ def is_tag_question(
     if token.fold not in _TAG_PARTICLES or i == 0:
         return False
     before = tokens[i - 1].fold
-    if before in _PRESENT_COPULAS:
+    if before in PRESENT_COPULAS:
         return token.fold == _NA or not _opens_phrase(tokens, i, hit_starts)
     if (i - 1) in noun_ends:
         return False
@@ -313,7 +350,7 @@ def is_leading_particle(
 
 
 def _is_echo(word: str, base: str) -> bool:
-    """ "दौरा वौरा", "बुखार शुखार": the echo word is the one before it with its first letter swapped
+    """ "सूजन वूजन", "बुखार शुखार": the echo word is the one before it with its first letter swapped
     for व, श or स. It adds nothing, so the negator reaches past it to the sign."""
     return (
         len(word) > 2
@@ -372,7 +409,7 @@ def _opens_consequence(tokens: Sequence[Token], n: int) -> bool:
 def _bridge_kind(tokens: Sequence[Token], p: int, closes: bool, consequence: bool) -> str:
     """ "aux", "adverb", "echo", "negator" or "" for the word at `p` between a sign and its negator.
     `closes` says the negator ends a denial: only then are "कुछ" and "कोई" bridges ("बुखार कुछ
-    नहीं है", "झटके कोई नहीं आए"). `consequence` says a कि follows the negator: "इतना" then names
+    नहीं है", "दौरे कोई नहीं पड़े"). `consequence` says a कि follows the negator: "इतना" then names
     a consequence ("इतना नहीं है कि ..."), and bridges nothing."""
     word = tokens[p].fold
     follows = tokens[p - 1].fold if p > 0 else ""
@@ -431,124 +468,12 @@ def reach_back(
         kind = _bridge_kind(tokens, p, closes, consequence)
         if not kind or (crossed_adverb and kind == "aux"):
             return None
-        if kind == "echo":  # "हांफी वांफी": the echo makes the sign before it a list noun
+        if kind == "echo":  # "सूजन वूजन": the echo makes the sign before it a list noun
             crossed_adverb = False
         else:
             crossed_adverb = crossed_adverb or (kind == "adverb" and not (emphatic and p == n - 1))
         p, budget = p - 1, budget - 1
     return None
-
-
-# --- tense ------------------------------------------------------------------------------------
-
-_STRONG_PAST = _folds(("था", "थी", "थे", "थीं"))  # follows its sign: "बुखार था"
-_WEAK_PAST = _folds(("पहले", "पिछले", "पिछली", "पिछला", "बीते", "बीता", "बीती", "कल", "परसों"))
-# "फॉलो अप कल", "कल पीएचसी जाना": कल and परसों name the day of a follow-up or a referral, they do
-# not date the sign. A cue word beside the day word says so; the words of the sign itself never do.
-_DAY_WORDS = _folds(("कल", "परसों"))
-_FOLLOW_UP_CUES = _folds(("अप", "फॉलोअप", "फॉलो", "फ़ॉलो", "follow", "followup", "up"))
-_REFERRAL_CUES = _folds(
-    (
-        "पीएचसी", "सीएचसी", "एएनएम", "एफआरयू", "एमओ", "अस्पताल", "phc", "chc", "anm", "fru", "mo",
-        "जाना", "आना", "भेजा", "भेजी", "रेफर", "refer",
-    )
-)  # fmt: skip
-_DATE_BEFORE, _DATE_AFTER = 2, 2  # how far a cue word may stand from the day word
-_PRESENT_VERBS = _folds(("रहा", "रही", "रहे", "है", "हैं"))
-_RESOLVE_STEMS = tuple(
-    fold(stem) for stem in ("रुक", "थम", "उतर", "ठीक", "बंद", "घट", "खत्म", "खतम", "हट", "मिट", "सूख")
-)
-_RESOLVE_WORDS = _folds(("कम", "चला", "चली", "चले"))
-_RESOLVED_ENDERS = _folds(("गया", "गई", "गयी", "गए", "गये", "हुआ", "हुई", "हुए", "चुका", "चुकी", "चुके"))
-_HO = fold("हो")
-_KE, _BAAD = fold("के"), fold("बाद")
-_PRESENT_REACH = 3  # the verb of a present statement follows its sign this closely
-_RESOLUTION_REACH = 2
-
-
-def _hit_clause_window(
-    tokens: Sequence[Token], clause: Sequence[int], end: int, reach: int
-) -> list[int]:
-    """Token indexes after a hit, in its clause, up to a present copula (है ends the statement)."""
-    window: list[int] = []
-    for i in range(end, min(len(tokens), end + reach)):
-        if clause[i] != clause[end - 1]:
-            break
-        window.append(i)
-        if tokens[i].fold in _PRESENT_COPULAS:
-            break
-    return window
-
-
-def _is_resolution_word(word: str) -> bool:
-    return word in _RESOLVE_WORDS or word.startswith(_RESOLVE_STEMS)
-
-
-def is_resolved(tokens: Sequence[Token], end: int) -> bool:
-    """ "बुखार उतर गया", "खून आना बंद हो गया": the sign stopped. "ठीक नहीं हुआ" did not."""
-    words = [t.fold for t in tokens[end : end + _RESOLUTION_REACH + 3]]
-    for k, word in enumerate(words[:_RESOLUTION_REACH]):
-        if word in NEGATORS:
-            return False
-        if _is_resolution_word(word):
-            rest = words[k + 1 :]
-            rest = rest[1:] if rest[:1] == [_HO] else rest
-            if not rest or rest[0] not in _RESOLVED_ENDERS:
-                return False
-            return not any(word in NEGATORS for word in rest[1:2])  # "कम हुआ नहीं": it did not
-    return False
-
-
-def _is_present_statement(tokens: Sequence[Token], end: int) -> bool:
-    return any(t.fold in _PRESENT_VERBS for t in tokens[end : end + _PRESENT_REACH])
-
-
-def _says_after(tokens: Sequence[Token], end: int) -> bool:
-    """ "बुखार के बाद ...": the sign is mentioned as something that came before."""
-    return [t.fold for t in tokens[end : end + 2]] == [_KE, _BAAD]
-
-
-def _is_cue(tokens: Sequence[Token], j: int, sign: range, cues: Collection[str]) -> bool:
-    return 0 <= j < len(tokens) and j not in sign and tokens[j].fold in cues
-
-
-def _is_date_word(tokens: Sequence[Token], i: int, start: int, end: int) -> bool:
-    """कल or परसों as the day of a follow-up or a referral ("फॉलो अप कल", "कल पीएचसी जाना"): a
-    cue word within two words before it or right after it. A cue that is part of the sign phrase
-    (`start` to `end`) does not count, and the second word after it may only be a referral cue, so
-    "कल बुखार फॉलो अप" still dates the fever."""
-    if tokens[i].fold not in _DAY_WORDS:
-        return False
-    sign = range(start, end)
-    cues = _FOLLOW_UP_CUES | _REFERRAL_CUES
-    return (
-        any(_is_cue(tokens, j, sign, cues) for j in range(i - _DATE_BEFORE, i))
-        or _is_cue(tokens, i + 1, sign, cues)
-        or _is_cue(tokens, i + _DATE_AFTER, sign, _REFERRAL_CUES)
-    )
-
-
-def is_past(
-    tokens: Sequence[Token],
-    clause: Sequence[int],
-    start: int,
-    end: int,
-    negated: bool,
-    reach: int,
-) -> bool:
-    """A sign spoken about as past or resolved. था, थी, थे after the sign, and "पहले", "पिछले",
-    "कल" before it, are markers; a sign that is stated in the present ("पिछले दो दिन से बुखार है",
-    "पहले से ज़्यादा खून आ रहा है") is not past. A negated sign stays yellow on any marker."""
-    after = _hit_clause_window(tokens, clause, end, reach)
-    if is_resolved(tokens, end) or _says_after(tokens, end):
-        return True
-    if any(tokens[i].fold in _STRONG_PAST for i in after):
-        return True
-    before = range(max(0, start - reach), start)
-    weak = [i for i in before if clause[i] == clause[start] and tokens[i].fold in _WEAK_PAST]
-    weak += [i for i in after if tokens[i].fold in _WEAK_PAST]
-    weak = [i for i in weak if not _is_date_word(tokens, i, start, end)]
-    return bool(weak) and (negated or not _is_present_statement(tokens, end))
 
 
 # --- hypothetical and advice ------------------------------------------------------------------
@@ -595,7 +520,14 @@ _FINISHED = _folds(
 # ("न दवा ली न टीका लगा खून आया") means the न belongs to another clause.
 _PAIR_GAP_STOPS = _VERB_ENDS | _COPULAS | _FINISHED | _CLAUSE_LINKS
 # A ना or न right after one of these asks for agreement: a tag, not an opener or a second.
-_TAG_AFTER = _PRESENT_COPULAS | _VERB_ENDS | _FINISHED
+_TAG_AFTER = PRESENT_COPULAS | _VERB_ENDS | _FINISHED
+# What a second न of a pair may close over: at most this many words that end in one of these
+# verb or aspect words, with no negator or joiner among them.
+_PREDICATE_REACH = 3
+_PREDICATE_ENDS = _AUX | _ONGOING | _VERB_ENDS | _FINISHED
+_PAIR_BREAKS = NEGATORS | _CLAUSE_LINKS
+_OPENER_FILL = _SUBJECT_WORDS | _folds(("तो", "ही", "भी", "इस", "उस", "इन", "उन"))
+_POSTPOSITIONS = _folds(("को", "ने", "का", "की", "के", "में"))
 # Where a sign phrase ends in one of these, or आए, or one stands between it and the warning, the
 # sentence reports what happened ("झटके आए यह खतरनाक है").
 _NARRATED = _FINISHED | _folds(("आए", "आये"))
@@ -606,9 +538,16 @@ _SUBJUNCTIVE_COPULAS = _folds(("हो", "हों"))  # "आ रहा हो 
 # a sign that is there. (लगे is also the subjunctive: with a तो the rules above read it as one.)
 _STARTED = _folds(("लगे", "लगें", "लगीं", "लगने"))
 _HABITUAL_ENDINGS = tuple(fold(ending) for ending in ("ता", "ती", "ते"))
-# "ज्यादा ब्लीडिंग खतरे की निशानी है", "दौरा पड़ना बहुत खतरनाक है": counselling that names the sign
+# "तेज बुखार खतरे का संकेत है", "सूजन बढ़ना बहुत खतरनाक है": counselling that names the sign
 # only as a danger. [assumption: needs clinician review]
 _WARNING_WORDS = _folds(("खतरे", "खतरा", "खतरनाक", "चेतावनी"))
+# Only these may stand between the sign and its warning word: a degree word, a particle or a
+# pronoun that points back, and the rest of the sign's own verb group, which ends in an infinitive
+# ("पड़ जाना", "आना"). Any other word ("बुखार चार सौ डिग्री यह खतरनाक है": a value, a day) makes
+# the sentence a remark on a stated sign, which stays red, and a pronoun does not undo it.
+_WARNING_MODIFIERS = _DEGREE | _folds(
+    ("ज़्यादा", "बड़ी", "बड़ा", "बड़े", "भी", "ही", "तो", "यह", "ये", "वो", "वह", "वे")
+)
 _IS_WORDS = _folds(("है", "हैं", "होता", "होती", "होते"))
 
 
@@ -651,7 +590,7 @@ def _far_condition(tokens: Sequence[Token], clause: Sequence[int], start: int, e
         word = tokens[k].fold
         if word in _CONDITION_WORDS:
             return _then_closes(tokens, clause, end)
-        if word == _TO or word in _PRESENT_COPULAS:
+        if word == _TO or word in PRESENT_COPULAS:
             return False
     return False
 
@@ -667,9 +606,9 @@ def _then_follows(tokens: Sequence[Token], end: int, verb_ended: bool) -> bool:
 
 
 def _holds_negated_statement(tokens: Sequence[Token], start: int, end: int) -> bool:
-    """The sign phrase holds a negator that is not in a subjunctive clause: "बच्चा उठता ही नहीं",
-    "खून नहीं रुका" state a sign that is there. "दूध न पिए", "चूसे नहीं" (if he does not suckle)
-    and "जगाने पर न जागना" (not to wake) do not: a subjunctive or a verbal noun is the verb."""
+    """The sign phrase holds a negator that is not in a subjunctive clause: "बहू उठती ही नहीं",
+    "खून नहीं रुका" state a sign that is there. "दूध न पिए", "पिए नहीं" (if he does not drink)
+    and "बुलाने पर न बोलना" (not to answer) do not: a subjunctive or a verbal noun is the verb."""
     phrase = [t.fold for t in tokens[start:end]]
     negators = [k for k, word in enumerate(phrase) if word in NEGATORS]
     if not negators or phrase[-1] in _SUBJUNCTIVE or ends_in_verbal_noun(tokens[end - 1]):
@@ -702,7 +641,7 @@ def _list_closes(tokens: Sequence[Token], clause: Sequence[int], start: int, end
         return False
     for i in range(end, min(len(tokens), end + _LIST_REACH)):
         word = tokens[i].fold
-        if clause[i] != group or word in _PRESENT_COPULAS or word in _FINISHED:
+        if clause[i] != group or word in PRESENT_COPULAS or word in _FINISHED:
             return False
         if _is_progressive(tokens, i) or _is_tag_after_verb(tokens, i):
             return False
@@ -717,12 +656,12 @@ def _is_habitual_copula(tokens: Sequence[Token], i: int) -> bool:
     return (
         i > 0
         and tokens[i - 1].fold.endswith(_HABITUAL_ENDINGS)
-        and tokens[i].fold in _PRESENT_COPULAS
+        and tokens[i].fold in PRESENT_COPULAS
     )
 
 
 def _says_if_so(tokens: Sequence[Token], clause: Sequence[int], start: int, end: int) -> bool:
-    """ "ज्यादा ब्लीडिंग हो सकता है ऐसा हो तो फौरन आना": "ऐसा हो तो" says "if so" about the sign just
+    """ "तेज बुखार हो सकता है ऐसा हो तो फौरन बताना": "ऐसा हो तो" says "if so" about the sign just
     named, so a habitual or modal verb with its copula between them does not make it a statement.
     A bare copula ("बुखार है"), a progressive ("खून आ रहा है") or a finished or negated sign phrase
     does: the sign is stated, and "ऐसा हो तो" only asks what to do about it."""
@@ -734,7 +673,7 @@ def _says_if_so(tokens: Sequence[Token], clause: Sequence[int], start: int, end:
             return False
         if tokens[i].fold in _FINISHED:
             return False
-        if tokens[i].fold in _PRESENT_COPULAS and not _is_habitual_copula(tokens, i):
+        if tokens[i].fold in PRESENT_COPULAS and not _is_habitual_copula(tokens, i):
             return False
         if (
             tokens[i].fold in _SUCH
@@ -760,18 +699,23 @@ def _is_warned_about(tokens: Sequence[Token], clause: Sequence[int], start: int,
     a copula before the warning word makes it a present statement ("झटके आ रहे हैं, यह खतरनाक
     है"), and a negator after it denies the danger ("बुखार खतरनाक नहीं है"): both stay red. So
     does a sign that is finished, started or negated before the warning ("झटके आए यह खतरनाक है",
-    "झटके आने लगे यह खतरनाक है", "बच्चा उठता ही नहीं यह खतरनाक है")."""
+    "झटके आने लगे यह खतरनाक है", "बहू उठती ही नहीं यह खतरनाक है")."""
     group = clause[end - 1]
     if tokens[end - 1].fold in _NARRATED | _STARTED or _holds_negated_statement(tokens, start, end):
         return False
+    foreign = False  # a word that is neither a modifier nor part of an infinitive verb group
     for i in range(end, min(len(tokens), end + _WARNING_REACH)):
         word = tokens[i].fold
-        if clause[i] != group or word in _PRESENT_VERBS or word in NEGATORS or word in _NARRATED:
+        if clause[i] != group or word in PRESENT_VERBS or word in NEGATORS or word in _NARRATED:
             return False
         if word in _STARTED:
             return False
         if word in _WARNING_WORDS:
-            return _says_is(tokens, i)
+            return not foreign and _says_is(tokens, i)
+        if ends_in_verbal_noun(tokens[i]):
+            foreign = False
+        elif word not in _WARNING_MODIFIERS:
+            foreign = True
     return False
 
 

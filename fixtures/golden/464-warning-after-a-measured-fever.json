@@ -1,0 +1,10 @@
+{
+  "id": "464-warning-after-a-measured-fever",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बुखार एक सौ चार डिग्री यह खतरनाक है",
+  "gloss": "fever of 104 degrees, this is dangerous: a remark on a stated sign, not counselling",
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ]
+}
