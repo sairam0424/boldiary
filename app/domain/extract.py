@@ -78,6 +78,7 @@ _WEEK_UNITS = _keys("हफ्ते", "हफ्ता", "सप्ताह")
 _MONTH_UNITS = _keys("महीने", "महीना")
 _DAY_UNIT = _key("दिन")
 _AGE_SUFFIXES = _keys("का", "की")
+_SINCE = _key("से")  # "दो दिन से" says how long an illness lasts, not how old the baby is
 _AFTER = _key("बाद")
 _NEGATORS = _keys("नहीं", "न", "बिना")
 
@@ -320,6 +321,8 @@ def _find_age(
         if token.key not in units or index is None or index in used:
             continue
         number = u.numbers[index]
+        if u.is_key(unit + 1, _SINCE):
+            continue
         if any(start < unit + 1 and number.start_tok < end for start, end in skip):
             continue
         used.add(index)
@@ -444,6 +447,20 @@ def _visit_type(
 # --- danger signs ------------------------------------------------------------------------------
 
 
+def _danger_types(
+    u: _Utterance, button: VisitType | str | None, entry: RosterEntry | None
+) -> tuple[str | None, tuple[str, ...]]:
+    """The visit types whose signs are checked: (main type, further types). A button decides alone.
+    Otherwise the household card decides and a spoken cue ("टीकाकरण", "नवजात") only adds its signs;
+    with neither a button nor a card every sign is checked, one spoken word cannot narrow it."""
+    if button is not None:
+        return VisitType(button).value, ()
+    if entry is None:
+        return None, ()
+    spoken = _spoken_visit_type(u).value
+    return entry.visit_type.value, (spoken.value,) if spoken is not None else ()
+
+
 def to_danger_flag(hit: FlagHit) -> DangerFlag:
     return DangerFlag(
         code=hit.code, level=hit.level, source_quote=hit.source_quote, sources=tuple(hit.sources)
@@ -452,16 +469,16 @@ def to_danger_flag(hit: FlagHit) -> DangerFlag:
 
 def _flags_and_symptoms(
     u: _Utterance,
-    visit_type: VisitType | None,
+    types: tuple[str | None, tuple[str, ...]],
     bp: Fld[BP],
     lexicon: Lexicon,
     signs: SignTable,
 ) -> tuple[tuple[Symptom, ...], tuple[DangerFlag, ...]]:
-    type_name = visit_type.value if visit_type is not None else None
-    found = detect_danger(u.clean, u.tokens, type_name, signs, lexicon)
+    type_name, also_types = types
+    found = detect_danger(u.clean, u.tokens, type_name, signs, lexicon, also_types=also_types)
     flags = [to_danger_flag(hit) for hit in found.flags]
     if bp.value is not None and bp.source_quote is not None:
-        extra = bp_flag(bp.value.sys, bp.value.dia, bp.source_quote, type_name)
+        extra = bp_flag(bp.value.sys, bp.value.dia, bp.source_quote, type_name, also_types)
         if extra is not None and all(f.code != extra.code for f in flags):
             flags.append(to_danger_flag(extra))
     symptoms = tuple(
@@ -577,7 +594,11 @@ def extract(
     if person.value is not None:
         fields["beneficiary"] = person
     symptoms, flags = _flags_and_symptoms(
-        u, type_field.value, fields["bp"], lexicon or _default_lexicon(), signs or _default_signs()
+        u,
+        _danger_types(u, visit_type, entry),
+        fields["bp"],
+        lexicon or _default_lexicon(),
+        signs or _default_signs(),
     )
     record = VisitRecord.model_validate(
         {
