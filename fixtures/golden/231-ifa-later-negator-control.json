@@ -1,0 +1,10 @@
+{
+  "id": "231-ifa-later-negator-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली दी बीपी नहीं लिया",
+  "gloss": "iron tablet given, blood pressure not taken: that no is not the tablet's",
+  "expect": {
+    "ifa_given": true
+  }
+}

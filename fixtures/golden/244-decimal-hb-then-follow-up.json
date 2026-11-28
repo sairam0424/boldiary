@@ -1,0 +1,11 @@
+{
+  "id": "244-decimal-hb-then-follow-up",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन 7 पॉइंट 2 3 दिन बाद फिर आना",
+  "gloss": "haemoglobin 7.2, come again after three days",
+  "expect": {
+    "hb_g_dl": 7.2,
+    "follow_up_date": "2026-12-01"
+  }
+}

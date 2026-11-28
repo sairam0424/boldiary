@@ -1,0 +1,13 @@
+{
+  "id": "248-genuine-range-still-not-placed",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फिर आना 2 3 दिन बाद",
+  "gloss": "come again after two to three days: a range, no single day",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

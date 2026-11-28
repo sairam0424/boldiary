@@ -1,0 +1,13 @@
+{
+  "id": "240-newborn-duration-tak-not-age",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे को तीन दिन तक बुखार रहा",
+  "gloss": "the baby had fever for three days: a duration, not an age",
+  "null": [
+    "baby_age_days"
+  ],
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ]
+}

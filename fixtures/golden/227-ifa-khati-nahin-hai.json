@@ -1,0 +1,10 @@
+{
+  "id": "227-ifa-khati-nahin-hai",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली खाती नहीं है",
+  "gloss": "she does not eat the iron tablet",
+  "expect": {
+    "ifa_given": false
+  }
+}

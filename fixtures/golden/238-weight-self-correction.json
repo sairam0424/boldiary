@@ -1,0 +1,13 @@
+{
+  "id": "238-weight-self-correction",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "वजन 60 किलो नहीं 65 किलो",
+  "gloss": "weight 60 kilos, no, 65 kilos",
+  "expect": {
+    "weight_kg": 65.0
+  },
+  "uncertain": [
+    "weight_kg"
+  ]
+}

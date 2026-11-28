@@ -1,0 +1,13 @@
+{
+  "id": "239-hb-self-correction",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन 9 नहीं 10",
+  "gloss": "haemoglobin 9, no, 10",
+  "expect": {
+    "hb_g_dl": 10.0
+  },
+  "uncertain": [
+    "hb_g_dl"
+  ]
+}

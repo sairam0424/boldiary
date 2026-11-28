@@ -1,0 +1,16 @@
+{
+  "id": "236-temp-self-correction-98-101",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान 98 नहीं 101 डिग्री",
+  "gloss": "temperature 98, no, 101 degrees: the later number wins",
+  "expect": {
+    "temperature": [
+      101.0,
+      "F"
+    ]
+  },
+  "uncertain": [
+    "temperature"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "243-decimal-temp-then-gestation",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान 37 पॉइंट 5 28 हफ्ते का गर्भ",
+  "gloss": "temperature 37.5, pregnancy of 28 weeks",
+  "expect": {
+    "temperature": [
+      37.5,
+      "C"
+    ],
+    "gestation_weeks": 28
+  }
+}

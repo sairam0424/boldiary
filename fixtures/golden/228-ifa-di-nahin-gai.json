@@ -1,0 +1,10 @@
+{
+  "id": "228-ifa-di-nahin-gai",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली दी नहीं गई",
+  "gloss": "iron tablet was not given",
+  "expect": {
+    "ifa_given": false
+  }
+}

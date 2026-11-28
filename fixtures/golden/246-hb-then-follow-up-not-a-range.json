@@ -1,0 +1,11 @@
+{
+  "id": "246-hb-then-follow-up-not-a-range",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन 9 15 दिन बाद फिर आना",
+  "gloss": "haemoglobin 9, come again after 15 days: not the range 9 to 15",
+  "expect": {
+    "hb_g_dl": 9.0,
+    "follow_up_date": "2026-12-13"
+  }
+}

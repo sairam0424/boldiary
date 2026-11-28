@@ -1,0 +1,14 @@
+{
+  "id": "230-reply-ifa-khai-nahin",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "एएनसी जाँच आयरन की गोलियाँ दीं",
+  "transcript": "नहीं आयरन की गोली खाई नहीं",
+  "gloss": "reply: no, the iron tablet was not eaten",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "ifa_given": false
+    }
+  }
+}

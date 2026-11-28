@@ -1,0 +1,11 @@
+{
+  "id": "242-decimal-hb-then-gestation",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन सात पॉइंट दो 20 हफ्ते का गर्भ है",
+  "gloss": "haemoglobin 7.2, pregnancy of 20 weeks",
+  "expect": {
+    "hb_g_dl": 7.2,
+    "gestation_weeks": 20
+  }
+}

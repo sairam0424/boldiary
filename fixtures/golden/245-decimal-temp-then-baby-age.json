@@ -1,0 +1,14 @@
+{
+  "id": "245-decimal-temp-then-baby-age",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "तापमान अड़तीस पॉइंट आठ 7 दिन का बच्चा",
+  "gloss": "temperature 38.8, a seven day old baby",
+  "expect": {
+    "temperature": [
+      38.8,
+      "C"
+    ],
+    "baby_age_days": 7
+  }
+}

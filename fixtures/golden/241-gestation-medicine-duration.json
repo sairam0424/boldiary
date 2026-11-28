@@ -1,0 +1,10 @@
+{
+  "id": "241-gestation-medicine-duration",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "गर्भ में तीन हफ्ते की दवा",
+  "gloss": "three weeks of medicine in pregnancy: a duration, not a gestation",
+  "null": [
+    "gestation_weeks"
+  ]
+}

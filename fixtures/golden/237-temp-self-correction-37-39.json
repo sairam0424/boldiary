@@ -1,0 +1,16 @@
+{
+  "id": "237-temp-self-correction-37-39",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान 37 नहीं 39 डिग्री",
+  "gloss": "temperature 37, no, 39 degrees",
+  "expect": {
+    "temperature": [
+      39.0,
+      "C"
+    ]
+  },
+  "uncertain": [
+    "temperature"
+  ]
+}

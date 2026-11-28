@@ -1,0 +1,10 @@
+{
+  "id": "226-ifa-khai-nahin",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली खाई नहीं",
+  "gloss": "iron tablet not eaten: the no follows the verb",
+  "expect": {
+    "ifa_given": false
+  }
+}
