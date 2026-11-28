@@ -1,0 +1,19 @@
+{
+  "id": "209-bp-misheard-bat",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 बट 100",
+  "gloss": "BP 130 over 100 with the connector heard as bat",
+  "expect": {
+    "bp": [
+      130,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

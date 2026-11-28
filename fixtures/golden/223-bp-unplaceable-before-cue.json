@@ -1,0 +1,16 @@
+{
+  "id": "223-bp-unplaceable-before-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "300 बटा 250 बीपी है",
+  "gloss": "300 over 250 is the BP: impossible, kept as an uncertain heard value",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

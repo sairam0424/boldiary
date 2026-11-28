@@ -1,0 +1,16 @@
+{
+  "id": "221-bp-words-before-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "एक सौ साठ बटा एक सौ दस है बीपी",
+  "gloss": "160 over 110, it is the BP: words before the cue",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

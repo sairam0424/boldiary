@@ -1,0 +1,19 @@
+{
+  "id": "204-bp-comma-120-100",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 120,100",
+  "gloss": "BP 120,100 typed with a comma, diastolic 100",
+  "expect": {
+    "bp": [
+      120,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

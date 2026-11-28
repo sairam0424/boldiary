@@ -1,0 +1,13 @@
+{
+  "id": "217-bp-sau-then-sleep-verb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस बटा अस्सी सो गया",
+  "gloss": "BP 120 over 80, then he went to sleep",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

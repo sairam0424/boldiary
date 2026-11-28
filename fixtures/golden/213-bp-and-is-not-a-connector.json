@@ -1,0 +1,10 @@
+{
+  "id": "213-bp-and-is-not-a-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 और 100",
+  "gloss": "BP 130, and 100: an ordinary word is no connector",
+  "null": [
+    "bp"
+  ]
+}

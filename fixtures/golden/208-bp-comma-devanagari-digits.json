@@ -1,0 +1,19 @@
+{
+  "id": "208-bp-comma-devanagari-digits",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी १६०,११० है",
+  "gloss": "BP 160,110 in Devanagari digits with a comma",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

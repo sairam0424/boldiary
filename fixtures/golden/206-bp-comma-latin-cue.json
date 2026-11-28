@@ -1,0 +1,19 @@
+{
+  "id": "206-bp-comma-latin-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "BP 140,100 PHC refer किया",
+  "gloss": "BP 140,100 with a Latin cue, referred to the PHC",
+  "expect": {
+    "bp": [
+      140,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

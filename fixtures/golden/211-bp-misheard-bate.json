@@ -1,0 +1,19 @@
+{
+  "id": "211-bp-misheard-bate",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 120 बाटे 100",
+  "gloss": "BP 120 over 100 with the connector heard as bate",
+  "expect": {
+    "bp": [
+      120,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

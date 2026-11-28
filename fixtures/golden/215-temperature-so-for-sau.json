@@ -1,0 +1,13 @@
+{
+  "id": "215-temperature-so-for-sau",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान एक सो एक डिग्री",
+  "gloss": "temperature 101 degrees with so heard for sau",
+  "expect": {
+    "temperature": [
+      101,
+      "F"
+    ]
+  }
+}

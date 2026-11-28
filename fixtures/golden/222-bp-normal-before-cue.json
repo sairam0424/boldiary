@@ -1,0 +1,13 @@
+{
+  "id": "222-bp-normal-before-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "120 बटा 80 बीपी है",
+  "gloss": "120 over 80 is the BP: normal, said before the cue",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

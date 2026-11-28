@@ -1,0 +1,19 @@
+{
+  "id": "205-bp-comma-140-110",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 140,110",
+  "gloss": "BP 140,110 typed with a comma",
+  "expect": {
+    "bp": [
+      140,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

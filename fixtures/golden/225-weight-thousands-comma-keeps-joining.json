@@ -1,0 +1,10 @@
+{
+  "id": "225-weight-thousands-comma-keeps-joining",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वज़न 3,200 ग्राम",
+  "gloss": "weight 3,200 grams: a grouped quantity stays one number",
+  "expect": {
+    "weight_kg": 3.2
+  }
+}

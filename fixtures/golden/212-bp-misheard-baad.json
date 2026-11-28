@@ -1,0 +1,19 @@
+{
+  "id": "212-bp-misheard-baad",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ तीस बाद सौ",
+  "gloss": "BP 130 over 100 with the connector heard as baad",
+  "expect": {
+    "bp": [
+      130,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

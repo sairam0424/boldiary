@@ -1,0 +1,16 @@
+{
+  "id": "219-bp-cue-raktachaap",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "रक्तचाप 160 बटा 110 है",
+  "gloss": "raktachaap (blood pressure) 160 over 110",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

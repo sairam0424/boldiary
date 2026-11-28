@@ -1,0 +1,13 @@
+{
+  "id": "224-bp-not-taken-weight-before",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "वज़न 65 किलो बीपी नहीं लिया",
+  "gloss": "weight 65 kilos, BP not taken: no pressure is invented",
+  "expect": {
+    "weight_kg": 65
+  },
+  "null": [
+    "bp"
+  ]
+}

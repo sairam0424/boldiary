@@ -1,0 +1,16 @@
+{
+  "id": "214-bp-so-for-sau",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सो साठ बटा एक सो दस",
+  "gloss": "BP 160 over 110 with so heard for sau",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

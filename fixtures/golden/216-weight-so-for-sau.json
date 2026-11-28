@@ -1,0 +1,10 @@
+{
+  "id": "216-weight-so-for-sau",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वज़न दो किलो सात सो ग्राम",
+  "gloss": "weight 2 kilos 700 grams with so heard for sau",
+  "expect": {
+    "weight_kg": 2.7
+  }
+}

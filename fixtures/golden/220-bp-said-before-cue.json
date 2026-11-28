@@ -1,0 +1,16 @@
+{
+  "id": "220-bp-said-before-cue",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "160 बटा 110 बीपी है",
+  "gloss": "160 over 110 is the BP: said before the cue",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}
