@@ -6,6 +6,7 @@ import { WS_ERROR_KEY } from "./machine.js";
 const FALLBACK_KEY = "ws.lost";
 const BUTTONS_KEY = Object.freeze({
   "ws.lost": "ws.lost_buttons",
+  "turn.stalled": "turn.stalled_buttons",
 });
 
 export function lostTurnKey(mode, code) {

@@ -12,6 +12,7 @@ import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { statusKey } from "./modules/status-line.js";
 import { TurnGate } from "./modules/turn-gate.js";
+import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
@@ -92,6 +93,11 @@ let session = null;
 let feeder = null;
 let turn = null; // {mode: "report"|"confirm"|"correct", sample: boolean} while a turn is open
 const gate = new TurnGate(); // a turn that was abandoned while it was starting must not go on
+// After the end of a turn the server's turn_end is awaited only for so long.
+const turnEndWatchdog = createTurnWatchdog({
+  ...timers,
+  onStall: () => onTurnStalled(),
+});
 let turnTimers = [];
 let sampleEndTimer = null;
 let readbackTimer = null;
@@ -119,6 +125,7 @@ function renderStatusLine() {
       state,
       note: statusNote,
       turnMode: turn ? turn.mode : null,
+      turnEnded: Boolean(turn && turn.ended),
       hasReadback: hasReadback(model.draft),
       engine: engineReadiness(model.status),
     }),
@@ -641,18 +648,33 @@ function showLevel(rms) {
   ui.drawWaveform($("waveform"), model.levels);
 }
 
-// Asks the server to end the turn and releases the microphone at once; turn_end follows.
+// Asks the server to end the turn and releases the microphone at once; turn_end follows. Until it does
+// the page says it is working (a report is "thinking"; a reply keeps the state it is sent in), and
+// gives the turn up if the server never answers.
 function endTurn() {
   clearTurnTimers();
   if (capture) capture.stop();
   if (session) session.endTurn();
   update({ listening: false });
   ui.setMicButton(false, model.t);
+  if (!turn) return;
+  setTurn({ ...turn, ended: true });
+  if (turn.mode === "report") go("thinking");
+  turnEndWatchdog.arm();
+}
+
+// No turn_end came: the turn is dropped, with its socket, and she is told what to do.
+function onTurnStalled() {
+  if (!turn) return;
+  const { mode } = turn;
+  abandonTurn();
+  lostTurn(mode, "stalled");
 }
 
 // The turn is over (or never got going): nothing keeps listening or feeding.
 function finishTurn() {
   clearTurnTimers();
+  turnEndWatchdog.disarm();
   gate.finish();
   if (feeder) feeder.abort();
   feeder = null;
@@ -725,8 +747,9 @@ function failTurnStart(mode, error) {
   console.warn("voice turn could not start", error);
   abandonTurn();
   if (error && typeof error.code === "string") {
-    ui.showError(model.t(lostTurnKey(mode, error.code)));
-    if (mode === "report") go("error");
+    const key = lostTurnKey(mode, error.code);
+    ui.showError(model.t(key));
+    if (mode === "report") go("error", key);
     if (error.code === "stt_unavailable") $("typed-input").focus();
     return;
   }
@@ -768,7 +791,7 @@ function lostTurn(mode, code) {
   const key = lostTurnKey(mode, code);
   if (mode === "report") {
     ui.showError(model.t(key));
-    go("error");
+    go("error", key);
     return;
   }
   ui.showToast(model.t(key));

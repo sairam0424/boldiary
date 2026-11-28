@@ -26,3 +26,11 @@ test("none of the texts for a lost turn tells her to press the microphone in a r
   assert.doesNotMatch(DICT["ws.lost_buttons"], /माइक/);
   for (const key of ["ws.lost", "ws.lost_buttons"]) assert.ok(DICT[key].trim().length > 0, key);
 });
+
+test("a turn that the engine never answered has its own text, for a report and for a reply", () => {
+  assert.equal(lostTurnKey("report", "stalled"), "turn.stalled");
+  assert.equal(lostTurnKey("correct", "stalled"), "turn.stalled_buttons");
+  assert.equal(lostTurnKey("confirm", "stalled"), "turn.stalled_buttons");
+  for (const key of ["turn.stalled", "turn.stalled_buttons"]) assert.ok(DICT[key].trim().length > 0, key);
+  assert.doesNotMatch(DICT["turn.stalled_buttons"], /माइक/);
+});

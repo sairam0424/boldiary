@@ -6,15 +6,19 @@ import { STATE_TEXT_KEY } from "./machine.js";
 const ENGINE_READY = "true";
 const ENGINE_LOADING = "loading";
 
-// engine is engineReadiness(): "true", "loading" or "false". turnMode is the open turn's mode or null.
-// note names the text of an error that the page knows more about than "the engine did not start".
+// engine is engineReadiness(): "true", "loading" or "false". turnMode is the open turn's mode or null,
+// and turnEnded is true from the end of that turn until its words come back: the microphone is
+// released and the page is working. note names the text of an error that the page knows more about
+// than "the engine did not start".
 export function statusKey({
   state,
   note = null,
   turnMode = null,
+  turnEnded = false,
   hasReadback = true,
   engine = ENGINE_READY,
 }) {
+  if (turnEnded && turnMode !== null && state !== "error") return STATE_TEXT_KEY.thinking;
   switch (state) {
     case "idle":
       if (engine === ENGINE_LOADING) return "status.loading";
