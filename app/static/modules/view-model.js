@@ -17,6 +17,10 @@ export const ROW_ORDER = Object.freeze([
 
 const MAX_LEVELS = 48;
 const REQUIRED_KEYS = new Set(["beneficiary", "visit_type"]);
+// A value that was heard but is doubtful says so in words as well as in colour (WCAG 1.4.1).
+const UNSURE_VALUE_KEY = "field.unsure_value";
+const unsureMarker = (isDoubtful) =>
+  isDoubtful ? { markerKey: UNSURE_VALUE_KEY } : {};
 const DAY_MS = 86400000;
 const WEEKDAYS = Object.freeze(["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"]);
 const MONTHS = Object.freeze([
@@ -174,6 +178,7 @@ function fieldRow(key, fld, ctx) {
     valueKey: shown.valueKey ?? null,
     sourceKey: sourceKeyFor(key, fld.origin, ctx.draftSource),
     dataValue: shown.dataValue,
+    ...unsureMarker(Boolean(fld.uncertain)),
   };
 }
 
@@ -183,16 +188,18 @@ function symptomsRow(record, t) {
   const parts = items.map((s) =>
     s.negated ? t("symptom.negated", { q: s.source_quote }) : s.source_quote,
   );
+  const doubtful = items.some((s) => s.uncertain);
   return {
     key: "symptoms",
     labelKey: "field.symptoms",
-    status: items.some((s) => s.uncertain) ? "amber" : "ok",
+    status: doubtful ? "amber" : "ok",
     valueText: parts.join(", "),
     valueKey: null,
     quote: null,
     sourceKey: null,
     required: false,
     dataValue: items.map((s) => `${s.negated ? "no:" : ""}${s.id}`).join(","),
+    ...unsureMarker(doubtful),
   };
 }
 
@@ -215,12 +222,14 @@ function dangerRow(record) {
       dataValue: "",
     };
   }
+  const doubtful = flags.some((f) => f.level !== "red");
   return {
     ...base,
-    status: flags.some((f) => f.level !== "red") ? "amber" : "ok",
+    status: doubtful ? "amber" : "ok",
     valueText: flags.map((f) => f.source_quote).join(", "),
     valueKey: null,
     dataValue: flags.map((f) => f.code).join(","),
+    ...unsureMarker(doubtful),
   };
 }
 

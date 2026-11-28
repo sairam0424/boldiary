@@ -19,7 +19,7 @@
 "due.today":"आज","due.tomorrow":"कल","due.day_after":"परसों","due.overdue":"देर हो गई","due.in_days":"{n} दिन बाद",
 "proc.working":"रिकॉर्ड तैयार कर रहे हैं…","draft.fail":"रिकॉर्ड नहीं बन सका। कृपया फिर कोशिश कीजिए","draft.cancel":"रद्द कीजिए",
 "card.title":"विज़िट रिकॉर्ड","field.said":"आपने कहा","field.required":"यह जानकारी ज़रूरी है, बताइए या छुइए",
-"field.unsure":"पक्का नहीं, कृपया जाँचिए","field.none_said":"बताया नहीं गया",
+"field.unsure":"पक्का नहीं, कृपया जाँचिए","field.unsure_value":"पक्का नहीं, कृपया जाँचिए","field.none_said":"बताया नहीं गया",
 "field.beneficiary":"लाभार्थी","field.visit_type":"विज़िट का प्रकार","field.visit_date":"विज़िट की तारीख़","field.bp":"बीपी",
 "field.weight_kg":"वज़न (किलो)","field.temperature":"तापमान","field.hb_g_dl":"हीमोग्लोबिन","field.symptoms":"लक्षण",
 "field.danger_signs":"ख़तरे के संकेत","field.ifa_given":"क्या किया गया","field.referral_to":"रेफ़र","field.follow_up_date":"अगली विज़िट (फ़ॉलो-अप)",

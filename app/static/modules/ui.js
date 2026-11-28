@@ -7,6 +7,7 @@ const WAVE_GAP_PX = 2;
 const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
+const UNSURE_GLYPH = "?";
 const MUTE_GLOSS = Object.freeze({
   mute: "Mute the voice",
   unmute: "Unmute the voice",
@@ -97,8 +98,21 @@ function rowText(row, t) {
   return row.valueKey ? t(row.valueKey) : "";
 }
 
+// The words that say a heard value is doubtful. The glyph is only a picture: a screen reader gets the
+// words, so the cue never rests on colour or on a symbol alone.
+function unsureNote(text) {
+  return node("dd", { attrs: { class: "unsure" } }, [
+    node("span", {
+      text: UNSURE_GLYPH,
+      attrs: { class: "unsure-glyph", "aria-hidden": "true" },
+    }),
+    node("span", { text }),
+  ]);
+}
+
 function recordRow(row, t) {
   const parts = [node("dd", { text: rowText(row, t) })];
+  if (row.markerKey) parts.push(unsureNote(t(row.markerKey)));
   if (row.quote) {
     parts.push(
       node("dd", {
