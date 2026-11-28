@@ -2,7 +2,7 @@
 // read-back that names the previous person or an old value.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RED_SIGN, gated, recordOf, startApp } from "./support/app-harness.mjs";
+import { HINDI, RED_SIGN, gated, recordOf, startApp } from "./support/app-harness.mjs";
 
 const REPORT = "बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है";
 const OLD_SENTENCE = "सुनीता देवी, बीपी एक सौ पचास बटा सौ। ख़तरे का संकेत";
@@ -38,6 +38,7 @@ test("a card picked before the read-back starts: it never starts, and the card s
     assert.equal(app.state(), "review");
     assert.equal(app.text("readback-text"), "", "the old sentence stays on screen");
     assert.equal(app.visible("readback-play"), false, "Listen would play the old sentence");
+    assert.equal(app.status(), HINDI["confirm.buttons"], "the line must not say listen: nothing is read");
     assert.equal(app.visible("confirm-button"), true);
     assert.equal(app.visible("correct-button"), true);
     assert.equal(app.visible("danger-banner"), true);

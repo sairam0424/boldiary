@@ -258,6 +258,11 @@ export function showError(text, tone = "error") {
   banner.hidden = !text;
 }
 
+// Takes down a red message that an earlier failure left; a notice (tone "warn") stays.
+export function clearError() {
+  if (byId("error-banner").dataset.tone === "error") showError("");
+}
+
 // A correction is shown by briefly outlining the rows it changed (a static outline under reduced motion).
 export function flashRows(fields, setTimeoutImpl = setTimeout) {
   for (const field of fields) {

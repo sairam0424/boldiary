@@ -4,12 +4,13 @@
 import { ApiError, createApi } from "./modules/api.js";
 import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
-import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
+import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
 import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
+import { statusKey } from "./modules/status-line.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
 import * as ui from "./modules/ui.js";
@@ -84,6 +85,7 @@ const saveAlert = createSaveAlert({
 });
 
 let state = "booting";
+let statusNote = null;
 let micUsable = false;
 let capture = null;
 let session = null;
@@ -102,11 +104,31 @@ const clipCache = new Map();
 const todayIso = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: IST }).format(new Date());
 
-function go(name) {
+// `note` is the text key of an error that the page knows more about than "the engine did not start".
+function go(name, note = null) {
   state = name;
+  statusNote = note;
   setState(name);
-  $("status").textContent = model.t(STATE_TEXT_KEY[name]);
+  renderStatusLine();
   syncControls();
+}
+
+function renderStatusLine() {
+  $("status").textContent = model.t(
+    statusKey({
+      state,
+      note: statusNote,
+      turnMode: turn ? turn.mode : null,
+      hasReadback: hasReadback(model.draft),
+      engine: engineReadiness(model.status),
+    }),
+  );
+}
+
+// An open turn changes what the status line may ask of her, so the line is drawn again.
+function setTurn(next) {
+  turn = next;
+  renderStatusLine();
 }
 
 function syncControls() {
@@ -177,6 +199,7 @@ async function refreshLists() {
 function applyStatus(status) {
   update({ status });
   ui.renderEngine(status, model.t);
+  renderStatusLine();
   const enabled = engineReadiness(status) !== "loading";
   $("sample-button").disabled = !enabled;
   $("mic-button").disabled = !enabled || !micUsable;
@@ -196,13 +219,12 @@ async function refreshStatus() {
 
 async function pollWhileLoading(attempt = 0) {
   const status = await refreshStatus();
-  if (
-    status &&
-    engineReadiness(status) === "loading" &&
-    attempt < STATUS_POLL_MAX
-  ) {
+  if (!status || engineReadiness(status) !== "loading") return;
+  if (attempt < STATUS_POLL_MAX) {
     setTimeout(() => pollWhileLoading(attempt + 1), STATUS_POLL_MS);
+    return;
   }
+  ui.showError(model.t("status.slow"), "warn"); // polling stops: say what to do instead of waiting
 }
 
 const settledValue = (result, fallback) => {
@@ -342,6 +364,7 @@ async function makeDraft({ text, source, wordConf }) {
       timeouts: 0,
     });
     saveAlert.clear();
+    ui.clearError(); // a red message from an earlier failure is not true of this new draft
     renderDraft();
     ui.focusRecord();
     go("review");
@@ -350,7 +373,7 @@ async function makeDraft({ text, source, wordConf }) {
   } catch (error) {
     if (seq !== draftSeq) return;
     console.warn("draft failed", error);
-    go("error");
+    go("error", "draft.fail");
     ui.showToast(model.t("draft.fail"));
   }
 }
@@ -635,7 +658,7 @@ function finishTurn() {
   feeder = null;
   if (capture) capture.stop();
   capture = null;
-  turn = null;
+  setTurn(null);
   update({ listening: false });
   ui.setMicButton(false, model.t);
 }
@@ -677,7 +700,7 @@ async function onMicClick() {
 
 async function openLiveTurn(mode) {
   const token = gate.begin();
-  turn = { mode, sample: false };
+  setTurn({ mode, sample: false });
   update({ listening: true });
   ui.setMicButton(true, model.t);
   const mine = new MicCapture({ hub, raw: rawAudio, onFrame });
@@ -890,7 +913,7 @@ async function startClipTurn(clipId) {
     const clip = await loadClip(clipId);
     const info = await ensureSession().connect();
     if (!gate.opened(token)) return;
-    turn = { mode: clip.mode, sample: true };
+    setTurn({ mode: clip.mode, sample: true });
     update({ levels: [] });
     syncControls();
     session.startTurn(clip.mode);
