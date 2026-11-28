@@ -2,6 +2,7 @@
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
 import { ApiError, createApi } from "./modules/api.js";
+import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
@@ -279,41 +280,56 @@ function onSelectHousehold(id) {
     '#household-list button[aria-pressed="true"]',
   );
   if (pressed) pressed.focus();
-  if (model.draft) {
-    const { transcript, source, wordConf } = model.draft;
-    makeDraft({ text: transcript, source, wordConf, redraft: true });
-  }
+  if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 
-// A new report starts a new draft. A re-draft (a household was picked) keeps the danger signs already
-// shown and the correction counters: voice can add a sign, never remove one.
-async function makeDraft({ text, source, wordConf, redraft = false }) {
+const selectedHousehold = () =>
+  model.households.find((row) => row.id === model.selectedId) || null;
+
+// A card picked or put down while a draft exists changes only who the visit is for. The report is not
+// read again, so the corrections and signs heard since stay in the record that will be saved.
+function applyHouseholdToDraft() {
+  interruptSpeech();
+  abandonTurn();
+  draftSeq += 1; // a reply sent before the pick still carries the old household
+  update({ draft: draftWithHousehold(model.draft, selectedHousehold()) });
+  saveAlert.clear();
+  renderDraft();
+  go("review");
+  readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
+}
+
+// A new report starts a new draft, with the household that is picked when it is made.
+async function makeDraft({ text, source, wordConf }) {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
   const seq = draftSeq;
+  const asked = model.selectedId;
   go("thinking");
   try {
-    const result = await api.draft({
-      text,
-      beneficiaryId: model.selectedId,
-      wordConf,
-    });
+    const result = await api.draft({ text, beneficiaryId: asked, wordConf });
     if (seq !== draftSeq) return;
-    const previous = redraft && model.draft ? model.draft.danger : [];
+    const made = {
+      record: result.record,
+      red: result.red,
+      missing: result.missing,
+      readback: result.readback,
+      transcript: text,
+      source,
+      wordConf,
+      danger: result.record.danger_signs,
+    };
     update({
-      draft: {
-        record: result.record,
-        red: result.red,
-        missing: result.missing,
-        readback: result.readback,
-        transcript: text,
-        source,
-        wordConf,
-        danger: mergeDanger(previous, result.record.danger_signs),
-      },
-      ...(redraft ? {} : { corrections: 0, timeouts: 0 }),
+      // a card tapped while the report was being made is applied to it now
+      draft:
+        model.selectedId === asked
+          ? made
+          : draftWithHousehold(made, selectedHousehold()),
+      corrections: 0,
+      timeouts: 0,
     });
+    saveAlert.clear();
     renderDraft();
     ui.focusRecord();
     go("review");
