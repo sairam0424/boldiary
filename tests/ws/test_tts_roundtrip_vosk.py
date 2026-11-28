@@ -1,4 +1,12 @@
-"""Piper says a phrase, Vosk hears it back: both models agree on the numbers. Docker or CI only."""
+"""Piper says a phrase, Vosk hears it back: both models agree on the numbers. Docker or CI only.
+
+This is a statistical check, on purpose. Piper adds random noise to every synthesis (six takes of the
+same sentence were six different audio files) and Vosk's reading of synthetic speech varies with the
+audio, so a single take can miss a number: on the amd64 CI runner the same commit failed one run
+("... चालीस बताना बे", no नब्बे) and passed the next. The models agree when ANY of ATTEMPTS independent
+takes is heard with every number; a real disagreement (a wrong voice, a wrong model, a wrong sample
+rate) fails all of them, so the check keeps its meaning and the false-red rate drops from p to p ** 3.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +23,7 @@ from tests.helpers.audio import to_pcm16k
 
 PHRASE = "बी पी एक सौ चालीस बटा नब्बे"
 MUST_HEAR = ("चालीस", "नब्बे")
+ATTEMPTS = 3  # independent takes; the first one that is heard with every number settles it
 
 
 @pytest.fixture
@@ -33,10 +42,19 @@ async def models(tmp_path: Path) -> AsyncIterator[tuple[TtsService, VoskProvider
         stt.close()
 
 
-async def test_piper_speech_is_heard_by_vosk(models: tuple[TtsService, VoskProvider]) -> None:
-    tts, stt = models
+async def hear_one_take(tts: TtsService, stt: VoskProvider) -> str:
+    """One fresh synthesis of PHRASE (no cache), as Vosk transcribes it, normalised."""
     result = await tts.speak(PHRASE, use_cache=False)
     events = await process_audio(stt.model, to_pcm16k(result.wav), "report", pool=stt.pool)
-    heard = fold(normalize(str(events[-1]["text"])))
-    for word in MUST_HEAR:
-        assert fold(word) in heard, heard
+    return fold(normalize(str(events[-1]["text"])))
+
+
+async def test_piper_speech_is_heard_by_vosk(models: tuple[TtsService, VoskProvider]) -> None:
+    tts, stt = models
+    heard_per_take: list[str] = []
+    for _ in range(ATTEMPTS):
+        heard = await hear_one_take(tts, stt)
+        heard_per_take.append(heard)
+        if all(fold(word) in heard for word in MUST_HEAR):
+            return
+    pytest.fail(f"Vosk never heard {MUST_HEAR} in {ATTEMPTS} takes: {heard_per_take}")
