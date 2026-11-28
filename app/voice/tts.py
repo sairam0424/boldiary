@@ -58,6 +58,7 @@ START_RETRY_DELAYS_S: tuple[float, ...] = (5.0, 10.0, 20.0, 30.0)  # four tries 
 RECOVERY_COOLDOWN_S = 30.0  # a request may start a new round of tries this long after the last
 RETRYABLE_REASONS = frozenset({"piper_did_not_start", "restart_limit"})
 MEMORY_ITEMS = 32
+MEMORY_BYTES = 24 * 1024 * 1024  # one read-back is up to a few MB, so items alone do not bound it
 STDERR_TAIL_LINES = 20
 STDERR_LINE_CHARS = 200
 STDERR_DRAIN_WAIT_S = 1.0
@@ -114,9 +115,17 @@ def synth_timeout(spoken: str) -> float:
 class WavStore:
     """Audio by key. Persistent entries live on disk; the rest only in a bounded memory cache."""
 
-    def __init__(self, disk_dir: Path, *, memory_items: int = MEMORY_ITEMS) -> None:
+    def __init__(
+        self,
+        disk_dir: Path,
+        *,
+        memory_items: int = MEMORY_ITEMS,
+        memory_bytes: int = MEMORY_BYTES,
+    ) -> None:
         self._disk_dir = disk_dir
         self._memory_items = memory_items
+        self._memory_bytes = memory_bytes
+        self._memory_size = 0
         self._memory: OrderedDict[str, tuple[bytes, bool]] = OrderedDict()
 
     def get(self, key: str) -> tuple[bytes, bool] | None:
@@ -152,10 +161,18 @@ class WavStore:
         return True
 
     def _remember(self, key: str, wav: bytes, persistent: bool) -> None:
+        """Keep ``wav`` in memory, then drop the oldest entries while there are too many or too
+        many bytes. The newest entry always stays, even when it alone is over the byte budget."""
+        previous = self._memory.pop(key, None)
+        if previous is not None:
+            self._memory_size -= len(previous[0])
         self._memory[key] = (wav, persistent)
-        self._memory.move_to_end(key)
-        while len(self._memory) > self._memory_items:
-            self._memory.popitem(last=False)
+        self._memory_size += len(wav)
+        while len(self._memory) > 1 and (
+            len(self._memory) > self._memory_items or self._memory_size > self._memory_bytes
+        ):
+            _, (evicted, _) = self._memory.popitem(last=False)
+            self._memory_size -= len(evicted)
 
 
 async def _stop_process(proc: asyncio.subprocess.Process) -> None:
