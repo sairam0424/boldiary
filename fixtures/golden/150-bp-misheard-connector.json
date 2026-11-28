@@ -1,0 +1,22 @@
+{
+  "id": "150-bp-misheard-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "लक्ष्मी देवी किया आज एनसी जांच की बीपी एक सौ पचास बता सौ तेज सिरदर्द है और धुंधला दिखता है पीएचसी भेजा फॉलो अप कल",
+  "gloss": "the demo sentence as the speech engine hears it: BP 150 over 100 with the connector heard as bata, severe headache with blurred vision",
+  "expect": {
+    "bp": [
+      150,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

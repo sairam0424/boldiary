@@ -34,6 +34,9 @@ def _keys(*words: str) -> frozenset[str]:
 
 _BP_CUE = "BP"
 _CONNECTORS = _keys("बटा", "बाई", "by", "/")
+# What the speech engine writes when it mishears "बटा" ("एक सौ पचास बटा सौ" came out as "एक सौ
+# पचास बता सौ"): the pair is still read, as an uncertain reading like two numbers said in a row.
+_MISHEARD_CONNECTORS = _keys("बता", "बाटा", "बटे", "बाय")
 _UPPER, _LOWER = fold(normalize("ऊपर")), fold(normalize("नीचे"))  # "ऊपर" is also a connector
 _LABEL_SUFFIXES = _keys("का", "वाला", "वाली", "की")
 _NEGATORS = _keys("नहीं", "न", "ना", "बिना")
@@ -241,7 +244,11 @@ def _implicit(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     indexes = [i for t in range(lo, stop) if (i := _free_at(u, t, claimed)) is not None]
     indexes = [i for i in indexes if not _is_measure(u, u.numbers[i])]
     for first, second in zip(indexes, indexes[1:], strict=False):
-        if u.numbers[second].start_tok == u.numbers[first].end_tok:
+        gap = u.numbers[second].start_tok - u.numbers[first].end_tok
+        heard_as_connector = (
+            gap == 1 and u.canon[u.numbers[first].end_tok].key in _MISHEARD_CONNECTORS
+        )
+        if gap == 0 or heard_as_connector:
             claimed.update((first, second))
             return [_Reading(first, second, False, u.numbers[first].start_tok, (0, 0))]
     if indexes and u.numbers[indexes[0]].start_tok < lo + _LONE_REACH:
