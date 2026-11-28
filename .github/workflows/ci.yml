@@ -1,0 +1,33 @@
+name: ci
+on:
+  push:
+    branches: [main, "feat/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BUILD_T: "1500"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: uname -m && docker compose version
+      - run: sh scripts/check_repo.sh
+      - run: docker build --target test -t boldiary:test .
+      - run: test "$(docker image inspect -f '{{.Architecture}}' boldiary:test)" = amd64
+      - run: docker run --rm boldiary:test
+      - if: ${{ hashFiles('tests/js/*.test.mjs') != '' }}
+        run: node --test --test-reporter=spec tests/js/*.test.mjs
+      - run: sh scripts/grader_sim.sh --keep
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grader-logs
+          path: |
+            ${{ runner.temp }}/boldiary-grader/**/*.log
+            ${{ runner.temp }}/boldiary-grader/**/*.json

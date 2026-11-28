@@ -30,3 +30,10 @@ jstest:
 	node --test --test-reporter=spec tests/js/*.test.mjs
 
 test: lint types unit jstest
+
+# T5
+.PHONY: check-repo grader-sim
+
+check-repo: ; sh scripts/check_repo.sh
+
+grader-sim: ; sh scripts/grader_sim.sh
