@@ -1,0 +1,3312 @@
+{
+ "version": 1,
+ "kind": "held-out guideline-conformance set (fictional Hindi utterances)",
+ "provenance": {
+  "authored_by": "six AI agents that were told the sign codes, visit types and English meanings from the public NHM and WHO danger-sign lists and were NOT shown the app, its Hindi trigger words or its rules",
+  "labelled_by": "six further AI agents, two per slice, who saw only the utterance text and labelled it blind, without the author's labels",
+  "kept_when": "the author's non-absent mentions (sign and status) equal both blind labelers' non-absent mentions; 274 matched exactly and 6 differed only by an extra 'absent' mention, which cannot change what the app should raise",
+  "limits": [
+   "no native-Hindi or clinician review yet: wording, tense and status labels are unverified by a human",
+   "authors and labelers are the same model family, so shared blind spots are possible and agreement is not proof",
+   "all utterances are fictional and typed, not spoken; real speech-engine errors, dialect and noise are not represented",
+   "a guideline-conformance set, not clinical validation: it checks the app against its own reading of public guidance"
+  ],
+  "rule": "never tune the extractor against this file; failures are reported, then written as NEW golden cases, and this file stays unchanged"
+ },
+ "status_semantics": {
+  "present": "the sign is happening now: the app should raise it at the sign's level (red, or check for NB_PUSTULES)",
+  "absent": "clearly denied now: the app must not raise that sign",
+  "past": "happened earlier and is over: the app must not stay silent; a yellow check is the designed outcome, red is an over-alarm",
+  "hypothetical": "named only as advice or a what-if: the app must not stay silent; a yellow check is the designed outcome, red is an over-alarm"
+ },
+ "cases": [
+  {
+   "id": "A001",
+   "text": "इनको आज सुबह से खून जा रहा है, कपड़े भीग गए हैं, तुरंत अस्पताल ले जाना पड़ेगा।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A002",
+   "text": "इनके तो नीचे से खून गिर रहा है दीदी, कल रात से बंद नहीं हुआ।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A003",
+   "text": "सुनीता को रात से ही लगातार ब्लीडिंग हो रही है, पैड बार-बार बदलना पड़ रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A004",
+   "text": "आज रेखा के घर गई थी, वज़न बावन किलो, बीपी ठीक है, पर अभी खून आ रहा है इसलिए पीएचसी भेजा।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A005",
+   "text": "खून-वून कुछ नहीं आ रहा है, आठवां महीना चल रहा है, सब ठीक है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A006",
+   "text": "गीता को कोई ब्लीडिंग नहीं हुई, कपड़ों पर दाग भी नहीं है, आयरन की गोली रोज़ ले रही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A007",
+   "text": "खून तो नहीं आ रहा है, लेकिन आज दोपहर से पेट में बहुत तेज़ दर्द उठ रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A008",
+   "text": "पिछले हफ्ते थोड़ा खून आया था, दो दिन में अपने आप बंद हो गया, अब कुछ नहीं है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A009",
+   "text": "इनको तीसरे महीने में ब्लीडिंग हुई थी, डॉक्टर ने दवा दी, उसके बाद से बंद है।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A010",
+   "text": "अगर नीचे से खून आए तो घबराना नहीं, तुरंत एंबुलेंस बुलाना और अस्पताल जाना।",
+   "visit_type": "antenatal",
+   "target": "ANC_BLEEDING",
+   "mentions": [
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A011",
+   "text": "इनको दौरे पड़ रहे हैं, बार-बार हाथ-पैर अकड़ जाते हैं, मुँह से झाग भी आ रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A012",
+   "text": "बहू को आज सुबह से झटके आ रहे हैं, बीच-बीच में बेहोश हो जाती है।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A013",
+   "text": "सीमा की आँखें ऊपर चढ़ गई हैं, पूरा बदन काँप रहा है, दौरा अभी चल रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A014",
+   "text": "विज़िट पर शांति के घर गई तो बीपी बहुत ज़्यादा था, फिर उसको झटके आने लगे, अभी भी आ रहे हैं, एंबुलेंस बुलाई।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A015",
+   "text": "कोई दौरा नहीं पड़ा है, झटके भी नहीं आए, ये ठीक से बात कर रही हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A016",
+   "text": "रीना को मिर्गी या दौरे जैसा कुछ नहीं हुआ, बीपी की गोली टाइम से ले रही है, अगली जाँच सोमवार को।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A017",
+   "text": "झटके नहीं आए हैं, पर सुबह से उसके पैरों और चेहरे पर सूजन दिख रही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_SWELLING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A018",
+   "text": "कल रात एक बार दौरा पड़ा था, अस्पताल में इंजेक्शन लगा, अब कोई झटका नहीं आ रहा, होश में है।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A019",
+   "text": "दो दिन पहले दौरा पड़ा था, भर्ती करके दवा चली, अब ठीक हैं और घर आ गई हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A020",
+   "text": "घर वालों को समझाया कि अगर इनको दौरा पड़े या हाथ-पैर अकड़ें तो करवट लिटाना और फौरन अस्पताल ले जाना।",
+   "visit_type": "antenatal",
+   "target": "ANC_FITS",
+   "mentions": [
+    {
+     "sign": "ANC_FITS",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A021",
+   "text": "इनको सुबह से बहुत तेज़ सिरदर्द है, माथा फटा जा रहा है, दवा से भी आराम नहीं।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A022",
+   "text": "बहू को अभी भी साफ़ नहीं दिख रहा, आँखों के सामने चमक और धब्बे आ रहे हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A023",
+   "text": "सविता कह रही है कि सिर में हथौड़े जैसा दर्द है, कल से कम नहीं हुआ।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A024",
+   "text": "बीपी बहुत बढ़ा हुआ था, इनको सुबह से तेज़ सिरदर्द है और धुंधला भी दिख रहा है, तुरंत पीएचसी ले जा रहे हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A025",
+   "text": "सिर में कोई दर्द नहीं है, आँखों से भी साफ़ दिख रहा है, इन्होंने खाना भी खाया।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A026",
+   "text": "आज न सिरदर्द है न नज़र धुंधली, बीपी भी ठीक आया, आयरन की गोली चल रही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A027",
+   "text": "आँखों के आगे अँधेरा नहीं है, सिरदर्द भी नहीं है, पर पेट में बच्चा आज बिल्कुल नहीं हिल रहा।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A028",
+   "text": "कल रात सिर बहुत दुख रहा था, धुंधला भी दिखा, बीपी की गोली खाई तो अब आराम है।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A029",
+   "text": "पिछले हफ्ते नज़र धुंधली हुई थी, डॉक्टर ने जाँच की और दवा दी, अब सब साफ़ दिखता है।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A030",
+   "text": "अगर तेज़ सिरदर्द हो या आँखों के आगे धुंधला दिखे तो देर मत करना, सीधे अस्पताल जाना।",
+   "visit_type": "antenatal",
+   "target": "ANC_HEADACHE_VISION",
+   "mentions": [
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A031",
+   "text": "बच्चा कल रात से पेट में हिल ही नहीं रहा, इनको बहुत डर लग रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A032",
+   "text": "आज सुबह से बच्चे की कोई हलचल महसूस नहीं हुई, पूरा दिन निकल गया।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A033",
+   "text": "बहू बोल रही है कि पेट में लात मारना बंद हो गया है, कल शाम से कुछ नहीं।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A034",
+   "text": "आठवां महीना है, वज़न ठीक है, बीपी भी सामान्य है, पर बच्चा आज दिनभर नहीं हिला, इसलिए अल्ट्रासाउंड के लिए भेज रही हूँ।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A035",
+   "text": "बच्चा पेट में ठीक से हिल रहा है, लात भी मारता है, दिन में दस बार महसूस होता है।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A036",
+   "text": "हलचल सही है, बच्चा रात को भी चलता रहता है, चिंता की कोई बात नहीं।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A037",
+   "text": "बच्चा हिल रहा है, कोई दिक्कत नहीं, लेकिन आज सुबह से थोड़ा-थोड़ा खून आ रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A038",
+   "text": "कल दोपहर को दो घंटे बच्चा नहीं हिला था, फिर गुड़ खिलाया तो हिलने लगा, अब हलचल है।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A039",
+   "text": "परसों बच्चे की हलचल कम लगी थी, जाँच में सब ठीक निकला, अब रोज़ महसूस हो रही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A040",
+   "text": "अगर बच्चा हिलना बंद कर दे या बहुत कम हिले तो गिनती करना और तुरंत डॉक्टर को दिखाना।",
+   "visit_type": "antenatal",
+   "target": "ANC_NO_FETAL_MOVEMENT",
+   "mentions": [
+    {
+     "sign": "ANC_NO_FETAL_MOVEMENT",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A041",
+   "text": "इनके चेहरे और हाथों पर बहुत सूजन है, अँगूठी भी उतर नहीं रही, आज और बढ़ गई।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A042",
+   "text": "बहू के दोनों पैर फूल गए हैं, दबाने पर गड्ढा पड़ता है, सुबह से कम नहीं हुआ।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A043",
+   "text": "आँखों के नीचे पूरा मुँह सूजा हुआ है, हथेलियाँ भी फूली हैं, अभी भी वैसा ही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A044",
+   "text": "चौथी विज़िट पर वज़न तीन किलो बढ़ा मिला, बीपी भी ऊपर था, और अभी भी चेहरे पर सूजन है, इसलिए रेफर किया।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A045",
+   "text": "पैरों में कोई सूजन नहीं है, चेहरा भी सामान्य लग रहा है, चप्पल आराम से आ रही है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A046",
+   "text": "हाथ, पैर या मुँह, कहीं सूजन नहीं दिखी, वज़न भी ठीक बढ़ रहा है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A047",
+   "text": "हाथ-पैरों में अब सूजन नहीं है, पर इनको सुबह से बहुत तेज़ सिरदर्द हो रहा है, बीपी देखना है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_HEADACHE_VISION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A048",
+   "text": "पिछले हफ्ते पैर फूले हुए थे, आराम और नमक कम करने से उतर गए, अब नहीं है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A049",
+   "text": "दो दिन पहले चेहरे पर सूजन आई थी, डॉक्टर को दिखाया, दवा के बाद अब ठीक है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A050",
+   "text": "समझाया है कि अगर चेहरा, हाथ या पैर अचानक फूलने लगें तो इसे हल्के में मत लेना, पीएचसी जाना।",
+   "visit_type": "antenatal",
+   "target": "ANC_SWELLING",
+   "mentions": [
+    {
+     "sign": "ANC_SWELLING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A051",
+   "text": "इनके पेट में सुबह से लगातार बहुत तेज़ दर्द है, एक मिनट भी आराम नहीं।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A052",
+   "text": "बहू पेट पकड़कर रो रही है, दर्द रुक ही नहीं रहा, कल रात से यही हाल है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A053",
+   "text": "पेट के निचले हिस्से में बहुत ज़ोर का दर्द उठ रहा है, बैठ नहीं पा रही हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A054",
+   "text": "सातवें महीने की जाँच में बीपी ठीक था, पर अभी पेट में लगातार तेज़ दर्द बना है, तुरंत अस्पताल भेज रही हूँ।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A055",
+   "text": "पेट में कोई तेज़ दर्द नहीं है, भूख भी ठीक है, आयरन की गोली और कैल्शियम ले रही हैं।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A056",
+   "text": "दर्द-वर्द कुछ नहीं है, पेट बिल्कुल नरम है और इनको कोई तकलीफ नहीं बता रही।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A057",
+   "text": "पेट में दर्द नहीं है, मगर खून अभी भी आ रहा है, इसलिए अस्पताल भेजना पड़ेगा।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A058",
+   "text": "रात को पेट में बहुत तेज़ दर्द उठा था, गरम सेंक और दवा से रुक गया, अब आराम है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A059",
+   "text": "दो दिन पहले पेट दर्द से बेचैन थीं, अस्पताल में सुई लगी, आज दर्द बिल्कुल नहीं है।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A060",
+   "text": "अगर पेट में तेज़ दर्द लगातार बना रहे या दर्द के साथ खून आए तो इंतज़ार नहीं करना, तुरंत अस्पताल।",
+   "visit_type": "antenatal",
+   "target": "ANC_SEVERE_ABD_PAIN",
+   "mentions": [
+    {
+     "sign": "ANC_SEVERE_ABD_PAIN",
+     "status": "hypothetical"
+    },
+    {
+     "sign": "ANC_BLEEDING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A061",
+   "text": "सीता को आज सुबह से तेज बुखार चढ़ा हुआ है, थर्मामीटर में एक सौ दो आ रहा है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A062",
+   "text": "इनको अभी भी हरारत और कंपकंपी के साथ ज्वर है, सात महीने की गर्भवती हैं",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A063",
+   "text": "गर्भवती बहू को कल रात से बुखार है जो अब तक नहीं उतरा, पर सांस फूलने की शिकायत नहीं है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    },
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A064",
+   "text": "आज जांच में वजन अड़तालीस किलो निकला, आयरन की गोली चल रही है, लेकिन टेम्परेचर चढ़ा हुआ है और बदन तप रहा है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A065",
+   "text": "उसको बुखार बिल्कुल नहीं है, टेम्परेचर नॉर्मल आया है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A066",
+   "text": "बुखार-ताप कुछ नहीं है दीदी, बदन ठंडा है, खाना भी ठीक से खा रही है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A067",
+   "text": "आज की विजिट में बीपी एक सौ दस बाई सत्तर आया, वजन ठीक है, आयरन ले रही है और बुखार बिल्कुल नहीं है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A068",
+   "text": "पिछले हफ्ते इनको बुखार आया था, पैरासिटामोल लेने के बाद उतर गया, अब टेम्परेचर ठीक है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A069",
+   "text": "दो दिन पहले बुखार चढ़ा था अब उतर चुका है, लेकिन आज पानी रिसने की शिकायत हो रही है",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "past"
+    },
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A070",
+   "text": "मैंने इनको समझा दिया है कि बुखार चढ़े तो देर मत करना, उसी दिन पीएचसी ले चलना",
+   "visit_type": "antenatal",
+   "target": "ANC_FEVER",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A071",
+   "text": "बहू को पानी टपक रहा है, कपड़े बार बार गीले हो जाते हैं, अभी भी रुका नहीं",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A072",
+   "text": "आज सुबह से पानी की थैली फट गई है और पानी लगातार निकल रहा है, नौवां महीना चल रहा है",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A073",
+   "text": "इनका पानी रिस रहा है जी, आठवां महीना है, पानी बंद ही नहीं हो रहा",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A074",
+   "text": "आज बुखार नहीं मिला और बीपी भी ठीक है, मगर पानी की थैली से पानी बह रहा है, पीएचसी भेज रही हूं",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A075",
+   "text": "इनको पानी निकलने जैसी कोई बात नहीं है, कपड़े सूखे रहते हैं, थैली सही है",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A076",
+   "text": "पानी की थैली नहीं फटी है, पेट का बच्चा हिल रहा है, सब ठीक चल रहा है",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A077",
+   "text": "आठवें महीने की जांच हुई, वजन बावन किलो है, आयरन खा रही है और पानी रिसने की कोई शिकायत नहीं है",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A078",
+   "text": "दो दिन पहले पानी रिसा था, पीएचसी में जांच के बाद बंद हो गया, अब कपड़े गीले नहीं होते",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A079",
+   "text": "परसों पानी टपका था पर अब बंद है, और आज सुबह से बुखार भी है",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "past"
+    },
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A080",
+   "text": "ध्यान रखना, अगर पानी की थैली फट जाए या पानी रिसने लगे तो एंबुलेंस बुलाओ और सीधे अस्पताल चलो",
+   "visit_type": "antenatal",
+   "target": "ANC_WATER_LEAKING",
+   "mentions": [
+    {
+     "sign": "ANC_WATER_LEAKING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A081",
+   "text": "बहुरिया को बहुत सांस चढ़ रही है, थोड़ा चलती है तो हांफने लगती है, अभी भी हांफ रही है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A082",
+   "text": "आज सुबह से इनका दिल बहुत धड़क रहा है और घबराहट हो रही है, पर बुखार नहीं है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "present"
+    },
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A083",
+   "text": "इनको बहुत ज्यादा कमजोरी है जी, उठा भी नहीं जाता, आंखों के आगे अंधेरा छा जाता है आज भी",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A084",
+   "text": "सातवें महीने में वजन पैंतालीस किलो आया, हीमोग्लोबिन कम है, इनको अभी भी दम फूलता है, लेटते ही सांस रुकने लगती है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A085",
+   "text": "धड़कन बिल्कुल सामान्य है, चढ़ाई चढ़कर भी इनकी सांस नहीं फूली, घर का सारा काम कर लेती हैं",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A086",
+   "text": "उसको सांस की तकलीफ नहीं है, कमजोरी भी नहीं लगती, चलने फिरने में कोई दिक्कत नहीं है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A087",
+   "text": "बुखार नहीं है, सांस भी ठीक चल रही है, बीपी एक सौ दस बाई सत्तर है, आयरन भी खा रही है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_FEVER",
+     "status": "absent"
+    },
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A088",
+   "text": "पिछले हफ्ते इनको बहुत सांस फूली थी, डॉक्टर साहब ने खून की गोली दी, अब आराम है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A089",
+   "text": "कल शाम धड़कन बहुत तेज हुई थी, अब ठीक है, पर बदन अभी भी गरम है, बुखार जैसा लग रहा है",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "past"
+    },
+    {
+     "sign": "ANC_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A090",
+   "text": "अगर सांस फूले, धड़कन तेज लगे या बहुत कमजोरी आए तो लेटकर आराम करो और मुझे तुरंत फोन करो",
+   "visit_type": "antenatal",
+   "target": "ANC_BREATHLESS",
+   "mentions": [
+    {
+     "sign": "ANC_BREATHLESS",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A091",
+   "text": "जचगी के बाद से इनको लगातार खून बह रहा है, एक घंटे में दो कपड़े भीग जाते हैं",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A092",
+   "text": "बहू को आज भी बहुत ज्यादा खून जा रहा है, बड़े बड़े थक्के भी आ रहे हैं",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A093",
+   "text": "प्रसूता को आज सुबह से भारी रक्तस्राव हो रहा है, पैड बार बार बदलना पड़ रहा है",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A094",
+   "text": "बच्चा पांच दिन का है, ठीक है, पर मां के पैड हर घंटे भीग जाते हैं, ब्लीडिंग कम नहीं हो रही",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A095",
+   "text": "बहू को भारी ब्लीडिंग नहीं हो रही, एक पैड से दिन भर काम चल जाता है, सब ठीक है",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A096",
+   "text": "खून ज्यादा नहीं जा रहा है जी, पर स्राव में बदबू आ रही है, कल पीएचसी ले चलूंगी",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "absent"
+    },
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A097",
+   "text": "जचगी का तीसरा दिन है, गोली खा रही है, न खून ज्यादा जा रहा है न बदबू वाला पानी आ रहा है",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "absent"
+    },
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A098",
+   "text": "जचगी के दिन बहुत खून गया था, अस्पताल में इंजेक्शन लगा तो रुक गया, अब ठीक है",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A099",
+   "text": "दो दिन पहले भारी ब्लीडिंग हुई थी पर अब रुक गई है, मगर आज से बदबूदार पानी आने लगा है",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "past"
+    },
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A100",
+   "text": "मैंने समझाया है कि अगर पैड घंटे भर में भीग जाए या खून के थक्के आएं तो तुरंत अस्पताल ले चलना",
+   "visit_type": "newborn",
+   "target": "PNC_HEAVY_BLEEDING",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "A101",
+   "text": "बहू के नीचे से बहुत बदबू वाला पानी आ रहा है, कपड़े भी महक रहे हैं",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A102",
+   "text": "जचगी को आठ दिन हो गए, अभी भी इनके स्राव से सड़ी हुई बदबू आती है, साथ में पीला गाढ़ा पानी भी है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A103",
+   "text": "बच्चे की मां को आज सुबह से दुर्गंध वाला डिस्चार्ज हो रहा है, पेट के नीचे दर्द भी है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A104",
+   "text": "बच्चा छह दिन का है, दूध पी रहा है, मां को खून ज्यादा नहीं जा रहा पर बदबूदार पानी लगातार आ रहा है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "absent"
+    },
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A105",
+   "text": "इनको बदबू वाला स्राव नहीं हो रहा, सब साफ है, कोई महक नहीं",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A106",
+   "text": "बहू के नीचे से कोई गंदी बदबू नहीं आती, सफाई का पूरा ध्यान रख रही है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A107",
+   "text": "आज जचगी का दसवां दिन है, टांके सूखे हैं, बच्चे का वजन बढ़ा है, इनको बदबू वाला पानी बिल्कुल नहीं आ रहा है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "A108",
+   "text": "पिछले हफ्ते बदबू वाला पानी आया था, एंटीबायोटिक खाने के बाद बंद हो गया, अब सब साफ है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "A109",
+   "text": "दो दिन पहले बदबू वाला पानी आता था जो अब बंद है, लेकिन आज फिर से बहुत खून जा रहा है",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "past"
+    },
+    {
+     "sign": "PNC_HEAVY_BLEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "A110",
+   "text": "ध्यान रखना, जचगी के बाद अगर स्राव में बदबू आने लगे तो घर पर मत रुकना, सीधे पीएचसी चलना",
+   "visit_type": "newborn",
+   "target": "PNC_FOUL_DISCHARGE",
+   "mentions": [
+    {
+     "sign": "PNC_FOUL_DISCHARGE",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B001",
+   "text": "बच्चा सुबह से छाती नहीं पकड़ रहा, दूध चूस ही नहीं पा रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B002",
+   "text": "हमने देखा लल्ला आज भी दूध नहीं खींच रहा, निप्पल मुँह में जाते ही उगल देता है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B003",
+   "text": "इनके बच्चे को दूध पिलाने बैठो तो मुँह ही नहीं खोलता, कल से चूसता ही नहीं।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B004",
+   "text": "वजन दो किलो आठ सौ ग्राम निकला, पर बच्चा अभी भी चूस नहीं रहा, दूध मुँह से बह जाता है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B005",
+   "text": "बच्चा ठीक से दूध पी रहा है, छाती पकड़ने में कोई दिक्कत नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B006",
+   "text": "बच्चा हर दो घंटे में खुद छाती ढूँढता है, चूसने में कोई रुकावट नहीं दिखी।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B007",
+   "text": "बच्चा आराम से दूध पी रहा है, चूसने में कोई परेशानी नहीं, पर कल से बदन गर्म लग रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B008",
+   "text": "कल रात बच्चा दूध नहीं ले रहा था, आज सुबह से पी रहा है, अब ठीक है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B009",
+   "text": "शुरू के दो दिन चूसने में दिक्कत थी, चम्मच से पिलाया, अब छाती से आराम से पीता है।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B010",
+   "text": "माँ को समझाया कि अगर बच्चा दूध पीना छोड़ दे या चूस न पाए तो तुरंत पीएचसी लेकर आना।",
+   "visit_type": "newborn",
+   "target": "NB_NOT_FEEDING",
+   "mentions": [
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B011",
+   "text": "बच्चे को दौरा पड़ा है और अभी भी हाथ-पैर अकड़े हुए हैं, आँखें ऊपर चढ़ी हैं।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B012",
+   "text": "आज सुबह से इसको बार-बार झटके आ रहे हैं, पूरा बदन अकड़ जाता है।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B013",
+   "text": "बहू के बच्चे को झटके पड़ रहे हैं, मुँह से झाग निकला और अभी भी हाथ-पैर काँप रहे हैं।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B014",
+   "text": "वजन दो किलो नौ सौ ग्राम है, लेकिन बच्चे को मिर्गी जैसे दौरे पड़ रहे हैं, अभी मेरे सामने भी एक दौरा पड़ा।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B015",
+   "text": "बच्चे को कोई दौरा नहीं पड़ा, बदन अकड़ा भी नहीं, हाथ-पैर ठीक से हिला रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B016",
+   "text": "माँ ने बताया झटके वगैरह कुछ नहीं आए, ऐंठन भी नहीं हुई, बच्चा ठीक है।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B017",
+   "text": "बच्चे को दौरे जैसा कुछ नहीं हुआ, बदन भी नहीं अकड़ा, पर साँस थोड़ी तेज चल रही है।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_BREATHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B018",
+   "text": "तीन दिन पहले एक बार झटका आया था, इलाज के बाद फिर नहीं आया, अब बच्चा ठीक है।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B019",
+   "text": "पिछले हफ्ते बच्चे को दौरा पड़ा था, अस्पताल में दवा मिली, तब से कोई दौरा नहीं पड़ा।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B020",
+   "text": "कल फिर आऊँगी, माँ को आयरन की गोली दी, और कहा कि रात में झटके आएँ तो मुझे फोन करना और अस्पताल जाना।",
+   "visit_type": "newborn",
+   "target": "NB_CONVULSION",
+   "mentions": [
+    {
+     "sign": "NB_CONVULSION",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B021",
+   "text": "इस वक्त बच्चे की पसली चल रही है, साँस धौंकनी जैसी तेज है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B022",
+   "text": "इसको साँस लेने में बहुत तकलीफ़ है, हर साँस पर छाती अंदर धँस जाती है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B023",
+   "text": "बच्चा हाँफ रहा है, एक मिनट में साँस गिनी तो सत्तर थी, अभी भी वैसी ही है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B024",
+   "text": "वजन दो किलो सात सौ ग्राम निकला, पर बच्चे को साँस लेने में जोर लग रहा है, नथुने फूल रहे हैं।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B025",
+   "text": "बच्चे की साँस ठीक चल रही है, न तेज है, न छाती धँस रही है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B026",
+   "text": "साँस में कोई तकलीफ़ नहीं है, पसली भी नहीं चल रही, बच्चा आराम से साँस ले रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B027",
+   "text": "साँस तेज नहीं है, छाती भी नहीं धँस रही, पर बच्चा दो दिन से दूध नहीं पी रहा।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B028",
+   "text": "दो दिन पहले बच्चे की साँस बहुत तेज चल रही थी, दवा के बाद अब सामान्य है।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B029",
+   "text": "जन्म के पहले दिन बच्चे की साँस फूल रही थी, पर डॉक्टर के देखने के बाद अब नहीं फूलती।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B030",
+   "text": "माँ को बताया कि अगर बच्चे की साँस तेज चलने लगे या पसली धँसे तो देर मत करना, सीधे पीएचसी जाना।",
+   "visit_type": "newborn",
+   "target": "NB_BREATHING",
+   "mentions": [
+    {
+     "sign": "NB_BREATHING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B031",
+   "text": "बच्चे का बदन तप रहा है, छूने पर बहुत गर्म है, बुखार अभी भी उतरा नहीं।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B032",
+   "text": "आज सुबह से नवजात के हाथ-पैर बर्फ जैसे ठंडे हैं, कपड़े में लपेटने पर भी गर्मी नहीं आ रही।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B033",
+   "text": "बहू के बच्चे को रात से बुखार है, थर्मामीटर लगाया तो अभी भी एक सौ दो दिखा रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B034",
+   "text": "वजन ठीक है, टीका भी लगा दिया, लेकिन बच्चा छूने में बहुत ठंडा लग रहा है, पेट भी ठंडा है।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B035",
+   "text": "बच्चे को बुखार नहीं है, बदन न ज्यादा गर्म है न ठंडा, सामान्य लग रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B036",
+   "text": "टेम्परेचर देखा तो बिल्कुल सामान्य निकला, हाथ-पैर भी ठंडे नहीं हैं, बुखार जैसा कुछ नहीं।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B037",
+   "text": "बच्चे को बुखार नहीं है और बदन ठंडा भी नहीं है, लेकिन आज बच्चा बहुत सुस्त पड़ा है।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B038",
+   "text": "कल शाम बच्चे का बदन गर्म था, पीएचसी में दवा मिली, अब बुखार उतर गया है।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B039",
+   "text": "जन्म के बाद बच्चे के हाथ-पैर ठंडे थे, माँ की छाती से लगाकर रखा तो गर्म हो गए, अब ठीक हैं।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B040",
+   "text": "बहू को समझाया कि अगर बच्चे का बदन बहुत गर्म लगे या ठंडा पड़ जाए तो तुरंत बताना।",
+   "visit_type": "newborn",
+   "target": "NB_COLD_OR_FEVER",
+   "mentions": [
+    {
+     "sign": "NB_COLD_OR_FEVER",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B041",
+   "text": "बच्चा बिल्कुल निढाल पड़ा है, उठाओ तो गर्दन लटक जाती है, हाथ-पैर भी ढीले हैं।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B042",
+   "text": "आज सुबह से इनका बच्चा बहुत सुस्त है, जगाने पर भी आँख नहीं खोलता।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B043",
+   "text": "उसको छूने पर कोई हरकत नहीं करता, बस पड़ा रहता है, रोता भी नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B044",
+   "text": "वजन दो किलो छः सौ ग्राम निकला, मगर बच्चा अभी भी बेसुध सा पड़ा है, हाथ उठाओ तो गिर जाता है।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B045",
+   "text": "बच्चा चुस्त है, खूब हाथ-पैर चला रहा है, सुस्ती जैसी कोई बात नहीं।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B046",
+   "text": "बच्चे को छूते ही रोने लगता है, ढीलापन नहीं है, पूरी तरह होश में है।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B047",
+   "text": "बच्चा सुस्त नहीं है, जगाने पर तुरंत जग जाता है, दूध भी ठीक से पी रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_NOT_FEEDING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B048",
+   "text": "कल बच्चा निढाल था, अस्पताल में इलाज हुआ, आज बिल्कुल चुस्त है।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B049",
+   "text": "पिछले हफ्ते बच्चा बहुत सुस्त रहता था, इलाज हुआ, अब पूरा होश में रहता है, सुस्ती नहीं।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B050",
+   "text": "परिवार को बताया कि अगर बच्चा सुस्त पड़ जाए, जगाने पर न जागे या शरीर ढीला लगे तो फौरन अस्पताल ले जाना।",
+   "visit_type": "newborn",
+   "target": "NB_LETHARGIC_LIMP",
+   "mentions": [
+    {
+     "sign": "NB_LETHARGIC_LIMP",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B051",
+   "text": "बहू के बच्चे की नाभि का घाव अब भी गीला है, मवाद निकल रहा है और लाली फैल रही है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B052",
+   "text": "लल्ला की नाभि पक गई है, उसमें पीप पड़ गई है और अभी भी रिस रही है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B053",
+   "text": "सीमा के नवजात की नाल के आसपास की चमड़ी लाल सूजी है, मवाद रिस रहा है, आज ही पीएचसी भेजना है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B054",
+   "text": "नाल पर पीप है और लाली बढ़ गई है, पर इसकी आँखें साफ हैं, उनमें कोई पीप नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "present"
+    },
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B055",
+   "text": "नाल सूखी है, उसमें न लाली है न मवाद, बच्चा ठीक है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B056",
+   "text": "इनके बच्चे की नाभि साफ है, पीप बिल्कुल नहीं है और आसपास की चमड़ी भी लाल नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B057",
+   "text": "आज सातवें दिन की विज़िट में बच्चे का वज़न ठीक निकला, नाल सूखकर गिरने वाली है और उसमें कोई मवाद नहीं है, सब ठीक।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B058",
+   "text": "पिछले हफ्ते इसकी नाल पक गई थी, दवा से ठीक हो गई, अब न लाली है न पीप।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B059",
+   "text": "कल तक नाभि से थोड़ा मवाद आता था, डॉक्टर की दवा के बाद अब सूख गई है।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B060",
+   "text": "माताजी को बताया कि अगर नाल के पास लाली या पीप दिखे तो तुरंत पीएचसी ले जाना।",
+   "visit_type": "newborn",
+   "target": "NB_CORD_PUS",
+   "mentions": [
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B061",
+   "text": "बच्चे की आँखें और चेहरा पीला पड़ गया है, आज सुबह से और ज़्यादा पीला लग रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B062",
+   "text": "पीलिया दिख रहा है, इसके हाथ पैर तक पीले हैं, अभी भी कम नहीं हुआ।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B063",
+   "text": "बहू के बच्चे का बदन हल्दी जैसा पीला है और दूध भी कम पी रहा है, इसे आज पीएचसी भेजो।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B064",
+   "text": "बचवा की आँख का सफेद हिस्सा पीला है और तलवे भी पीले दिखते हैं, चौथे दिन से चढ़ा है और अभी बना हुआ है।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B065",
+   "text": "बच्चे को पीलिया नहीं है, चमड़ी का रंग सामान्य है और आँखें भी साफ हैं।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B066",
+   "text": "आँखों में पीलापन बिल्कुल नहीं दिखा, बच्चा गुलाबी है और ठीक से दूध पी रहा है।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B067",
+   "text": "आज दसवें दिन की विज़िट पर बच्चे को पीलिया नहीं है, लेकिन नाल से मवाद आ रहा है, उसे पीएचसी भेज रही हूँ।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B068",
+   "text": "जन्म के तीसरे दिन थोड़ा पीलिया आया था, धूप और दूध से उतर गया, अब बच्चा सामान्य है।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B069",
+   "text": "पिछले हफ्ते बच्चे की आँखें पीली थीं, अस्पताल में फोटोथेरेपी हुई, अब रंग बिल्कुल ठीक है।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B070",
+   "text": "घर वालों को समझाया कि अगर बच्चे का बदन या आँखें पीली दिखें तो देर मत करना, सीधे अस्पताल आना।",
+   "visit_type": "newborn",
+   "target": "NB_JAUNDICE",
+   "mentions": [
+    {
+     "sign": "NB_JAUNDICE",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B071",
+   "text": "बच्चे की पीठ और बगल में पीप भरे दाने निकल आए हैं, अभी भी नए बन रहे हैं।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B072",
+   "text": "लल्ली के पेट पर फुंसियाँ हैं, उनमें पीप है, आज सुबह से और फैल गई हैं।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B073",
+   "text": "इनके नवजात की चमड़ी पर छोटे छोटे मवाद वाले छाले हैं, सीने और जाँघ पर दिख रहे हैं।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B074",
+   "text": "रेखा के बच्चे का वज़न ठीक है, दूध भी पी रहा है, पर बदन पर पीप वाली फुंसियाँ अभी भी निकल रही हैं।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B075",
+   "text": "बच्चे की चमड़ी साफ है, कहीं कोई फुंसी या दाना नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B076",
+   "text": "बच्चे को बदन पर कोई पीप वाला छाला नहीं निकला है, चमड़ी बिल्कुल सही है।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B077",
+   "text": "बच्चे के बदन पर फुंसियाँ नहीं निकली हैं और नाल में भी कोई मवाद नहीं है, दोनों ठीक हैं।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_CORD_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B078",
+   "text": "पिछले हफ्ते पीठ पर कुछ फुंसियाँ निकली थीं, दवा लगाई तो सूख गईं, अब एक भी नहीं है।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B079",
+   "text": "जन्म के बाद बदन पर पीप वाले दाने थे, पीएचसी की दवा से ठीक हो गए, आज चमड़ी साफ है।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B080",
+   "text": "माँ को बताया कि बच्चे के बदन पर पीप वाले दाने या फुंसियाँ दिखें तो तुरंत एएनएम को बुलाना।",
+   "visit_type": "newborn",
+   "target": "NB_PUSTULES",
+   "mentions": [
+    {
+     "sign": "NB_PUSTULES",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "B081",
+   "text": "बच्चे की आँख से पीप आ रही है और पलकें आपस में चिपकी हुई हैं, अभी भी वैसा ही है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B082",
+   "text": "लल्ला की दोनों आँखों से गाढ़ा मवाद निकल रहा है और आँख लाल भी है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B083",
+   "text": "इसकी बाईं आँख में पीला गाढ़ा पीप जमा है, सुबह साफ किया फिर भी दोबारा आ गया।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B084",
+   "text": "बहू के बच्चे का वज़न ठीक है और दूध भी ठीक पी रहा है, पर आँखों से अभी भी पीप निकल रही है, पीएचसी में दिखाना है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B085",
+   "text": "आँखें साफ हैं, न कीचड़ है न पीप, बच्चा आराम से आँख खोलता है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B086",
+   "text": "बच्चे की आँख में कोई मवाद नहीं है, पलकें भी चिपक नहीं रहीं।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "B087",
+   "text": "इसकी आँखों से पीप नहीं आ रही, लेकिन बदन पर पीप वाली फुंसियाँ निकली हैं।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "absent"
+    },
+    {
+     "sign": "NB_PUSTULES",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "B088",
+   "text": "दो दिन पहले आँख से पीप आती थी, ड्रॉप डालने के बाद रुक गई, अब आँख साफ है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B089",
+   "text": "जन्म के समय बच्चे की आँख में पीप थी, पीएचसी की दवा से ठीक हुई, आज आँख बिल्कुल साफ है।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "B090",
+   "text": "दादी को समझाया कि आँख में पीप या चिपचिपाहट दिखे तो सुरमा मत लगाना, बच्चे को सीधे अस्पताल ले आना।",
+   "visit_type": "newborn",
+   "target": "NB_EYE_PUS",
+   "mentions": [
+    {
+     "sign": "NB_EYE_PUS",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "C001",
+   "text": "बच्चा आज सुबह से दूध नहीं पी रहा, छाती से लगाओ तो मुंह फेर लेता है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C002",
+   "text": "इससे पानी का एक घूंट भी नहीं निगला जा रहा, चम्मच से डालो तो मुंह से बह जाता है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C003",
+   "text": "आज दूसरी बार घर गई, बच्चे का टेम्परेचर नापा, सब सामान्य है पर दूध बिल्कुल नहीं पी रहा, मां परेशान है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C004",
+   "text": "मां बोल रही है कि सुबह से बच्चे ने एक बार भी दूध नहीं लिया, अभी भी मुंह बंद रखता है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C005",
+   "text": "लइका दूध पियत है, ठीक से पकड़ता भी है, कउनो दिक्कत नाहीं।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C006",
+   "text": "मैंने आज बच्चे का वजन लिया, पूरे चार किलो है, दूध भी अच्छे से पी रहा है, पीएचसी जाने की जरूरत नहीं।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C007",
+   "text": "बच्चा दूध तो ठीक से पी रहा है, पर आज सुबह से बहुत सुस्त है, उठता ही नहीं।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "absent"
+    },
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C008",
+   "text": "बहू का बच्चा कल दूध नहीं पी रहा था, डॉक्टर को दिखाया, अब ठीक से पी रहा है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C009",
+   "text": "पिछले हफ्ते दो दिन तक इससे दूध पिया नहीं गया था, पीएचसी में सुई लगी, उसके बाद से सब ठीक है।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C010",
+   "text": "अगर बच्चा दूध पीना बंद कर दे या पानी भी न निगल पाए तो फौरन पीएचसी ले जाना।",
+   "visit_type": "child",
+   "target": "CH_CANNOT_DRINK",
+   "mentions": [
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "C011",
+   "text": "बच्चा जो भी पीता है तुरंत उल्टी कर देता है, दूध हो या पानी, कुछ पेट में रुकता नहीं।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C012",
+   "text": "सुबह से जो भी खिलाया सब बाहर आ गया, अभी थोड़ी देर पहले फिर उल्टी हुई, पेट में कुछ नहीं टिक रहा।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C013",
+   "text": "बहू बोली कि बच्चा जो भी खाता है उगल देता है, आज चार बार हो चुका है, अभी भी रुका नहीं।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C014",
+   "text": "आज वजन लिया तो तीन किलो आठ सौ निकला, लेकिन जो पिलाओ सब उलट देता है, अभी भी उल्टी कर रहा है।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C015",
+   "text": "बच्चे को उल्टी बिल्कुल नहीं हो रही, जो खाता है पेट में रुकता है, आज खेल भी रहा है।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C016",
+   "text": "आज बच्चे को देखा, उल्टी नहीं हो रही, दूध पेट में रुक रहा है, वजन भी बढ़ा है, अगले हफ्ते फिर आऊंगी।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C017",
+   "text": "उल्टी तो नहीं हो रही है, पर बच्चे से आज दूध पिया ही नहीं जा रहा, मुंह नहीं खोलता।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "absent"
+    },
+    {
+     "sign": "CH_CANNOT_DRINK",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C018",
+   "text": "दो दिन पहले इसे बहुत उल्टियां हुईं, सब निकल जाता था, पर ओआरएस और दवा के बाद अब बंद है।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C019",
+   "text": "कल रात तक बच्चा जो पीता था उलट देता था, दवा के बाद रुक गया, अब दूध पेट में ठहरता है।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C020",
+   "text": "अगर बच्चा जो भी पिए सब उल्टी कर दे तो इंतजार मत करना, उसी वक्त अस्पताल ले जाना।",
+   "visit_type": "child",
+   "target": "CH_VOMITS_EVERYTHING",
+   "mentions": [
+    {
+     "sign": "CH_VOMITS_EVERYTHING",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "C021",
+   "text": "बच्चे को अभी दौरा पड़ रहा है, हाथ पैर अकड़ गए हैं और आंखें ऊपर चढ़ गई हैं।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C022",
+   "text": "आज सुबह से दो बार झटके आ चुके हैं, बच्चा कांपता है और मुंह से झाग निकल रहा है।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C023",
+   "text": "इसको फिर से फिट आया है, शरीर अकड़ रहा है, मां चिल्ला रही है, हमने एंबुलेंस बुला ली है।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C024",
+   "text": "घर पहुंची तो देखा बच्चे का बदन तप रहा है और उसे झटके आ रहे हैं, टेम्परेचर नापा तो बहुत ज्यादा आया।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C025",
+   "text": "बच्चे को दौरा नहीं पड़ा, झटके भी नहीं आए, बस थोड़ा बुखार है।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C026",
+   "text": "दौरा वौरा कुछ नहीं है दीदी, झटके भी नहीं आए, पर बच्चा आज बहुत सुस्त लग रहा है।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "absent"
+    },
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C027",
+   "text": "आज दोपहर बच्चे को देखने गई, वजन ठीक है, टीका लगा है, दौरा या झटके कुछ नहीं आए, मां ने बताया।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C028",
+   "text": "परसों रात इसे बुखार में झटके आए थे, अस्पताल में दवा मिली, उसके बाद दोबारा नहीं आए।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C029",
+   "text": "पिछले महीने एक बार दौरा पड़ा था, तब से कुछ नहीं हुआ, दवा चल रही है, अब बच्चा ठीक है।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C030",
+   "text": "अगर बच्चे का बदन अकड़ने लगे या झटके आएं तो उसे करवट पर लिटाना और तुरंत अस्पताल ले जाना।",
+   "visit_type": "child",
+   "target": "CH_CONVULSION",
+   "mentions": [
+    {
+     "sign": "CH_CONVULSION",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "C031",
+   "text": "बच्चा आज सुबह से बिल्कुल सुस्त पड़ा है, बुलाओ तो आंख भी नहीं खोलता।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C032",
+   "text": "इनको जगाने पर भी होश नहीं आ रहा, हिलाओ तो भी कोई हरकत नहीं करता, बेहोश जैसा लग रहा है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C033",
+   "text": "बच्चा गोद में निढाल हो गया है, न रोता है न हिलता है, अभी भी आंखें नहीं खोल रहा।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C034",
+   "text": "आज घर गई, वजन और टेम्परेचर देखा, पर आवाज लगाने पर भी बच्चा कोई असर नहीं दिखाता, बस आंख बंद किए पड़ा है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "id": "C035",
+   "text": "बच्चा एकदम चुस्त है, बुलाओ तो देखता है, हंसता भी है, सुस्ती बिल्कुल नहीं है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C036",
+   "text": "आज वजन सात किलो निकला, बच्चा पूरा होश में है, आंखें खोलकर सबको देख रहा है, सुस्ती जैसा कुछ नहीं, अगली विजिट मंगलवार को।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "id": "C037",
+   "text": "बच्चा अब सुस्त नहीं है, आंखें खोलकर देखता है, कल रात जो दौरा पड़ा था उसके बाद अब ठीक है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "absent"
+    },
+    {
+     "sign": "CH_CONVULSION",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C038",
+   "text": "कल दोपहर तक बच्चा बहुत सुस्त था, ग्लूकोज चढ़ा तो आज चुस्त हो गया है, अब खेलता है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C039",
+   "text": "पिछले हफ्ते बुखार में बच्चा बेहोश हो गया था, तब अस्पताल में भर्ती किया, अब होश में है और ठीक है।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "past"
+    }
+   ]
+  },
+  {
+   "id": "C040",
+   "text": "अगर बच्चा आवाज देने पर भी न उठे या बेहोश सा लगे तो बिल्कुल देर मत करना, सीधे अस्पताल ले जाना।",
+   "visit_type": "child",
+   "target": "CH_LETHARGIC",
+   "mentions": [
+    {
+     "sign": "CH_LETHARGIC",
+     "status": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "C041",
+   "text": "सीमा देवी का वजन आज बावन किलो निकला, आयरन की गोली रोज खा रही हैं।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C042",
+   "text": "बहू को कैल्शियम की गोली दूध के साथ लेना समझा दिया है, अगली जाँच मंगलवार को होगी।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C043",
+   "text": "आज पीएचसी में इनके खून की जाँच करवाई है, रिपोर्ट परसों तक मिल जाएगी।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C044",
+   "text": "पड़ोस की कमला को खून चढ़ाना पड़ा था, वो अस्पताल में है, यहाँ तो बस इस बहू का वजन लेना था।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C045",
+   "text": "रेखा ने बताया कि वो रोज दाल, हरी सब्जी और गुड़ खा रही है, आराम भी पूरा मिल रहा है।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C046",
+   "text": "सबको समझाया कि आयरन की गोली खून बनाने में मदद करती है, इसलिए बहू को रोज खानी है।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C047",
+   "text": "आज इनके आठवें महीने की जाँच हुई, वजन ठीक बढ़ रहा है, अगली तारीख पंद्रह दिन बाद की लिखी है।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C048",
+   "text": "इनको टीटी का दूसरा टीका लग चुका है, कार्ड में तारीख भर दी है, अब बस गोली रोज खानी है।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C049",
+   "text": "गोद भराई की बात चल रही थी, मैंने परिवार को कहा कि खाना समय पर देना और भारी काम मत कराना।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C050",
+   "text": "गाँव में रक्तदान शिविर लगा है, मैंने सबको खबर दे दी, ये बहू तो बस जाँच के लिए आई थी।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C051",
+   "text": "संगीता की सातवें महीने की जाँच में बीपी नापा, एक सौ दस बटा सत्तर आया, वजन भी लिख लिया।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C052",
+   "text": "सास के लिए बुखार की गोली पीएचसी से मँगवाई है, बहू की आयरन की गोलियाँ भी साथ दे दीं।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C053",
+   "text": "रीना को बताया कि प्रसव अस्पताल में ही कराना है, जननी सुरक्षा के कागज और बैंक खाते की बात समझाई।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C054",
+   "text": "पति का और इनका खून का ग्रुप पीएचसी में जँचवाना है, बुधवार को साथ चलेंगे।",
+   "visit_type": "antenatal",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C055",
+   "text": "बच्ची का वजन आज दो किलो आठ सौ ग्राम है, माँ का दूध ठीक से पी रही है।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C056",
+   "text": "बच्चे को छह दिन हुए, नाभि पर कुछ नहीं लगाना है, ये बात दादी को भी समझा दी।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C057",
+   "text": "आज इक्कीसवें दिन की जाँच हुई, बच्चा हर दो घंटे में दूध पी रहा है, माँ भी आराम से है।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C058",
+   "text": "बच्चे को अस्पताल में पहले ही दिन बीसीजी और पोलियो की बूँद लग गई थी, कार्ड में चढ़ गया।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C059",
+   "text": "आशा किट में बुखार की गोली का स्टॉक कम है, एएनएम दीदी से मँगवाई है, नवजात का वजन आज ले लिया।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C060",
+   "text": "माँ ने बताया कि बच्चा रात में तीन बार दूध के लिए जागता है, मैंने कहा जब माँगे तब पिलाओ।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C061",
+   "text": "छठे दिन की मुलाकात में मैंने माँ को बच्चे के साथ कंगारू मदर केयर करना दिखाया।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C062",
+   "text": "गाँव में चुनाव का बुखार चढ़ा हुआ है, फिर भी मैं दोपहर में नवजात का वजन लेने उनके घर गई।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C063",
+   "text": "माँ को समझाया कि छह महीने तक सिर्फ अपना दूध पिलाना है, पानी या घुट्टी कुछ नहीं देना।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C064",
+   "text": "पहले हफ्ते नवजात को नहलाना नहीं है, मैंने गीले कपड़े से पोंछने को कहा और टोपी पहनाए रखने को।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C065",
+   "text": "नवजात की एड़ी से खून का सैंपल जाँच के लिए कल ले लिया गया था, रिपोर्ट लेने मैं पीएचसी जाऊँगी।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C066",
+   "text": "गुड़िया की माँ ने बताया कि नामकरण रविवार को है, मैंने उससे पहले टीके की तारीख याद दिलाई।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C067",
+   "text": "बच्चे के पापा ने खून पसीना एक करके घर में नया पालना बनवाया, माँ अब बच्चे को आराम से दूध पिला रही है।",
+   "visit_type": "newborn",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C068",
+   "text": "चार साल की पूजा का वजन सोलह किलो है, खाना ठीक खा रही है, अगली बार बीस दिन बाद वजन लेंगे।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C069",
+   "text": "बच्चे को आज विटामिन ए की खुराक पिलाई और आँगनवाड़ी का दलिया रोज देने को कहा।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C070",
+   "text": "सोनू का खसरे का टीका अभी बाकी है, अगले बुधवार को टीकाकरण दिवस पर ले आना।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C071",
+   "text": "किट में बुखार की सिरप का नया स्टॉक आया है, मैंने गिनकर रख लिया, आज बस बच्चों का वजन लिया।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C072",
+   "text": "बच्चे के मामा की खून की जाँच हुई थी, वो शहर में हैं, यहाँ बच्चे को बस आयरन की सिरप देनी है।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C073",
+   "text": "रीतू को डेढ़ साल में चलना आ गया है, माँ ने बताया कि वो बोलने भी लगी है।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C074",
+   "text": "बच्चे को रोज दो बार दाल चावल, अंडा और केला देना है, मैंने माँ को थाली की सलाह दी।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C075",
+   "text": "डॉक्टर साहब कल दौरे पर आ रहे हैं, इसलिए सब बच्चों के टीकाकरण कार्ड मैंने इकट्ठा कर लिए हैं।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C076",
+   "text": "बच्चे को साबुन से हाथ धोना सिखाया, माँ ने कहा अब रोज खाने से पहले करवाएगी।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C077",
+   "text": "तीन साल के मोहन को आज कृमि की गोली दी, माँ को बताया कि खाना खाकर ही खिलानी है।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C078",
+   "text": "बच्चे का अन्नप्राशन हो चुका है, अब रोज मसला हुआ केला और खिचड़ी देना शुरू कर दिया है।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C079",
+   "text": "पिछले हफ्ते पीएचसी में इसकी खून की जाँच कराई थी, रिपोर्ट ठीक आई, बस आयरन सिरप जारी रखनी है।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  },
+  {
+   "id": "C080",
+   "text": "दो महीने बाद इसका बूस्टर लगना है, मैंने तारीख कार्ड पर पेंसिल से लिख दी है, भूलना मत।",
+   "visit_type": "child",
+   "target": "none",
+   "mentions": []
+  }
+ ]
+}
