@@ -1,0 +1,13 @@
+{
+  "id": "058-fever-tag-question",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है न",
+  "gloss": "there is fever, isn't it",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

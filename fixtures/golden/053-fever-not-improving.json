@@ -1,0 +1,13 @@
+{
+  "id": "053-fever-not-improving",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार ठीक नहीं हो रहा",
+  "gloss": "fever is not getting better",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

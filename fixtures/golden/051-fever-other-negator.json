@@ -1,0 +1,13 @@
+{
+  "id": "051-fever-other-negator",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है दवा नहीं ली",
+  "gloss": "has fever, did not take medicine",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

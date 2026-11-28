@@ -1,0 +1,10 @@
+{
+  "id": "077-fits-in-village",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "गाँव में दौरा पड़ा",
+  "gloss": "a fit happened in the village",
+  "red": [
+    "ANC_FITS"
+  ]
+}

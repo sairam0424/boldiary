@@ -1,0 +1,10 @@
+{
+  "id": "067-bleeding-question",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "क्या खून आ रहा है",
+  "gloss": "is there bleeding",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

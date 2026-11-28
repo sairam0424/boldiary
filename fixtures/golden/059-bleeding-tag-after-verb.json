@@ -1,0 +1,10 @@
+{
+  "id": "059-bleeding-tag-after-verb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आया ना",
+  "gloss": "blood came, didn't it",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

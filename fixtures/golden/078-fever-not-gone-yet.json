@@ -1,0 +1,13 @@
+{
+  "id": "078-fever-not-gone-yet",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार अभी तक नहीं गया",
+  "gloss": "fever has not gone yet",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "075-swelling-other-negator",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सूजन है दर्द नहीं है",
+  "gloss": "has swelling, no pain",
+  "red": [
+    "ANC_SWELLING"
+  ]
+}

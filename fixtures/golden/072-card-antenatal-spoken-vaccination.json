@@ -1,0 +1,11 @@
+{
+  "id": "072-card-antenatal-spoken-vaccination",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "टीकाकरण हो गया खून आ रहा है",
+  "gloss": "vaccination done, bleeding, antenatal card",
+  "selected_id": "B01",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

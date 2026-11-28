@@ -1,0 +1,13 @@
+{
+  "id": "064-newborn-fits-for-days",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "पिछले दो दिन से झटके आ रहे हैं",
+  "gloss": "fits for the last two days, still going on",
+  "red": [
+    "NB_CONVULSION"
+  ],
+  "null": [
+    "baby_age_days"
+  ]
+}

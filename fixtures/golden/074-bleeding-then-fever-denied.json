@@ -1,0 +1,13 @@
+{
+  "id": "074-bleeding-then-fever-denied",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आया बुखार नहीं है",
+  "gloss": "blood came, no fever",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

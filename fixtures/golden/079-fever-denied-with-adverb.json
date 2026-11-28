@@ -1,0 +1,10 @@
+{
+  "id": "079-fever-denied-with-adverb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार बिल्कुल नहीं है",
+  "gloss": "no fever at all",
+  "negated": [
+    "fever"
+  ]
+}

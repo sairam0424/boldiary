@@ -1,0 +1,11 @@
+{
+  "id": "073-no-card-spoken-nutrition",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "पोषण आहार दिया और खून आ रहा है",
+  "gloss": "gave nutrition food, bleeding, no card",
+  "red": [
+    "ANC_BLEEDING",
+    "PNC_HEAVY_BLEEDING"
+  ]
+}

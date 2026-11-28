@@ -1,0 +1,13 @@
+{
+  "id": "052-bleeding-hospital-not-gone",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है अस्पताल नहीं गई",
+  "gloss": "bleeding, she did not go to hospital",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "present": [
+    "bleeding"
+  ]
+}

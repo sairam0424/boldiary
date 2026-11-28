@@ -1,0 +1,13 @@
+{
+  "id": "063-fever-last-time",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछली बार बुखार आया",
+  "gloss": "fever came last time",
+  "check": [
+    "ANC_FEVER"
+  ],
+  "symptoms_uncertain": [
+    "fever"
+  ]
+}

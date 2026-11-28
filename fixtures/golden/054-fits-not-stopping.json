@@ -1,0 +1,10 @@
+{
+  "id": "054-fits-not-stopping",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "झटके बंद नहीं हो रहे",
+  "gloss": "the fits are not stopping",
+  "red": [
+    "ANC_FITS"
+  ]
+}

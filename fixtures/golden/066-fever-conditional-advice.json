@@ -1,0 +1,13 @@
+{
+  "id": "066-fever-conditional-advice",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगर बुखार आए तो अस्पताल जाना",
+  "gloss": "if fever comes, go to hospital",
+  "check": [
+    "ANC_FEVER"
+  ],
+  "symptoms_uncertain": [
+    "fever"
+  ]
+}

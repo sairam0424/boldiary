@@ -1,0 +1,16 @@
+{
+  "id": "060-fever-regional-negator",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नाहीं है",
+  "gloss": "no fever, in a regional word",
+  "check": [
+    "ANC_FEVER"
+  ],
+  "negated": [
+    "fever"
+  ],
+  "symptoms_uncertain": [
+    "fever"
+  ]
+}

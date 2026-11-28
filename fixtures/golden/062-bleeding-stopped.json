@@ -1,0 +1,13 @@
+{
+  "id": "062-bleeding-stopped",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आना बंद हो गया",
+  "gloss": "the bleeding has stopped",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

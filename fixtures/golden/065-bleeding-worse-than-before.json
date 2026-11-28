@@ -1,0 +1,13 @@
+{
+  "id": "065-bleeding-worse-than-before",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पहले से ज़्यादा खून आ रहा है",
+  "gloss": "more bleeding than before",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "present": [
+    "bleeding"
+  ]
+}

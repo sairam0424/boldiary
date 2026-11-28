@@ -1,0 +1,11 @@
+{
+  "id": "056-newborn-fever-and-not-feeding",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चा बुखार है दूध बिल्कुल नहीं पी रहा",
+  "gloss": "baby has fever and does not drink milk",
+  "red": [
+    "NB_COLD_OR_FEVER",
+    "NB_NOT_FEEDING"
+  ]
+}
