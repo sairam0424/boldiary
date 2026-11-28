@@ -1,0 +1,13 @@
+{
+  "id": "161-bleeding-not-much",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है ज़्यादा नहीं है",
+  "gloss": "bleeding, not much",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "present": [
+    "bleeding"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "160-fever-still-not-eating",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है फिर भी नहीं खा रही",
+  "gloss": "there is fever, still she is not eating",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

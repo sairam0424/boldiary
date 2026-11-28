@@ -1,0 +1,13 @@
+{
+  "id": "154-fever-not-letting-go",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नहीं छोड़ रहा",
+  "gloss": "the fever is not leaving",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

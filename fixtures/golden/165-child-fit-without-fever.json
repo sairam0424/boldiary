@@ -1,0 +1,10 @@
+{
+  "id": "165-child-fit-without-fever",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चे को फिट आया बिना बुखार के",
+  "gloss": "the child had a fit without fever",
+  "red": [
+    "CH_CONVULSION"
+  ]
+}

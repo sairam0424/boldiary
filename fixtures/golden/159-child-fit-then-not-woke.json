@@ -1,0 +1,10 @@
+{
+  "id": "159-child-fit-then-not-woke",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चे को दौरा आया फिर नहीं उठा",
+  "gloss": "the child had a fit, then did not wake up",
+  "red": [
+    "CH_CONVULSION"
+  ]
+}

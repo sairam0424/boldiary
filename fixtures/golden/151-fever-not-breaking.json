@@ -1,0 +1,13 @@
+{
+  "id": "151-fever-not-breaking",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नहीं टूट रहा",
+  "gloss": "the fever is not breaking",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "171-neither-fever-nor-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "ना तो बुखार है ना खून आ रहा है",
+  "gloss": "neither fever nor bleeding: the second phrase stays a yellow check",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

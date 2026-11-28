@@ -1,0 +1,13 @@
+{
+  "id": "152-swelling-not-subsiding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सूजन नहीं बैठ रही",
+  "gloss": "the swelling is not going down",
+  "red": [
+    "ANC_SWELLING"
+  ],
+  "present": [
+    "swelling"
+  ]
+}

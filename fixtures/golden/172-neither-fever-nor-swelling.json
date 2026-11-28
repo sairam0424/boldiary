@@ -1,0 +1,13 @@
+{
+  "id": "172-neither-fever-nor-swelling",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न तो बुखार है न सूजन है",
+  "gloss": "neither fever nor swelling: the second phrase stays a yellow check",
+  "check": [
+    "ANC_SWELLING"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

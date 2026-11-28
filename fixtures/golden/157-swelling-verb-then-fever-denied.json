@@ -1,0 +1,16 @@
+{
+  "id": "157-swelling-verb-then-fever-denied",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पैर सूज गया बुखार नहीं है",
+  "gloss": "the leg swelled up, there is no fever",
+  "red": [
+    "ANC_SWELLING"
+  ],
+  "present": [
+    "swelling"
+  ],
+  "negated": [
+    "fever"
+  ]
+}

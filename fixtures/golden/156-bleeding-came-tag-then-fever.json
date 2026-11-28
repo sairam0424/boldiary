@@ -1,0 +1,15 @@
+{
+  "id": "156-bleeding-came-tag-then-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आया ना और बुखार भी है",
+  "gloss": "blood came, didn't it, and there is fever too",
+  "red": [
+    "ANC_BLEEDING",
+    "ANC_FEVER"
+  ],
+  "present": [
+    "bleeding",
+    "fever"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "174-fever-never-came",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार कभी नहीं आया",
+  "gloss": "the fever never came",
+  "negated": [
+    "fever"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "168-fever-tag-na-with-rest",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है न दवा दे दी",
+  "gloss": "there is fever, isn't it, gave medicine",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "170-swelling-tag-then-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पैर सूज गए हैं न और खून भी आ रहा है",
+  "gloss": "the legs are swollen, aren't they, and there is bleeding too",
+  "red": [
+    "ANC_BLEEDING",
+    "ANC_SWELLING"
+  ],
+  "present": [
+    "bleeding",
+    "swelling"
+  ]
+}

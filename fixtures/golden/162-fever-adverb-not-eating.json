@@ -1,0 +1,13 @@
+{
+  "id": "162-fever-adverb-not-eating",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है अब भी नहीं खा रही",
+  "gloss": "there is fever, even now she is not eating",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

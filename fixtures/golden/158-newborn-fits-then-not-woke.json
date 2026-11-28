@@ -1,0 +1,10 @@
+{
+  "id": "158-newborn-fits-then-not-woke",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे को झटके आए फिर नहीं उठा",
+  "gloss": "the baby had fits, then did not wake up",
+  "red": [
+    "NB_CONVULSION"
+  ]
+}

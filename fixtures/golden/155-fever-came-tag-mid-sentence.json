@@ -1,0 +1,13 @@
+{
+  "id": "155-fever-came-tag-mid-sentence",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार आया ना तो दवा दी",
+  "gloss": "fever came, didn't it, so gave medicine",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

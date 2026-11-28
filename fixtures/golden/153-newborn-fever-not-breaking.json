@@ -1,0 +1,13 @@
+{
+  "id": "153-newborn-fever-not-breaking",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चे का बुखार नहीं टूट रहा",
+  "gloss": "the baby's fever is not breaking",
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}

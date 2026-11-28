@@ -1,0 +1,13 @@
+{
+  "id": "167-bleeding-flowed-tag",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून बहा ना",
+  "gloss": "blood flowed, didn't it",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "present": [
+    "bleeding"
+  ]
+}

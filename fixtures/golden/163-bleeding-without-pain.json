@@ -1,0 +1,13 @@
+{
+  "id": "163-bleeding-without-pain",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है बिना दर्द के",
+  "gloss": "bleeding without pain",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "present": [
+    "bleeding"
+  ]
+}

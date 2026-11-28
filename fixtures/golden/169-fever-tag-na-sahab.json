@@ -1,0 +1,13 @@
+{
+  "id": "169-fever-tag-na-sahab",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है न साहब",
+  "gloss": "there is fever, isn't it, sir",
+  "red": [
+    "ANC_FEVER"
+  ],
+  "present": [
+    "fever"
+  ]
+}
