@@ -56,6 +56,8 @@ The first build needs the internet: it downloads the base image, a system packag
 - A record and its transcript are stored only after you confirm, in a SQLite file in the `boldiary-data` volume (mounted at `/data`).
 - The spoken read-back is synthesised on the device and kept in memory only; it is never written to disk. Only the fixed prompts (for example the save confirmation) are cached as WAV files in `/data/tts-cache`.
 - `docker compose down -v` deletes the volume, and with it both.
+- No transcript text is written to the server logs, whatever `BOLDIARY_LOG_LEVEL` is set to, `DEBUG` included.
+- There is no sign-in. The app is meant for one machine on a trusted network: `docker-compose.yml` publishes port 3000 on every network interface of the host, so anyone who can reach port 3000 can read the saved visits. To keep it to this one machine, change the `ports` line in `docker-compose.yml` to `"127.0.0.1:3000:3000"` (the microphone only works on `localhost` anyway).
 - No analytics, no CDN, no calls out at run time. No claim is made about the DPDP Act 2023.
 
 ## Limits
