@@ -237,3 +237,35 @@ export function rowsFromRecord(record, { t, todayIso, draftSource }) {
   }
   return rows;
 }
+
+export const AUTO_READBACK_DELAY_MS = 1500;
+
+export const ASK_TOAST = Object.freeze({
+  which_field: "correct.unclear",
+  one_at_a_time: "correct.multi",
+  need_value: "field.required",
+  repeat: "mic.no_speech",
+  reask: "confirm.prompt",
+  name_pick: "ask.name_pick",
+});
+
+const REPLY_ACTION = Object.freeze({
+  patch: "patch",
+  confirm: "confirm",
+  ignore: "ignore",
+  stop_tts: "stop",
+});
+const MAX_VOICE_CORRECTIONS = 3;
+const MAX_VOICE_TIMEOUTS = 2;
+
+// What the page does with one reply from /api/reply; an unknown command is ignored, never acted on.
+export function replyAction(command) {
+  if (command.kind === "ask")
+    return { action: "ask", toastKey: ASK_TOAST[command.ask] || null };
+  return { action: REPLY_ACTION[command.kind] || "ignore", toastKey: null };
+}
+
+// After 3 corrections or 2 silent turns the spoken loop stops and the buttons take over.
+export function voiceTurnAllowed({ corrections, timeouts }) {
+  return corrections < MAX_VOICE_CORRECTIONS && timeouts < MAX_VOICE_TIMEOUTS;
+}
