@@ -60,8 +60,8 @@ export function toFrames(samples, padMs = DEFAULT_PAD_MS) {
 export class ClipFeeder {
   constructor({
     sendFrame,
-    setTimeoutImpl = setTimeout,
-    clearTimeoutImpl = clearTimeout,
+    setTimeoutImpl = (...args) => setTimeout(...args), // not bare: a method call on `this` is illegal for the native one
+    clearTimeoutImpl = (...args) => clearTimeout(...args),
     paceMs = FRAME_MS,
   }) {
     this._sendFrame = sendFrame;

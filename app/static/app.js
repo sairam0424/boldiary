@@ -1,30 +1,56 @@
 // BolDiary page controller. One immutable `model`, replaced on every change; the server is stateless
-// and the browser holds the draft (C4). The read-back, confirm and correct loop is added on top.
-import { createApi } from "./modules/api.js";
+// and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
+// voice, by a sample clip, by typing or by the buttons.
+import { ApiError, createApi } from "./modules/api.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
+import { Player } from "./modules/player.js";
+import { mapMicError, probeMic } from "./modules/probe.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
+  AUTO_READBACK_DELAY_MS,
   formatTimer,
   mergeDanger,
   pushLevel,
+  replyAction,
   rowsFromRecord,
+  voiceTurnAllowed,
 } from "./modules/view-model.js";
 import { SttSession, wsUrl } from "./modules/ws-client.js";
+import { ClipFeeder, parseWav, toFrames } from "./modules/wav.js";
 
 const STATUS_POLL_MS = 2000;
 const STATUS_POLL_MAX = 60;
 const TIMER_TICK_MS = 250;
+const SAMPLE_PACE_MS = 100;
+const SAMPLE_END_MS = 1500; // the server normally ends a clip turn by itself; this is the backstop
 const IST = "Asia/Kolkata";
+const SAMPLE_VISIT = "demo_visit_laxmi";
+const SAMPLE_CORRECTION = "demo_correction_followup";
+const SAMPLE_CONFIRM = "demo_confirm_haan";
+const SAMPLE_BUTTON_STATES = new Set([
+  "review",
+  "readback",
+  "awaiting-confirm",
+]);
 // Shown if the dictionary cannot be fetched, so the one line users wait for is never a bare key.
 const FALLBACK_DICT = Object.freeze({ "status.ready": "सब कुछ तैयार है" });
 
 const $ = (id) => document.getElementById(id);
 const api = createApi();
 const hub = new AudioHub();
-const rawAudio = new URLSearchParams(location.search).get("raw") === "1";
+// The classes keep these timer functions as properties and call them as methods; the native ones
+// refuse that ("Illegal invocation"), so they are handed over wrapped.
+const timers = Object.freeze({
+  setTimeoutImpl: (...args) => setTimeout(...args),
+  clearTimeoutImpl: (...args) => clearTimeout(...args),
+});
+const player = new Player({ hub, ...timers });
+const query = new URLSearchParams(location.search);
+const rawAudio = query.get("raw") === "1";
+const paceMs = query.get("pace") === "0" ? 0 : SAMPLE_PACE_MS;
 
 let model = Object.freeze({
   t: (key) => key,
@@ -37,21 +63,53 @@ let model = Object.freeze({
   partialText: "",
   levels: [],
   listening: false,
+  corrections: 0,
+  timeouts: 0,
 });
 const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
 };
 
+let state = "booting";
+let micUsable = false;
 let capture = null;
 let session = null;
+let feeder = null;
+let turn = null; // {mode: "report"|"confirm"|"correct", sample: boolean} while a turn is open
+let turnToken = 0; // a turn that was abandoned while it was starting must not go on
 let turnTimers = [];
+let sampleEndTimer = null;
+let readbackTimer = null;
+let speechRun = 0; // a newer read-back or an interrupt makes an older one stop acting
+let draftSeq = 0; // a reply that comes back after the draft changed is dropped
+let saving = false;
+let fixtureList = null;
+const clipCache = new Map();
 
 const todayIso = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: IST }).format(new Date());
 
 function go(name) {
+  state = name;
   setState(name);
   $("status").textContent = model.t(STATE_TEXT_KEY[name]);
+  syncControls();
+}
+
+function syncControls() {
+  const { draft } = model;
+  const showing = draft !== null && state !== "thinking";
+  ui.setControls({
+    play: showing,
+    stop: state === "readback",
+    confirm: showing,
+    correct: showing,
+    sample: draft !== null && SAMPLE_BUTTON_STATES.has(state),
+    pill:
+      Boolean(turn && turn.sample) ||
+      Boolean(draft && draft.source === "sample"),
+    hint: state === "correcting" ? model.t("correct.hint") : "",
+  });
 }
 
 function showTranscript() {
@@ -88,16 +146,26 @@ function renderDraft() {
   ui.renderDanger(draft.danger, model.t);
 }
 
+async function refreshLists() {
+  const [households, visits] = await Promise.allSettled([
+    api.households(),
+    api.visits(),
+  ]);
+  update({
+    households: settledValue(households, model.households),
+    visits: settledValue(visits, model.visits),
+  });
+  renderHouseholdList();
+  ui.renderSaved({ visits: model.visits, todayIso: todayIso(), t: model.t });
+}
+
 function applyStatus(status) {
   update({ status });
   ui.renderEngine(status, model.t);
   const enabled = engineReadiness(status) !== "loading";
   $("sample-button").disabled = !enabled;
-  $("mic-button").disabled = !enabled || !micPossible();
+  $("mic-button").disabled = !enabled || !micUsable;
 }
-
-const micPossible = () =>
-  Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
 async function refreshStatus() {
   try {
@@ -135,7 +203,12 @@ async function boot() {
   });
   update({ t: createT(dict, (key) => console.warn("missing text key", key)) });
   bindEvents();
-  if (!micPossible()) ui.showError(model.t("mic.insecure"), "warn");
+  const probe = probeMic({
+    isSecureContext: window.isSecureContext,
+    mediaDevices: navigator.mediaDevices,
+  });
+  micUsable = probe.ok;
+  if (!probe.ok) ui.showError(model.t(probe.reasonKey), "warn");
   const [status, households, visits] = await Promise.allSettled([
     api.status(),
     api.households(),
@@ -161,8 +234,21 @@ async function boot() {
 
 function bindEvents() {
   $("mic-button").addEventListener("click", onMicClick);
+  $("sample-button").addEventListener("click", onSampleClick);
+  $("sample-correct-button").addEventListener("click", () =>
+    onSampleReply(SAMPLE_CORRECTION, "correcting"),
+  );
+  $("sample-confirm-button").addEventListener("click", () =>
+    onSampleReply(SAMPLE_CONFIRM, "awaiting-confirm"),
+  );
   $("typed-submit").addEventListener("click", onTypedSubmit);
   $("cancel-draft").addEventListener("click", onCancelDraft);
+  $("readback-play").addEventListener("click", onReadbackPlay);
+  $("stop-button").addEventListener("click", onStopClick);
+  $("confirm-button").addEventListener("click", onConfirmClick);
+  $("correct-button").addEventListener("click", onCorrectClick);
+  $("mute-toggle").addEventListener("click", onMuteToggle);
+  document.addEventListener("keydown", onKeyDown);
   window.addEventListener("offline", showNetwork);
   window.addEventListener("online", showNetwork);
   window.addEventListener("pagehide", releaseAudio);
@@ -182,11 +268,17 @@ function onSelectHousehold(id) {
   if (pressed) pressed.focus();
   if (model.draft) {
     const { transcript, source, wordConf } = model.draft;
-    makeDraft({ text: transcript, source, wordConf });
+    makeDraft({ text: transcript, source, wordConf, redraft: true });
   }
 }
 
-async function makeDraft({ text, source, wordConf }) {
+// A new report starts a new draft. A re-draft (a household was picked) keeps the danger signs already
+// shown and the correction counters: voice can add a sign, never remove one.
+async function makeDraft({ text, source, wordConf, redraft = false }) {
+  interruptSpeech();
+  abandonTurn();
+  draftSeq += 1;
+  const seq = draftSeq;
   go("thinking");
   try {
     const result = await api.draft({
@@ -194,7 +286,8 @@ async function makeDraft({ text, source, wordConf }) {
       beneficiaryId: model.selectedId,
       wordConf,
     });
-    const previous = model.draft ? model.draft.danger : [];
+    if (seq !== draftSeq) return;
+    const previous = redraft && model.draft ? model.draft.danger : [];
     update({
       draft: {
         record: result.record,
@@ -206,16 +299,91 @@ async function makeDraft({ text, source, wordConf }) {
         wordConf,
         danger: mergeDanger(previous, result.record.danger_signs),
       },
+      ...(redraft ? {} : { corrections: 0, timeouts: 0 }),
     });
     renderDraft();
     ui.focusRecord();
     go("review");
+    readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
   } catch (error) {
+    if (seq !== draftSeq) return;
     console.warn("draft failed", error);
     go("error");
     ui.showToast(model.t("draft.fail"));
   }
 }
+
+// ---- read-back ----
+
+function interruptSpeech() {
+  clearTimeout(readbackTimer);
+  speechRun += 1;
+  player.stop();
+}
+
+// Speaks one {text, url} item in the "readback" state. False when something newer took over.
+async function speak(item) {
+  speechRun += 1;
+  const run = speechRun;
+  go("readback");
+  try {
+    await player.play(item);
+  } catch (error) {
+    if (run === speechRun) {
+      console.warn("read-back could not be spoken", error);
+      ui.showToast(model.t("tts.degraded"));
+    }
+  }
+  return run === speechRun;
+}
+
+async function runReadback() {
+  clearTimeout(readbackTimer);
+  const { draft } = model;
+  if (!draft) return;
+  const seq = draftSeq;
+  if ((await speak(draft.readback)) && seq === draftSeq) backToAwaiting();
+}
+
+function backToAwaiting() {
+  if (!model.draft) return;
+  go("awaiting-confirm");
+  maybeOpenConfirmTurn();
+}
+
+// Only a spoken report is confirmed by voice; typed and sample drafts use the buttons (or the sample
+// buttons). After 3 corrections or 2 silent turns the buttons take over.
+function maybeOpenConfirmTurn() {
+  const { draft } = model;
+  if (!draft || draft.source !== "voice" || !voiceTurnAllowed(model)) return;
+  openLiveTurn("confirm");
+}
+
+function onReadbackPlay() {
+  hub.ensure();
+  if (!model.draft) return;
+  interruptSpeech();
+  abandonTurn();
+  runReadback();
+}
+
+function onStopClick() {
+  hub.ensure();
+  player.stop();
+}
+
+function onKeyDown(event) {
+  if (event.key === "Escape" && state === "readback") player.stop();
+}
+
+function onMuteToggle() {
+  hub.ensure();
+  const muted = !player.muted;
+  player.setMuted(muted);
+  ui.setMuteToggle(muted, model.t);
+}
+
+// ---- typed ----
 
 async function onTypedSubmit() {
   hub.ensure();
@@ -224,23 +392,165 @@ async function onTypedSubmit() {
     ui.showToast(model.t("typed.empty"));
     return;
   }
-  stopListening();
+  if (model.draft) {
+    await onTypedReply(text);
+    return;
+  }
+  abandonTurn();
   update({ finalText: text, partialText: "" });
   showTranscript();
   await makeDraft({ text, source: "typed" });
 }
 
-function onCancelDraft() {
-  api.cancel();
-  stopListening();
+async function onTypedReply(text) {
+  const { draft } = model;
+  const sentWhile = state;
+  interruptSpeech();
+  abandonTurn();
+  const seq = draftSeq;
+  try {
+    const reply = await api.reply({
+      text,
+      record: draft.record,
+      state: sentWhile,
+    });
+    if (seq !== draftSeq) return;
+    $("typed-input").value = "";
+    await applyReply(reply, "button");
+  } catch (error) {
+    if (seq !== draftSeq) return;
+    console.warn("reply failed", error);
+    ui.showToast(model.t("draft.fail"));
+    backToAwaiting();
+  }
+}
+
+// ---- replies: voice, sample and typed all end here ----
+
+async function applyReply(reply, via) {
+  const { action, toastKey } = replyAction(reply.command);
+  if (action === "patch") {
+    await applyPatch(reply);
+    return;
+  }
+  if (action === "confirm") {
+    await saveVisit(via);
+    return;
+  }
+  if (toastKey) ui.showToast(model.t(toastKey));
+  if (action === "stop") player.stop();
+  backToAwaiting();
+}
+
+async function applyPatch(reply) {
+  const { draft } = model;
+  const seq = draftSeq;
+  update({
+    draft: {
+      ...draft,
+      record: reply.record,
+      red: reply.red,
+      missing: reply.missing,
+      danger: mergeDanger(draft.danger, reply.record.danger_signs),
+    },
+    corrections: model.corrections + 1,
+  });
+  renderDraft();
+  ui.flashRows(reply.changed);
+  if (reply.speak && (!(await speak(reply.speak)) || seq !== draftSeq)) return;
+  backToAwaiting();
+}
+
+async function saveVisit(via) {
+  const { draft } = model;
+  if (!draft || saving) return;
+  saving = true;
+  interruptSpeech();
+  abandonTurn();
+  try {
+    await api.confirm({
+      record: draft.record,
+      via,
+      corrections: model.corrections,
+    });
+  } catch (error) {
+    saving = false;
+    failSave(error);
+    return;
+  }
+  saving = false;
+  finishSave();
+}
+
+function failSave(error) {
+  console.warn("save failed", error);
+  if (error instanceof ApiError && error.code === "missing_required") {
+    ui.markRowsAmber(error.fields);
+    ui.showToast(model.t("field.required"));
+    backToAwaiting();
+    return;
+  }
+  ui.showToast(model.t("save.failed"));
+  go("review");
+}
+
+function finishSave() {
+  draftSeq += 1;
   if (session) session.close();
   session = null;
-  update({ draft: null, finalText: "", partialText: "", levels: [] });
+  update({
+    draft: null,
+    selectedId: null,
+    finalText: "",
+    partialText: "",
+    levels: [],
+    corrections: 0,
+    timeouts: 0,
+  });
+  showTranscript();
+  ui.hideRecord();
+  ui.renderDanger([], model.t);
+  go("saved");
+  ui.showToast(model.t("save.done"));
+  refreshLists();
+}
+
+function onConfirmClick() {
+  hub.ensure();
+  saveVisit("button");
+}
+
+function onCorrectClick() {
+  hub.ensure();
+  if (!model.draft) return;
+  interruptSpeech();
+  abandonTurn();
+  go("correcting");
+  openLiveTurn("correct");
+}
+
+function onCancelDraft() {
+  api.cancel();
+  interruptSpeech();
+  abandonTurn();
+  draftSeq += 1;
+  if (session) session.close();
+  session = null;
+  update({
+    draft: null,
+    finalText: "",
+    partialText: "",
+    levels: [],
+    corrections: 0,
+    timeouts: 0,
+  });
   showTranscript();
   ui.hideRecord();
   ui.renderDanger([], model.t);
   go("idle");
 }
+
+// ---- turns: one at a time, over the live microphone or a sample clip ----
 
 function setMicActive(active) {
   const button = $("mic-button");
@@ -262,18 +572,56 @@ function startTurnTimers(maxTurnS) {
 function clearTurnTimers() {
   turnTimers.forEach((cancel) => cancel());
   turnTimers = [];
+  clearTimeout(sampleEndTimer);
 }
 
 function ensureSession() {
   if (!session)
-    session = new SttSession({ url: wsUrl(location), onEvent: onSttEvent });
+    session = new SttSession({
+      url: wsUrl(location),
+      onEvent: onSttEvent,
+      ...timers,
+    });
   return session;
 }
 
 function onFrame(pcm, rms) {
   if (session) session.sendFrame(pcm);
+  showLevel(rms);
+}
+
+function showLevel(rms) {
   update({ levels: pushLevel(model.levels, rms) });
   ui.drawWaveform($("waveform"), model.levels);
+}
+
+// Asks the server to end the turn and releases the microphone at once; turn_end follows.
+function endTurn() {
+  clearTurnTimers();
+  if (capture) capture.stop();
+  if (session) session.endTurn();
+  update({ listening: false });
+  setMicActive(false);
+}
+
+// The turn is over (or never got going): nothing keeps listening or feeding.
+function finishTurn() {
+  clearTurnTimers();
+  if (feeder) feeder.abort();
+  feeder = null;
+  if (capture) capture.stop();
+  capture = null;
+  turn = null;
+  update({ listening: false });
+  setMicActive(false);
+}
+
+// Drops a turn that is still open, together with its socket, so the server frees the slot.
+function abandonTurn() {
+  turnToken += 1;
+  const wasOpen = turn !== null;
+  finishTurn();
+  if (wasOpen && session) session.close();
 }
 
 async function onMicClick() {
@@ -283,71 +631,60 @@ async function onMicClick() {
     return;
   }
   ui.showError("");
-  update({ finalText: "", partialText: "", levels: [], listening: true });
+  interruptSpeech();
+  abandonTurn();
+  update({ finalText: "", partialText: "", levels: [] });
   showTranscript();
-  setMicActive(true);
   go("listening");
+  await openLiveTurn("report");
+}
+
+async function openLiveTurn(mode) {
+  turnToken += 1;
+  const token = turnToken;
+  turn = { mode, sample: false };
+  update({ listening: true });
+  setMicActive(true);
+  const mine = new MicCapture({ hub, raw: rawAudio, onFrame });
+  capture = mine;
   try {
-    capture = new MicCapture({ hub, raw: rawAudio, onFrame });
-    await capture.start();
+    await mine.start();
     const info = await ensureSession().connect();
-    session.startTurn("report");
+    if (token !== turnToken) {
+      mine.stop();
+      return;
+    }
+    session.startTurn(mode);
     startTurnTimers(info.max_turn_s);
   } catch (error) {
-    failVoiceStart(error);
+    mine.stop();
+    if (token !== turnToken) return;
+    failTurnStart(mode, error);
   }
 }
 
-// An ended turn waits for the server's turn_end; the microphone is released at once.
-function endTurn() {
-  clearTurnTimers();
-  if (capture) capture.stop();
-  if (session) session.endTurn();
-  update({ listening: false });
-  setMicActive(false);
-}
-
-function stopListening() {
-  clearTurnTimers();
-  if (capture) capture.stop();
-  if (session && model.listening) session.endTurn();
-  update({ listening: false });
-  setMicActive(false);
-}
-
-function releaseAudio() {
-  stopListening();
-  if (session) session.close();
-}
-
-const MIC_ERROR_KEY = Object.freeze({
-  NotAllowedError: "mic.denied",
-  NotFoundError: "mic.no_device",
-  NotReadableError: "mic.busy",
-  AbortError: "mic.busy",
-});
-
-function failVoiceStart(error) {
+function failTurnStart(mode, error) {
   console.warn("voice turn could not start", error);
-  stopListening();
+  abandonTurn();
   if (error && typeof error.code === "string") {
     ui.showError(model.t(WS_ERROR_KEY[error.code] || "ws.lost"));
-    go("error");
+    if (mode === "report") go("error");
+    if (error.code === "stt_unavailable") $("typed-input").focus();
     return;
   }
-  ui.showError(model.t(MIC_ERROR_KEY[error && error.name] || "mic.error"));
-  go("mic-blocked");
+  const mapped = mapMicError(error);
+  if (mode === "report") {
+    ui.showError(model.t(mapped.key));
+    go(mapped.state);
+  } else {
+    ui.showToast(model.t(mapped.key));
+  }
   $("typed-input").focus();
 }
 
 function onSttEvent(event) {
-  if (event.t === "partial") {
-    update({ partialText: event.text });
-    showTranscript();
-  } else if (event.t === "final") {
-    const joined = [model.finalText, event.text].filter(Boolean).join(" ");
-    update({ finalText: joined, partialText: "" });
-    showTranscript();
+  if (event.t === "partial" || event.t === "final") {
+    onTranscriptEvent(event);
   } else if (event.t === "turn_end") {
     onTurnEnd(event);
   } else if (event.t === "error") {
@@ -357,22 +694,57 @@ function onSttEvent(event) {
   }
 }
 
+// Only a report shows its words as they arrive; a reply turn is short and its text is not shown.
+function onTranscriptEvent(event) {
+  if (!turn || turn.mode !== "report") return;
+  if (event.t === "partial") {
+    update({ partialText: event.text });
+  } else {
+    const joined = [model.finalText, event.text].filter(Boolean).join(" ");
+    update({ finalText: joined, partialText: "" });
+  }
+  showTranscript();
+}
+
+function lostTurn(mode, code) {
+  const key = WS_ERROR_KEY[code] || "ws.lost";
+  if (mode === "report") {
+    ui.showError(model.t(key));
+    go("error");
+    return;
+  }
+  ui.showToast(model.t(key));
+  if (model.draft) go("awaiting-confirm");
+}
+
 function onSttError(event) {
-  stopListening();
-  ui.showError(model.t(WS_ERROR_KEY[event.code] || "ws.lost"));
+  const mode = turn ? turn.mode : null;
+  finishTurn();
+  if (mode === null) {
+    ui.showError(model.t(WS_ERROR_KEY[event.code] || "ws.lost"));
+  } else {
+    lostTurn(mode, event.code);
+  }
   if (event.code === "stt_unavailable") $("typed-input").focus();
 }
 
 // No retry: a dropped socket is reported and the user taps the microphone again.
 function onSttClosed(event) {
   if (event.expected || !event.midTurn) return;
-  stopListening();
-  go("error");
-  ui.showError(model.t("ws.lost"));
+  const mode = turn ? turn.mode : "report";
+  finishTurn();
+  lostTurn(mode, "closed");
 }
 
 async function onTurnEnd(event) {
-  stopListening();
+  if (!turn) return;
+  const { mode, sample } = turn;
+  finishTurn();
+  if (mode === "report") await onReportTurnEnd(event, sample);
+  else await onReplyTurnEnd(event, mode);
+}
+
+async function onReportTurnEnd(event, sample) {
   const text = (event.text || "").trim();
   if (event.reason === "no_speech" || !text) {
     go("no-speech");
@@ -381,7 +753,152 @@ async function onTurnEnd(event) {
   }
   update({ finalText: text, partialText: "" });
   showTranscript();
-  await makeDraft({ text, source: "voice", wordConf: event.words });
+  await makeDraft({
+    text,
+    source: sample ? "sample" : "voice",
+    wordConf: event.words,
+  });
+}
+
+async function onReplyTurnEnd(event, mode) {
+  const { draft } = model;
+  if (!draft) return;
+  const text = (event.text || "").trim();
+  if (event.reason === "no_speech" || !text) {
+    onSilentReplyTurn(mode);
+    return;
+  }
+  const seq = draftSeq;
+  const sentWhile = state;
+  try {
+    const reply = await api.reply({
+      text,
+      record: draft.record,
+      state: sentWhile,
+      wordConf: event.words,
+    });
+    if (seq !== draftSeq) return;
+    await applyReply(reply, "voice");
+  } catch (error) {
+    if (seq !== draftSeq) return;
+    console.warn("reply failed", error);
+    ui.showToast(model.t("draft.fail"));
+    backToAwaiting();
+  }
+}
+
+// Silence while waiting for a yes counts against the voice loop; after the second the buttons stay.
+function onSilentReplyTurn(mode) {
+  if (mode === "correct") {
+    ui.showToast(model.t("mic.no_speech"));
+    backToAwaiting();
+    return;
+  }
+  update({ timeouts: model.timeouts + 1 });
+  if (voiceTurnAllowed(model)) ui.showToast(model.t("confirm.prompt"));
+  backToAwaiting();
+}
+
+function releaseAudio() {
+  interruptSpeech();
+  abandonTurn();
+  if (session) session.close();
+}
+
+// ---- sample clips: the same socket and the same loop, with a recording instead of a microphone ----
+
+function loadClip(id) {
+  if (!clipCache.has(id)) {
+    clipCache.set(
+      id,
+      fetchClip(id).catch((error) => {
+        clipCache.delete(id);
+        throw error;
+      }),
+    );
+  }
+  return clipCache.get(id);
+}
+
+async function fetchClip(id) {
+  if (!fixtureList) fixtureList = api.fixtures();
+  const meta = (
+    await fixtureList.catch((error) => {
+      fixtureList = null;
+      throw error;
+    })
+  ).find((clip) => clip.id === id);
+  if (!meta) throw new Error(`no sample clip named ${id}`);
+  const response = await fetch(`/fixtures/audio/${id}.wav`);
+  if (!response.ok)
+    throw new Error(`sample clip ${id}: HTTP ${response.status}`);
+  const frames = toFrames(parseWav(await response.arrayBuffer()));
+  return { mode: meta.mode, frames };
+}
+
+function frameRms(pcm) {
+  const samples = new Int16Array(pcm);
+  let sum = 0;
+  for (const sample of samples) sum += sample * sample;
+  return Math.sqrt(sum / samples.length) / 32768;
+}
+
+function sendClipFrame(pcm) {
+  const accepted = session ? session.sendFrame(pcm) : false;
+  if (accepted) showLevel(frameRms(pcm));
+  return accepted;
+}
+
+async function startClipTurn(clipId) {
+  turnToken += 1;
+  const token = turnToken;
+  try {
+    const clip = await loadClip(clipId);
+    const info = await ensureSession().connect();
+    if (token !== turnToken) return;
+    turn = { mode: clip.mode, sample: true };
+    update({ levels: [] });
+    syncControls();
+    session.startTurn(clip.mode);
+    startTurnTimers(info.max_turn_s);
+    const mine = new ClipFeeder({ sendFrame: sendClipFrame, paceMs, ...timers });
+    feeder = mine;
+    mine.feed(clip.frames).then(() => {
+      if (feeder !== mine) return;
+      sampleEndTimer = setTimeout(endTurn, SAMPLE_END_MS);
+    });
+  } catch (error) {
+    if (token !== turnToken) return;
+    console.warn("sample clip could not be played", error);
+    abandonTurn();
+    if (error && error.code === "stt_unavailable") {
+      ui.showError(model.t(WS_ERROR_KEY.stt_unavailable));
+      $("typed-input").focus();
+    } else {
+      ui.showToast(model.t("draft.fail"));
+    }
+    if (!model.draft) go("error");
+  }
+}
+
+async function onSampleClick() {
+  hub.ensure();
+  if (micUsable) ui.showError(""); // the "no microphone here" notice stays
+  interruptSpeech();
+  abandonTurn();
+  update({ finalText: "", partialText: "", levels: [] });
+  showTranscript();
+  go("listening");
+  await startClipTurn(SAMPLE_VISIT);
+}
+
+async function onSampleReply(clipId, nextState) {
+  hub.ensure();
+  if (!model.draft) return;
+  interruptSpeech();
+  abandonTurn();
+  go(nextState);
+  await startClipTurn(clipId);
 }
 
 boot().catch((error) => {

@@ -21,6 +21,21 @@ REPO = Path(__file__).resolve().parents[2]
 SPAWN_PORT = 3199
 SPAWN_TIMEOUT_S = 60
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+STT_WAIT_S = 60
+
+# Counts the sources the page starts and stops, so a test can tell that a read-back really played.
+SPY_AUDIO_JS = """
+window.__starts = 0;
+window.__stops = 0;
+(() => {
+  const proto = window.AudioBufferSourceNode && AudioBufferSourceNode.prototype;
+  if (!proto) return;
+  const start = proto.start;
+  const stop = proto.stop;
+  proto.start = function (...args) { window.__starts += 1; return start.apply(this, args); };
+  proto.stop = function (...args) { window.__stops += 1; return stop.apply(this, args); };
+})();
+"""
 
 
 @dataclass
@@ -87,6 +102,38 @@ def browser() -> Iterator[Browser]:
             yield chromium
         finally:
             chromium.close()
+
+
+def _status(url: str) -> dict[str, Any]:
+    parts = urlsplit(url)
+    conn = http.client.HTTPConnection(parts.hostname or "127.0.0.1", parts.port or 80, timeout=3)
+    try:
+        conn.request("GET", "/api/status")
+        body: dict[str, Any] = json.loads(conn.getresponse().read())
+        return body
+    except (OSError, ValueError):
+        return {}
+    finally:
+        conn.close()
+
+
+@pytest.fixture
+def spy_audio_js() -> str:
+    return SPY_AUDIO_JS
+
+
+@pytest.fixture
+def require_stt(base_url: str) -> None:
+    """Sample visits need the real speech engines: wait until both report ready, else fail."""
+    deadline = time.monotonic() + STT_WAIT_S
+    while time.monotonic() < deadline:
+        status = _status(base_url)
+        stt = status.get("stt") or {}
+        tts = status.get("tts") or {}
+        if stt.get("state") == "ready" and tts.get("state") == "ready":
+            return
+        time.sleep(1)
+    pytest.fail("sample tests need the container: set BOLDIARY_URL")
 
 
 OpenUi = Callable[..., UiPage]

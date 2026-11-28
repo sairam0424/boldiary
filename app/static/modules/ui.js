@@ -6,6 +6,11 @@ const WAVE_BAR_PX = 4;
 const WAVE_GAP_PX = 2;
 const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
+const FLASH_MS = 1600;
+const MUTE_GLOSS = Object.freeze({
+  mute: "Mute the voice",
+  unmute: "Unmute the voice",
+});
 
 const byId = (id) => document.getElementById(id);
 
@@ -237,4 +242,47 @@ export function showError(text, tone = "error") {
   banner.dataset.tone = tone;
   banner.textContent = text || "";
   banner.hidden = !text;
+}
+
+// A correction is shown by briefly outlining the rows it changed (a static outline under reduced motion).
+export function flashRows(fields, setTimeoutImpl = setTimeout) {
+  for (const field of fields) {
+    const row = byId(`record-${field}`);
+    if (!row) continue;
+    row.classList.add("flash");
+    setTimeoutImpl(() => row.classList.remove("flash"), FLASH_MS);
+  }
+}
+
+// Rows the server refused to save for being empty turn amber; their text is already "required".
+export function markRowsAmber(fields) {
+  for (const field of fields) {
+    const row = byId(`record-${field}`);
+    if (row) row.dataset.status = "amber";
+  }
+}
+
+// Which buttons the card shows right now; the page decides, this only toggles `hidden`.
+export function setControls({ play, stop, confirm, correct, sample, pill, hint }) {
+  byId("readback-play").hidden = !play;
+  byId("stop-button").hidden = !stop;
+  byId("confirm-button").hidden = !confirm;
+  byId("correct-button").hidden = !correct;
+  byId("sample-correct-button").hidden = !sample;
+  byId("sample-confirm-button").hidden = !sample;
+  byId("sample-pill").hidden = !pill;
+  const hintBox = byId("correct-hint");
+  hintBox.textContent = hint || "";
+  hintBox.hidden = !hint;
+}
+
+export function setMuteToggle(muted, t) {
+  const button = byId("mute-toggle");
+  button.setAttribute("aria-pressed", String(muted));
+  button.querySelector("span").textContent = muted
+    ? t("mute.unmute")
+    : t("mute.mute");
+  button.querySelector(".gloss").textContent = muted
+    ? MUTE_GLOSS.unmute
+    : MUTE_GLOSS.mute;
 }

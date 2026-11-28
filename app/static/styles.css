@@ -365,6 +365,22 @@ button[aria-pressed="true"] .gloss {
   border-radius: 8px;
 }
 
+#record-rows > div.flash {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  animation: flash-fade 1.6s ease-out;
+}
+
+@keyframes flash-fade {
+  from {
+    outline-color: var(--focus);
+  }
+
+  to {
+    outline-color: transparent;
+  }
+}
+
 @media (min-width: 900px) {
   main {
     grid-template-columns: 1fr 1fr;
