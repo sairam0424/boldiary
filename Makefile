@@ -83,3 +83,10 @@ eval-gate: ; $(PY) python scripts/eval_gate.py $(ARGS)
 eval-accept: ; $(PY) python scripts/eval_gate.py --accept $(ARGS)
 
 eval-mine: ; $(PY) python scripts/eval_mine.py $(ARGS)
+
+# E5
+.PHONY: eval-external-fetch eval-external
+
+eval-external-fetch: ; $(PY) python scripts/eval_external.py fetch $(ARGS)
+
+eval-external: ; $(PY) python scripts/eval_external.py run --url http://localhost:3000 $(ARGS)
