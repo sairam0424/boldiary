@@ -245,6 +245,17 @@ def reach_back(
 
 _STRONG_PAST = _folds(("था", "थी", "थे", "थीं"))  # follows its sign: "बुखार था"
 _WEAK_PAST = _folds(("पहले", "पिछले", "पिछली", "पिछला", "बीते", "बीता", "बीती", "कल", "परसों"))
+# "फॉलो अप कल", "कल पीएचसी जाना": कल and परसों name the day of a follow-up or a referral, they do
+# not date the sign. A cue word beside the day word says so; the words of the sign itself never do.
+_DAY_WORDS = _folds(("कल", "परसों"))
+_FOLLOW_UP_CUES = _folds(("अप", "फॉलोअप", "फॉलो", "फ़ॉलो", "follow", "followup", "up"))
+_REFERRAL_CUES = _folds(
+    (
+        "पीएचसी", "सीएचसी", "एएनएम", "एफआरयू", "एमओ", "अस्पताल", "phc", "chc", "anm", "fru", "mo",
+        "जाना", "आना", "भेजा", "भेजी", "रेफर", "refer",
+    )
+)  # fmt: skip
+_DATE_BEFORE, _DATE_AFTER = 2, 2  # how far a cue word may stand from the day word
 _PRESENT_VERBS = _folds(("रहा", "रही", "रहे", "है", "हैं"))
 _RESOLVE_STEMS = tuple(
     fold(stem) for stem in ("रुक", "थम", "उतर", "ठीक", "बंद", "घट", "खत्म", "खतम", "हट", "मिट", "सूख")
@@ -299,6 +310,26 @@ def _says_after(tokens: Sequence[Token], end: int) -> bool:
     return [t.fold for t in tokens[end : end + 2]] == [_KE, _BAAD]
 
 
+def _is_cue(tokens: Sequence[Token], j: int, sign: range, cues: Collection[str]) -> bool:
+    return 0 <= j < len(tokens) and j not in sign and tokens[j].fold in cues
+
+
+def _is_date_word(tokens: Sequence[Token], i: int, start: int, end: int) -> bool:
+    """कल or परसों as the day of a follow-up or a referral ("फॉलो अप कल", "कल पीएचसी जाना"): a
+    cue word within two words before it or right after it. A cue that is part of the sign phrase
+    (`start` to `end`) does not count, and the second word after it may only be a referral cue, so
+    "कल बुखार फॉलो अप" still dates the fever."""
+    if tokens[i].fold not in _DAY_WORDS:
+        return False
+    sign = range(start, end)
+    cues = _FOLLOW_UP_CUES | _REFERRAL_CUES
+    return (
+        any(_is_cue(tokens, j, sign, cues) for j in range(i - _DATE_BEFORE, i))
+        or _is_cue(tokens, i + 1, sign, cues)
+        or _is_cue(tokens, i + _DATE_AFTER, sign, _REFERRAL_CUES)
+    )
+
+
 def is_past(
     tokens: Sequence[Token],
     clause: Sequence[int],
@@ -318,12 +349,16 @@ def is_past(
     before = range(max(0, start - reach), start)
     weak = [i for i in before if clause[i] == clause[start] and tokens[i].fold in _WEAK_PAST]
     weak += [i for i in after if tokens[i].fold in _WEAK_PAST]
+    weak = [i for i in weak if not _is_date_word(tokens, i, start, end)]
     return bool(weak) and (negated or not _is_present_statement(tokens, end))
 
 
 # --- hypothetical and advice ------------------------------------------------------------------
 
-_CONDITION_WORDS = _folds(("अगर", "यदि", "क्या"))
+_CONDITION_WORDS = _folds(("अगर", "यदि"))
+_QUESTION_WORD = fold("क्या")
+# "क्या करूँ बच्चे को झटके आ रहे हैं": a क्या that asks what to do is no question about the sign.
+_ASK_WORDS = _folds(("करूँ", "करूं", "बताऊँ", "बताऊं", "करें", "करना", "दूँ", "दूं", "दें"))
 _SUBJUNCTIVE = _folds(
     (
         "आए", "आये", "आएँ", "आएं", "हो", "हों", "फूले", "निकले", "टूटे", "रिसे", "पड़े", "लगे",
@@ -336,9 +371,17 @@ _THEN_REACH = 3
 _CONDITION_REACH = 5
 
 
+def _opens_condition(tokens: Sequence[Token], k: int) -> bool:
+    """अगर and यदि, and a क्या that asks about the sign. "क्या करूँ", "क्या बताऊँ" ask what to do."""
+    word = tokens[k].fold
+    if word in _CONDITION_WORDS:
+        return True
+    return word == _QUESTION_WORD and not (k + 1 < len(tokens) and tokens[k + 1].fold in _ASK_WORDS)
+
+
 def is_hypothetical(tokens: Sequence[Token], start: int, end: int, verb_ended: bool) -> bool:
     """A condition, advice or a question: "अगर बुखार आए तो", "खून आने पर", "क्या खून आ रहा है"."""
-    if any(t.fold in _CONDITION_WORDS for t in tokens[max(0, start - _CONDITION_REACH) : start]):
+    if any(_opens_condition(tokens, k) for k in range(max(0, start - _CONDITION_REACH), start)):
         return True
     for i in range(end, min(len(tokens), end + _THEN_REACH)):
         if tokens[i].fold == _TO and (

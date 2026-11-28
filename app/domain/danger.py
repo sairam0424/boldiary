@@ -62,10 +62,10 @@ _JOINERS = _folds(("और", "या"))
 _HI = fold("ही")
 # Spoken fillers that may sit inside a sign phrase: "दूध बिल्कुल नहीं पी रहा" is "दूध नहीं पी रहा",
 # "खून अभी भी आ रहा है" is "खून आ रहा है". At most two stand between two words of a phrase, and
-# "कल से" is one filler. [assumption: needs clinician review]
+# "कल से", "अभी तक" and "का आना" are one filler each. [assumption: needs clinician review]
 _FILLERS = (
     "बिल्कुल", "बिलकुल", "भी", "अब", "अभी", "ज़रा", "बहुत", "लगातार", "कल से", "ज़्यादा", "काफ़ी",
-    "तेज़",
+    "तेज़", "अभी तक", "अब तक", "का आना", "का बहना", "ही",
 )  # fmt: skip
 
 
