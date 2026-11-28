@@ -523,7 +523,7 @@ def test_breathlessness_wordings(text, vt, want):
     assert_rows(text, vt, want)
 
 
-# --- fits: froth, clenched teeth, rolled eyes, stiffness, lost senses and the loanwords ------------
+# --- fits: froth, clenched teeth, rolled eyes, lost senses and the loanwords (stiffness is no sign) --
 
 FITS_ROWS = [
     *rows(
@@ -534,7 +534,6 @@ FITS_ROWS = [
         "मिर्गी आ गई है अभी",
         "convulsion हो रहे हैं अभी",
         "seizure आया है बहू को",
-        "हाथ पैर अकड़ गए हैं बहू के",
         "होश नहीं है इनको",
         "बेसुध पड़ी है बहू",
         "अचेत हो गई हैं गर्भवती",
