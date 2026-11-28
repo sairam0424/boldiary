@@ -1,0 +1,14 @@
+{
+  "id": "119-reply-weight-dashamlav",
+  "mode": "reply",
+  "visit_type": "newborn",
+  "prev_transcript": "वजन तीन किलो",
+  "transcript": "नहीं वजन 3 दशमलव 5 किलो",
+  "gloss": "no, weight 3 point 5 kilo",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "weight_kg": 3.5
+    }
+  }
+}

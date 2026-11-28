@@ -1,0 +1,19 @@
+{
+  "id": "123-referral-past-after-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल खून आया था पीएचसी भेजा",
+  "gloss": "bleeding came yesterday, sent to the PHC",
+  "expect": {
+    "referral_to": "PHC"
+  },
+  "null": [
+    "referral_date"
+  ],
+  "uncertain": [
+    "referral_date"
+  ],
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

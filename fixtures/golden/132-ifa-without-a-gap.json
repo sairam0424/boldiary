@@ -1,0 +1,10 @@
+{
+  "id": "132-ifa-without-a-gap",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली बिना नागा खाती है",
+  "gloss": "takes the iron tablet every day",
+  "expect": {
+    "ifa_given": true
+  }
+}

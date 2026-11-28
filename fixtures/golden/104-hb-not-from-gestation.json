@@ -1,0 +1,13 @@
+{
+  "id": "104-hb-not-from-gestation",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन कम है 12 हफ्ते का गर्भ",
+  "gloss": "haemoglobin is low, twelve weeks pregnant",
+  "expect": {
+    "gestation_weeks": 12
+  },
+  "null": [
+    "hb_g_dl"
+  ]
+}

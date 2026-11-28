@@ -1,0 +1,16 @@
+{
+  "id": "122-referral-past-last-tuesday",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछले मंगलवार पीएचसी भेजा था",
+  "gloss": "sent to the PHC last Tuesday",
+  "expect": {
+    "referral_to": "PHC"
+  },
+  "null": [
+    "referral_date"
+  ],
+  "uncertain": [
+    "referral_date"
+  ]
+}

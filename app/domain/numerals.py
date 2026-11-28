@@ -62,7 +62,17 @@ _POINT_WORDS = frozenset(
     fold(normalize(word)) for word in ("पॉइंट", "पाइंट", "पोइंट", "दशमलव", "point")
 )
 _ASCII_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+_ASCII_DIGITS = re.compile(r"[0-9]+")
 _LAKH_VALUE = 100_000
+# A digit string longer than this is not a quantity anyone says; it is read as an uncertain number
+# no range accepts, so it can never become a value, a date or an overflow.
+_MAX_WHOLE_DIGITS = 9
+_UNPLACEABLE = 10.0**_MAX_WHOLE_DIGITS
+# After a bare सौ or हज़ार, a small number followed by one of these is the count of the next phrase
+# ("सौ दो दिन बाद" is 100, then two days), not the tail of the number.
+_COUNTED_UNITS = frozenset(
+    fold(normalize(word)) for word in ("दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना")
+)
 
 
 @dataclass(frozen=True)
@@ -117,14 +127,23 @@ def _below_thousand(tokens: Sequence[Token], i: int) -> tuple[float, int] | None
     return value, j
 
 
+def _decimal_digits(tokens: Sequence[Token], k: int) -> str | None:
+    """The digits of token `k` after a point word: a digit word (0 to 9) or a digit token."""
+    if 0 <= k < len(tokens) and _ASCII_DIGITS.fullmatch(tokens[k].text):
+        return tokens[k].text
+    digit = _small(tokens, k)
+    return str(digit) if digit is not None and digit < 10 else None
+
+
 def _with_decimals(tokens: Sequence[Token], value: float, j: int) -> tuple[float, int]:
-    """A whole number followed by a point word and digit words gains its decimals."""
+    """A whole number followed by a point word and digits (words or digit tokens) gains its
+    decimals."""
     if not value.is_integer() or _key_at(tokens, j) not in _POINT_WORDS:
         return value, j
     digits: list[str] = []
     k = j + 1
-    while (digit := _small(tokens, k)) is not None and digit < 10:
-        digits.append(str(digit))
+    while (digit := _decimal_digits(tokens, k)) is not None:
+        digits.append(digit)
         k += 1
     if not digits:
         return value, j
@@ -134,6 +153,7 @@ def _with_decimals(tokens: Sequence[Token], value: float, j: int) -> tuple[float
 def _spoken_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool] | None:
     """Value, index after the number and whether it is uncertain, for words starting at i."""
     base = _base(tokens, i)
+    bare = base is None
     if base is None:
         if tokens[i].text not in _BARE_MULTIPLIERS:
             return None
@@ -147,15 +167,26 @@ def _spoken_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool] |
     if multiplier == _HUNDRED:
         value, j = value * 100, j + 1
         tail = _small(tokens, j)
-        if tail is not None:
+        if tail is not None and not (bare and _key_at(tokens, j + 1) in _COUNTED_UNITS):
             value, j = value + tail, j + 1
     elif multiplier == _THOUSAND:
         value, j = value * 1000, j + 1
         rest = _below_thousand(tokens, j)
-        if rest is not None:
+        if rest is not None and not (bare and _key_at(tokens, rest[1]) in _COUNTED_UNITS):
             value, j = value + rest[0], rest[1]
     value, j = _with_decimals(tokens, value, j)
     return value, j, False
+
+
+def _ascii_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool]:
+    """Value, index after the number and whether it is uncertain, for the digit token at i."""
+    text = tokens[i].text
+    if len(text.partition(".")[0]) > _MAX_WHOLE_DIGITS:
+        return _UNPLACEABLE, i + 1, True
+    if "." in text:
+        return float(text), i + 1, False
+    value, end_tok = _with_decimals(tokens, float(text), i + 1)
+    return value, end_tok, False
 
 
 def parse_number(tokens: Sequence[Token], i: int) -> NumberSpan | None:
@@ -163,7 +194,7 @@ def parse_number(tokens: Sequence[Token], i: int) -> NumberSpan | None:
     if not 0 <= i < len(tokens):
         return None
     if _ASCII_NUMBER.fullmatch(tokens[i].text):
-        value, end_tok, uncertain = float(tokens[i].text), i + 1, False
+        value, end_tok, uncertain = _ascii_number(tokens, i)
     else:
         spoken = _spoken_number(tokens, i)
         if spoken is None:

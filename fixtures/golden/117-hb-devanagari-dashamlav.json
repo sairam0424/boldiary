@@ -1,0 +1,10 @@
+{
+  "id": "117-hb-devanagari-dashamlav",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन ९ दशमलव ५",
+  "gloss": "haemoglobin 9 point 5 in Devanagari digits",
+  "expect": {
+    "hb_g_dl": 9.5
+  }
+}

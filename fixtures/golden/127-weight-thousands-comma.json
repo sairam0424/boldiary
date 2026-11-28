@@ -1,0 +1,10 @@
+{
+  "id": "127-weight-thousands-comma",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वज़न 2,500 ग्राम",
+  "gloss": "weight 2,500 grams",
+  "expect": {
+    "weight_kg": 2.5
+  }
+}

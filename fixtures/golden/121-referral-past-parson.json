@@ -1,0 +1,16 @@
+{
+  "id": "121-referral-past-parson",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "परसों अस्पताल रेफर किया था",
+  "gloss": "referred to the hospital the day before yesterday",
+  "expect": {
+    "referral_to": "hospital"
+  },
+  "null": [
+    "referral_date"
+  ],
+  "uncertain": [
+    "referral_date"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "124-followup-past-fever-was",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल बुखार था फॉलो अप",
+  "gloss": "there was fever yesterday, follow-up",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ],
+  "check": [
+    "ANC_FEVER"
+  ]
+}

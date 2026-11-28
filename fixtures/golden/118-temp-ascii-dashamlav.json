@@ -1,0 +1,13 @@
+{
+  "id": "118-temp-ascii-dashamlav",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान 38 दशमलव 5 डिग्री",
+  "gloss": "temperature 38 point 5 degrees",
+  "expect": {
+    "temperature": [
+      38.5,
+      "C"
+    ]
+  }
+}

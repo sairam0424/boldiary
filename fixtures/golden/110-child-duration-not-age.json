@@ -1,0 +1,10 @@
+{
+  "id": "110-child-duration-not-age",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चे को दो महीने से खाँसी है",
+  "gloss": "the child has coughed for two months",
+  "null": [
+    "child_age_months"
+  ]
+}

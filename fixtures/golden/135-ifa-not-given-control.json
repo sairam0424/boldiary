@@ -1,0 +1,10 @@
+{
+  "id": "135-ifa-not-given-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोलियाँ नहीं दीं",
+  "gloss": "iron tablets not given",
+  "expect": {
+    "ifa_given": false
+  }
+}

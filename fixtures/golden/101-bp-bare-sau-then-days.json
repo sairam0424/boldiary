@@ -1,0 +1,17 @@
+{
+  "id": "101-bp-bare-sau-then-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ साठ बटा सौ दो दिन बाद फिर आना",
+  "gloss": "BP 160 over 100, come again after two days",
+  "expect": {
+    "bp": [
+      160,
+      100
+    ],
+    "follow_up_date": "2026-11-30"
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

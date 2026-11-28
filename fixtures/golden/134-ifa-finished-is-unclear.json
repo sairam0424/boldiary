@@ -1,0 +1,13 @@
+{
+  "id": "134-ifa-finished-is-unclear",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली खत्म हो गई",
+  "gloss": "the iron tablets ran out",
+  "null": [
+    "ifa_given"
+  ],
+  "uncertain": [
+    "ifa_given"
+  ]
+}

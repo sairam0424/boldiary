@@ -1,0 +1,13 @@
+{
+  "id": "109-newborn-duration-then-real-age",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "तीन दिन से बुखार है बच्चा पाँच दिन का है",
+  "gloss": "fever for three days, the baby is five days old",
+  "expect": {
+    "baby_age_days": 5
+  },
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ]
+}

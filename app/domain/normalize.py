@@ -48,6 +48,10 @@ _FOLD_MAP = str.maketrans(
 _NASAL_CLUSTER = re.compile(f"[ङञणनम]{_HALANT}(?=[क-ह])")
 _FINAL_ANUSVARA = re.compile(f"{_ANUSVARA}+(?=\\s|$)")
 _WORD = re.compile(r"\S+")
+# Grouping commas inside a number: 2,500 and 1,25,000 are 2500 and 125000; a single digit, a comma
+# and one or two digits (3,5) is a decimal comma. Anything else (120,80) stays two numbers.
+_THOUSANDS = re.compile(r"(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?!\d)")
+_DECIMAL_COMMA = re.compile(r"(?<![\d,])(\d),(\d{1,2})(?![\d,])")
 
 
 @dataclass(frozen=True)
@@ -112,10 +116,13 @@ def normalize(text: str) -> str:
     """Clean text: joiners gone, NFC, ASCII digits, lower-case Latin, words split by one space.
 
     Letters, marks and digits survive; `/` becomes a token of its own and `.` survives only between
-    two digits; a letter and a digit that touch are split. Total and idempotent.
+    two digits; a letter and a digit that touch are split; commas inside a number are read as
+    grouping or as a decimal comma (see `_THOUSANDS`). Total and idempotent.
     """
     cleaned = text.translate(_ZERO_WIDTH).translate(_DEVANAGARI_DIGITS).lower()
     cleaned = unicodedata.normalize("NFC", cleaned)
+    cleaned = _THOUSANDS.sub(lambda m: m.group().replace(",", ""), cleaned)
+    cleaned = _DECIMAL_COMMA.sub(r"\1.\2", cleaned)
     return " ".join(_spaced(cleaned).split())
 
 

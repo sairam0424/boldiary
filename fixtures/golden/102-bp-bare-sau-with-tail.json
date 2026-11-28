@@ -1,0 +1,16 @@
+{
+  "id": "102-bp-bare-sau-with-tail",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ साठ बटा सौ बीस",
+  "gloss": "BP 160 over 120 (a bare hundred still takes its tail)",
+  "expect": {
+    "bp": [
+      160,
+      120
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

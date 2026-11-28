@@ -1,0 +1,10 @@
+{
+  "id": "114-weight-dashamlav-child",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "वजन 8 दशमलव 5 किलो",
+  "gloss": "weight 8 point 5 kilo",
+  "expect": {
+    "weight_kg": 8.5
+  }
+}

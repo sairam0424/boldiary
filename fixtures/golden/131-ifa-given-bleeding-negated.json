@@ -1,0 +1,10 @@
+{
+  "id": "131-ifa-given-bleeding-negated",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोलियाँ दीं खून नहीं आ रहा",
+  "gloss": "iron tablets given, no bleeding",
+  "expect": {
+    "ifa_given": true
+  }
+}

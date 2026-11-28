@@ -1,0 +1,16 @@
+{
+  "id": "120-referral-past-kal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल पीएचसी रेफर किया था",
+  "gloss": "referred to the PHC yesterday",
+  "expect": {
+    "referral_to": "PHC"
+  },
+  "null": [
+    "referral_date"
+  ],
+  "uncertain": [
+    "referral_date"
+  ]
+}

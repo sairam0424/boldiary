@@ -1,0 +1,13 @@
+{
+  "id": "108-newborn-duration-feeding-not-age",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चा दो दिन से दूध नहीं पी रहा",
+  "gloss": "the baby has not fed for two days",
+  "null": [
+    "baby_age_days"
+  ],
+  "red": [
+    "NB_NOT_FEEDING"
+  ]
+}

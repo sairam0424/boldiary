@@ -1,0 +1,14 @@
+{
+  "id": "129-reply-weight-thousands-comma",
+  "mode": "reply",
+  "visit_type": "newborn",
+  "prev_transcript": "वज़न तीन किलो",
+  "transcript": "नहीं वज़न 2,500 ग्राम",
+  "gloss": "no, weight 2,500 grams",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "weight_kg": 2.5
+    }
+  }
+}

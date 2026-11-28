@@ -1,0 +1,10 @@
+{
+  "id": "115-weight-point-digit-word",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वजन 3 पॉइंट पाँच किलो",
+  "gloss": "weight 3 point five kilo",
+  "expect": {
+    "weight_kg": 3.5
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "125-followup-past-come-again-was",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल फिर आना था",
+  "gloss": "was to come again yesterday",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

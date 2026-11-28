@@ -1,0 +1,10 @@
+{
+  "id": "128-weight-thousands-control",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वज़न 2500 ग्राम",
+  "gloss": "weight 2500 grams",
+  "expect": {
+    "weight_kg": 2.5
+  }
+}

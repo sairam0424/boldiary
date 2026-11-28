@@ -170,10 +170,13 @@ def _counted(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHi
 
 
 def _past_phrase(tokens: Sequence[Token], i: int, role: Role) -> DateHit | None:
-    """पिछले or बीते with an optional unit: a past reference, which a future date cannot be."""
+    """पिछले or बीते with an optional unit or weekday: a past reference, which a future date
+    cannot be."""
     if role != "future" or not _is_key(tokens, i, _PAST_WORDS):
         return None
-    end_tok = i + 2 if _lookup(_UNIT_DAYS, tokens, i + 1) is not None else i + 1
+    named = _lookup(_UNIT_DAYS, tokens, i + 1) is not None
+    named = named or _lookup(_WEEKDAYS, tokens, i + 1) is not None
+    end_tok = i + 2 if named else i + 1
     return _hit(tokens, i, end_tok, role, (None, True))
 
 

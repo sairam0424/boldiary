@@ -1,0 +1,10 @@
+{
+  "id": "113-weight-dashamlav-ascii",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "वजन 3 दशमलव 5 किलो",
+  "gloss": "weight 3 point 5 kilo",
+  "expect": {
+    "weight_kg": 3.5
+  }
+}

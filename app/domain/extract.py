@@ -10,8 +10,9 @@ passed in. Standard library and the modules of this package only.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import cache
 from typing import Any
@@ -56,7 +57,7 @@ _BP_CUE = "BP"
 _BP_CONNECTORS = _keys("बटा", "बाई", "by", "ऊपर", "/")
 _BP_REACH = 8  # tokens after the cue in which a reading is looked for
 _SYS_RANGE, _DIA_RANGE = (60, 260), (30, 160)
-_HB_RANGE = (3.0, 18.0)
+_HB_RANGE = (3.0, 20.0)
 _HB_REACH = 3
 _FAHRENHEIT, _CELSIUS = (90, 110), (34, 42)
 _WEIGHT_RANGES: dict[VisitType | None, tuple[float, float]] = {
@@ -68,9 +69,11 @@ _ANY_WEIGHT_RANGE = (0.5, 150.0)
 _GESTATION_RANGE, _BABY_DAYS_RANGE, _CHILD_MONTHS_RANGE = (1, 42), (0, 42), (0, 60)
 _WEEKS_PER_MONTH = 4.35
 _GESTATION_REACH = 4
-_IFA_NEGATOR_REACH = 4
+_IFA_CLAUSE_REACH = 4  # tokens after the iron tablets in which their verb is looked for
 _REFERRAL_PLACE_REACH = 4
 _DATE_CUE_REACH = 5
+_CUE_SPAN_MAX = 2  # a cue is one or two tokens wide
+_PAST_REACH = 3  # tokens after a date and its cue in which a past-tense word still belongs to them
 _GRAMS_PER_KG = 1000
 
 _GESTATION_CUES = _keys("गर्भ", "गर्भावस्था")
@@ -78,9 +81,25 @@ _WEEK_UNITS = _keys("हफ्ते", "हफ्ता", "सप्ताह")
 _MONTH_UNITS = _keys("महीने", "महीना")
 _DAY_UNIT = _key("दिन")
 _AGE_SUFFIXES = _keys("का", "की")
-_SINCE = _key("से")  # "दो दिन से" says how long an illness lasts, not how old the baby is
 _AFTER = _key("बाद")
-_NEGATORS = _keys("नहीं", "न", "बिना")
+_FROM = _key("से")  # "तीन दिन से": a duration so far, never an age
+# A number followed by one of these is a duration or a schedule ("सात दिन बाद"), never a reading.
+_SCHEDULE_WORDS = _keys(
+    "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक", "बार"
+)  # fmt: skip
+_NEGATORS = _keys("नहीं", "न", "ना", "बिना")
+_WITHOUT, _REGULARLY = _key("बिना"), _key("नागा")  # "बिना नागा" is every day, not "without"
+# The verbs that say what happened to the iron tablets (assumption: needs clinician review).
+_IFA_VERBS = _keys(
+    "दी", "दिया", "दिए", "दिये", "दे", "ली", "लिया", "ले", "लेती", "लेता", "लेते",
+    "खाई", "खाया", "खाती", "खाता", "खाते", "खा", "खाए", "मिली", "मिला", "मिले",
+)  # fmt: skip
+# Words that put a referral or follow-up sentence in the past, and the endings of the future.
+_PAST_WORDS = _keys(
+    "था", "थी", "थे", "गया", "गई", "गयी", "गए", "गये", "चुका", "चुकी", "चुके"
+)  # fmt: skip
+_FUTURE_ENDINGS = ("एगा", "एगी", "एंगे", "ेंगे", "ेगा", "ेगी", "ोगा", "ोगी", "ोंगे")
+_PAST_AWARE_CUES = frozenset({"follow_up", "referral"})
 
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
@@ -236,9 +255,14 @@ def _find_hb(u: _Utterance, used: set[int]) -> Fld[float]:
     for index, number in enumerate(u.numbers):
         if index in used or not cue < number.start_tok <= cue + _HB_REACH:
             continue
+        if u.is_key(number.end_tok, _SCHEDULE_WORDS):
+            continue
+        plausible = _within(number.value, _HB_RANGE)
+        if not plausible and number.start_tok != cue + 1:
+            continue  # only a number right after the cue is read as the haemoglobin, even if absurd
         used.add(index)
         quote = u.quote(number.start, number.end)
-        if not _within(number.value, _HB_RANGE):
+        if not plausible:
             return _unreadable(quote)
         return _spoken(number.value, quote, number.uncertain)
     return Fld()
@@ -296,8 +320,10 @@ def _find_gestation(u: _Utterance, used: set[int]) -> Fld[int]:
         if not (is_weeks or is_months) or index is None or index in used:
             continue
         number = u.numbers[index]
-        if u.is_key(unit + 1, _AFTER) or not _near(
-            u, number.start_tok, unit + 1, _GESTATION_CUES, _GESTATION_REACH
+        if (
+            u.is_key(unit + 1, _AFTER)
+            or u.is_key(unit + 1, _FROM)
+            or not _near(u, number.start_tok, unit + 1, _GESTATION_CUES, _GESTATION_REACH)
         ):
             continue
         used.add(index)
@@ -313,17 +339,19 @@ def _find_age(
     u: _Utterance,
     units: frozenset[str],
     bounds: tuple[int, int],
-    skip: Sequence[tuple[int, int]],
+    covered: frozenset[int],
     used: set[int],
 ) -> Fld[int]:
+    """The age in `units` from the first `NUM unit` that is not part of a date phrase (`covered`
+    holds the tokens of those) and not a duration ("तीन दिन से")."""
     for unit, token in enumerate(u.canon):
         index = u.by_end.get(unit)
         if token.key not in units or index is None or index in used:
             continue
         number = u.numbers[index]
-        if u.is_key(unit + 1, _SINCE):
-            continue
-        if any(start < unit + 1 and number.start_tok < end for start, end in skip):
+        if u.is_key(unit + 1, _FROM) or any(
+            t in covered for t in range(number.start_tok, unit + 1)
+        ):
             continue
         used.add(index)
         quote = _age_quote(u, number, unit)
@@ -369,21 +397,44 @@ def _date_hits(u: _Utterance) -> list[DateHit]:
     return [*find_dates(u.canon, u.now, "future"), *find_dates(u.canon, u.now, "visit")]
 
 
+def _cues_in_reach(
+    cues: Sequence[_Cue], starts: Sequence[int], span: tuple[int, int]
+) -> list[_Cue]:
+    """The cues within `_DATE_CUE_REACH` tokens of `span`, found by position (`starts` is the sorted
+    start token of every cue) so a long text costs no more than a short one per date."""
+    low = bisect_left(starts, span[0] - _DATE_CUE_REACH - _CUE_SPAN_MAX)
+    high = bisect_right(starts, span[1] + _DATE_CUE_REACH)
+    return [c for c in cues[low:high] if _gap(span, (c.start_tok, c.end_tok)) <= _DATE_CUE_REACH]
+
+
+def _is_past_sentence(u: _Utterance, span: tuple[int, int], cue: _Cue) -> bool:
+    """A past-tense word (था, गया, चुका ...) between a date and its cue or right after them, and no
+    future ending: the date is something that already happened, so it cannot be a future date."""
+    first = min(span[0], cue.start_tok)
+    last = max(span[1], cue.end_tok) + _PAST_REACH
+    keys = [t.key for t in u.canon[first:last]]
+    future = any(key.endswith(_FUTURE_ENDINGS) for key in keys)
+    return not future and any(key in _PAST_WORDS for key in keys)
+
+
 def _assign_dates(u: _Utterance, hits: Sequence[DateHit]) -> dict[str, Fld[date]]:
     """Each date goes to the nearest cue within reach (the earlier cue on a tie), once; it counts
-    only if its role is the one that cue asks for. Per field, the nearest date wins."""
+    only if its role is the one that cue asks for. Per field, the nearest date wins. A follow-up or
+    referral said in the past tense gets no date, whatever its role: empty and uncertain."""
     cues = _cues(u)
+    starts = [c.start_tok for c in cues]
     best: dict[str, tuple[tuple[int, int], DateHit]] = {}
     for hit in hits:
         span = (hit.start_tok, hit.end_tok)
-        ranked = [(_gap(span, (c.start_tok, c.end_tok)), c.start_tok, c) for c in cues]
-        ranked = [r for r in ranked if r[0] <= _DATE_CUE_REACH]
-        if not ranked:
+        near = _cues_in_reach(cues, starts, span)
+        if not near:
             continue
-        distance, _, cue = min(ranked, key=lambda r: (r[0], r[1]))
-        if _CUE_ROLE[cue.kind] != hit.role:
+        cue = min(near, key=lambda c: (_gap(span, (c.start_tok, c.end_tok)), c.start_tok))
+        if cue.kind in _PAST_AWARE_CUES and _is_past_sentence(u, span, cue):
+            hit = replace(hit, value=None, uncertain=True)
+        elif _CUE_ROLE[cue.kind] != hit.role:
             continue
-        rank = (distance, hit.start_tok)
+        rank = (_gap(span, (cue.start_tok, cue.end_tok)), hit.start_tok)
         if cue.kind not in best or rank < best[cue.kind][0]:
             best[cue.kind] = (rank, hit)
     return {
@@ -394,13 +445,20 @@ def _assign_dates(u: _Utterance, hits: Sequence[DateHit]) -> dict[str, Fld[date]
     }
 
 
+def _near_a_verb(verbs: Sequence[int], i: int) -> bool:
+    """A referral verb (token indexes `verbs`, sorted) within the place reach of token `i`."""
+    at = bisect_left(verbs, i)
+    nearest = verbs[max(0, at - 1) : at + 1]
+    return any(abs(i - v) - 1 <= _REFERRAL_PLACE_REACH for v in nearest)
+
+
 def _find_referral_to(u: _Utterance) -> Fld[Any]:
     verbs = [i for i, t in enumerate(u.canon) if t.key in _REFERRAL_VERBS]
     for i, token in enumerate(u.canon):
         place = (
             token.key if token.key in _PLACES else "hospital" if token.key == _HOSPITAL else None
         )
-        if place is None or not any(abs(i - v) - 1 <= _REFERRAL_PLACE_REACH for v in verbs):
+        if place is None or not _near_a_verb(verbs, i):
             continue
         return _spoken(place, u.quote(token.start, token.end))
     if verbs:  # "रेफर किया" with no place: heard, not placed
@@ -409,13 +467,32 @@ def _find_referral_to(u: _Utterance) -> Fld[Any]:
     return Fld()
 
 
+def _is_negator(u: _Utterance, i: int) -> bool:
+    """A "no" word at token `i`; "बिना नागा" (every day, without a gap) is not one."""
+    if not u.is_key(i, _NEGATORS):
+        return False
+    return not (u.is_key(i, _WITHOUT) and u.is_key(i + 1, _REGULARLY))
+
+
+def _ifa_given(u: _Utterance, i: int) -> bool | None:
+    """Were the iron tablets (token `i`) given? Only the words up to their verb count: a "no" before
+    the verb ("गोलियाँ नहीं दीं") says not given, a "no" after it belongs to something else ("गोलियाँ
+    दीं, बुखार नहीं है"). Without a verb, only a "no" right after the tablets is read; else unclear."""
+    negated = False
+    for j in range(i + 1, min(len(u.canon), i + 1 + _IFA_CLAUSE_REACH)):
+        if u.is_key(j, _IFA_VERBS):
+            return not negated
+        negated = negated or _is_negator(u, j)
+    return False if _is_negator(u, i + 1) else None
+
+
 def _find_ifa(u: _Utterance) -> Fld[bool]:
     for i, token in enumerate(u.canon):
         if token.canon != "IFA":
             continue
-        later = range(i + 1, min(len(u.canon), i + 1 + _IFA_NEGATOR_REACH))
-        given = not any(u.canon[j].key in _NEGATORS for j in later)
-        return _spoken(given, u.quote(token.start, token.end))
+        quote = u.quote(token.start, token.end)
+        given = _ifa_given(u, i)
+        return _unreadable(quote) if given is None else _spoken(given, quote)
     return Fld()
 
 
@@ -549,13 +626,13 @@ def _vitals_and_ages(
     hb = _find_hb(u, used)
     weight = _find_weight(u, visit_type, used)
     gestation = _find_gestation(u, used)
-    spans = [(h.start_tok, h.end_tok) for h in hits]
+    covered = frozenset(t for h in hits for t in range(h.start_tok, h.end_tok))
     baby: Fld[int] = Fld()
     child: Fld[int] = Fld()
     if visit_type is VisitType.newborn:
-        baby = _find_age(u, frozenset({_DAY_UNIT}), _BABY_DAYS_RANGE, spans, used)
+        baby = _find_age(u, frozenset({_DAY_UNIT}), _BABY_DAYS_RANGE, covered, used)
     if visit_type is VisitType.child:
-        child = _find_age(u, _MONTH_UNITS, _CHILD_MONTHS_RANGE, spans, used)
+        child = _find_age(u, _MONTH_UNITS, _CHILD_MONTHS_RANGE, covered, used)
     return {
         "bp": bp,
         "temperature": temperature,

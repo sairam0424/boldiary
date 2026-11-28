@@ -1,0 +1,10 @@
+{
+  "id": "130-ifa-given-fever-negated",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोलियाँ दीं, बुखार नहीं है",
+  "gloss": "iron tablets given, no fever",
+  "expect": {
+    "ifa_given": true
+  }
+}

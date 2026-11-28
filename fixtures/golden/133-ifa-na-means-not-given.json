@@ -1,0 +1,10 @@
+{
+  "id": "133-ifa-na-means-not-given",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आयरन की गोली ना दी",
+  "gloss": "iron tablet not given",
+  "expect": {
+    "ifa_given": false
+  }
+}
