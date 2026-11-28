@@ -1,6 +1,6 @@
 # BolDiary · बोल डायरी
 
-She speaks the visit in Hindi. The record, the danger-sign alert and the spoken read-back follow. Runs with no internet and no keys on a local machine.
+She speaks the visit in Hindi. BolDiary turns it into a draft record that she reviews and corrects, highlights the danger-sign words she said, and reads the record back. Runs with no internet and no keys on a local machine. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
 
 ## Run it
 
@@ -14,25 +14,26 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 - The microphone works on `localhost` only (a browser rule). Without one, use the sample-voice button (`नमूना आवाज़ चलाइए`, "Play a sample voice") or type the visit.
 - Needs a laptop or mini-PC with Docker. A phone needs HTTPS or `adb reverse tcp:3000 tcp:3000` (not tested here). Browser-only offline use is not built.
 - Check the repository rules: `make check-repo`. Run the fast tests: `make test`. Run the extraction corpus: `make golden`.
+- Evaluation: how the app was measured, with every number and its limits, is in [docs/EVAL.md](docs/EVAL.md). Reproduce it with `make eval`.
 
 ## What it does
 
 - Live Hindi transcript: speech is streamed to the local Vosk model over a WebSocket and the words appear as she speaks (pre-recorded sample clips are streamed through the same path in the tests).
 - A structured visit record where every spoken field keeps the words it came from (the golden corpus in `fixtures/golden/` checks this).
-- A red banner for a danger sign; a sign that is said to be absent ("बुखार नहीं है") does not raise it (visit-flow and domain tests).
+- A red banner that highlights words she said that match a reference list of NHM and WHO danger signs, for her to review; a sign that is said to be absent ("बुखार नहीं है") does not raise it (visit-flow and domain tests).
 - A spoken read-back in Hindi, confirm by voice or by button, and a one-field voice correction (visit-flow tests).
 - Saves the confirmed visit to SQLite on this machine with no keys. Offline proof: `make image`, then `sh scripts/prove_offline.sh`.
 
-**हिंदी में:** आशा कार्यकर्ता बोलकर घर-दौरे का रिकॉर्ड बनाएँ (ASHA worker makes a home-visit record by speaking)। बिना इंटरनेट, बिना API key (no internet, no API key)। खतरे के संकेत की चेतावनी (danger-sign alert)।
+**हिंदी में:** आशा कार्यकर्ता बोलकर घर-दौरे का रिकॉर्ड बनाएँ (ASHA worker makes a home-visit record by speaking)। बिना इंटरनेट, बिना API key (no internet, no API key)। ख़तरे के संकेत (the danger-sign words she said, highlighted for her to review)।
 
 **खोज शब्द:** आशा वर्कर, आशा डायरी, गृह भेंट, हिंदी वॉइस ऐप, गर्भवती महिला, बीपी, पीएचसी, एएनएम
 
-## Safety
+## What the banner is, and what it is not
 
-- It flags; it never diagnoses.
+- It highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. It does not assess the patient and never diagnoses.
 - The danger-sign list and the thresholds are marked `[assumption: needs clinician review]`.
-- An absent banner is not proof of safety.
-- It is a prototype with fictional data, not a medical device, and has no affiliation with the NHM or the organisers.
+- No banner is not proof of safety.
+- It is a hackathon prototype, not clinically validated, for demonstration, not for patient care. All data is fictional. It has no affiliation with the NHM or the organisers.
 
 ## Privacy
 
@@ -40,7 +41,7 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 - A record and its transcript are stored only after you confirm, in a SQLite file in the `boldiary-data` volume (mounted at `/data`).
 - The spoken read-back is synthesised on the device and kept in memory only; it is never written to disk. Only the fixed prompts (for example the save confirmation) are cached as WAV files in `/data/tts-cache`.
 - `docker compose down -v` deletes the volume, and with it both.
-- No analytics, no CDN, no calls out at run time. Compliance with the DPDP Act 2023 is not claimed.
+- No analytics, no CDN, no calls out at run time. No claim is made about the DPDP Act 2023.
 
 ## Limits
 
@@ -49,6 +50,8 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 - English medical words appear in Devanagari.
 - One speaker at a time.
 - The automated tests feed pre-recorded synthetic speech. They are not a real microphone, real accents or real noise.
+- Measured on Hindi test sentences written by AI agents that had not seen the app's rules (the held-out set; red-level danger signs that were said, raised as red; each figure is K of N with its 95% interval): before the fixes <!-- eval:before.nlu.heldout.red_present_strict -->69/112 (95% CI 52.4-70.1%)<!-- /eval -->, now <!-- eval:nlu.heldout.red_present_strict -->88/112 (95% CI 70.1-85.2%)<!-- /eval -->. That set was used once before the fixes and its failures then guided them, so "now" is not text the app has never seen. Snapshot status: <!-- eval:status -->DRAFT: final numbers pending<!-- /eval -->.
+- That test text is fictional, AI-written and AI-labelled, typed rather than spoken, with no native-speaker or clinician review yet; the counts are small and the intervals wide. It is not clinical validation, not field accuracy, and says nothing about real ASHA speech or real noise. Every table, the test conditions and the reproduction commands are in [docs/EVAL.md](docs/EVAL.md).
 
 ## Licences
 

@@ -90,3 +90,8 @@ eval-mine: ; $(PY) python scripts/eval_mine.py $(ARGS)
 eval-external-fetch: ; $(PY) python scripts/eval_external.py fetch $(ARGS)
 
 eval-external: ; $(PY) python scripts/eval_external.py run --url http://localhost:3000 $(ARGS)
+
+# E3
+.PHONY: eval-docs
+
+eval-docs: ; $(PY) python scripts/eval_docs.py render && $(PY) python scripts/eval_docs.py apply README.md docs/deck/deck.md

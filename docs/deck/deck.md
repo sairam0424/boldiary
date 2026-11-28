@@ -1,8 +1,8 @@
 ## 1. BolDiary: speak the visit, check the record, save
 
-BolDiary is an offline-first, voice-first web app. An ASHA community health worker in India speaks a home-visit report in Hindi and gets a structured record she can check and save. Name: बोल डायरी (Bol Diary, "speak, diary").
+BolDiary is an offline-first, voice-first web app. An ASHA community health worker in India speaks a home-visit report in Hindi and gets a draft record she reviews and corrects before she saves it. Name: बोल डायरी (Bol Diary, "speak, diary").
 
-Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant.
+Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
 
 Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes): {{VIDEO_URL}}.
 
@@ -18,7 +18,7 @@ Once the image is built it runs with `docker compose up` with no internet and no
 1. She speaks the visit in Hindi with English medical words mixed in.
 2. A live transcript appears as she speaks.
 3. The app fills a structured visit record (date, beneficiary, vitals such as BP, symptoms, follow-up date; final field list in the repo).
-4. If a danger sign was said, a red banner appears. The danger-sign list is [assumption: needs clinician review]; the banner is an aid, not a diagnosis.
+4. A red banner highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. The list is [assumption: needs clinician review]. The app does not assess the patient and never diagnoses; no banner is not proof of safety.
 5. The app reads the record back in spoken Hindi.
 6. She confirms by voice, हाँ (haan, "yes") or सही है (sahi hai, "it is correct"), or by a button.
 7. She corrects ONE field by voice, for example नहीं, follow-up परसों (nahin, follow-up parson, "no, follow-up the day after tomorrow").
@@ -26,7 +26,7 @@ Once the image is built it runs with `docker compose up` with no internet and no
 
 Sample report: बीपी एक सौ चालीस बटा नब्बे है (BP ek sau chalis bata nabbe hai, "BP is 140 over 90").
 
-Sample danger sign: बहुत तेज बुखार और दौरे आ रहे हैं (bahut tej bukhar aur daure aa rahe hain, "very high fever and fits are happening").
+Sample sentence with danger-sign words: बहुत तेज बुखार और दौरे आ रहे हैं (bahut tej bukhar aur daure aa rahe hain, "very high fever and fits are happening").
 
 No keys needed: speech recognition (Vosk) and speech synthesis (Piper) run inside the container, and there is no `.env` file and no `env_file` in `docker-compose.yml`. The screen shows "cloud key not set (not needed)"; no cloud speech feature is built yet.
 
@@ -93,7 +93,7 @@ Rule: no real patient data and no paid deployment until the voice is swapped. Li
 | Doctor-facing voice scribes | A clinician speaks, the scribe drafts notes | Built for doctors, typically online and English-first (assumption); BolDiary is for community workers, Hindi-first, offline |
 | Enrolment-call agents | Voice agents phone beneficiaries to enrol them | Outbound calls to citizens; BolDiary captures what the worker did |
 
-Categories only; no vendor is named. Differences: offline by default, no key, spoken read-back with confirmation, danger-sign banner, one-field voice correction, open source. We have not benchmarked against any competitor.
+Related published work: ASHABot (CHI 2025) is a WhatsApp question-answering bot used with ASHAs in Rajasthan, and FormBharo (arXiv, August 2026) is LLM form filling with ARMMAN. BolDiary does not claim to be the first voice or AI tool for ASHAs. The categories above name no vendor. Differences: offline by default, no key, spoken read-back with confirmation, danger-sign banner, one-field voice correction, open source. We have not benchmarked against any competitor.
 
 ## 9. Go-to-market and launch plan
 
@@ -106,7 +106,7 @@ Categories only; no vendor is named. Differences: offline by default, no key, sp
 
 ## 10. 30-60-90 day plan and success measures
 
-Days 1-30 (includes Round 3 on 13 Dec 2026): five unaided sessions with new users; a clinician-reviewed danger-sign list; 100 consented recordings (target) to measure word error; outreach to 10 NGO or district teams (target, no commitments).
+Days 1-30 (includes Round 3 on 13 Dec 2026): five test sessions with new users in which the facilitator gives no hint; a clinician-reviewed danger-sign list; 100 consented recordings (target) to measure word error; outreach to 10 NGO or district teams (target, no commitments).
 
 Days 31-60: pilot agreement; commercial voice chosen; data-protection review with counsel; export mapping.
 
@@ -114,41 +114,78 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 
 | Measure | Target (assumption, none measured yet) | How measured |
 |---|---|---|
-| Unaided completion | 4 of 5 new users finish a visit without help | Observer notes |
+| Completion with no hint | 4 of 5 new users finish a visit with no hint from the facilitator | Observer notes |
 | Median time from first word to save | 90 seconds or less | App timer |
-| Danger-sign recall on clinician-labelled phrases | 95% or more; precision reported | Test set in tests/ |
-| Fields correct after one voice correction | 90% or more | Fixture audio |
+| Danger-sign words found, and false alarms, on test sentences a clinician has reviewed | No target before that review; reported as K of N with its interval | Test sets in fixtures/eval and docs/EVAL.md |
+| Fields correct after one voice correction | 9 of 10 or more | Fixture audio |
 | Word error on real ASHA speech | Measured and published, no target | Consented recordings |
-| Core flow with network disabled | 100% | scripts/grader_sim.sh |
+| Core flow with network disabled | Every step completes | scripts/grader_sim.sh |
 
 ## 11. Risks and honest limits
 
 | Risk | Mitigation |
 |---|---|
 | Accuracy on real accents: the Vosk authors publish word error of 20.89% to 24.72% on their challenge sets, and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback. {{TESTED_SENTENCE}} |
-| Missed danger sign (false negative) | The banner is an aid, not a diagnosis. It never replaces the ASHA's judgment or referral protocol. The list is [assumption: needs clinician review] |
+| Missed danger sign (false negative) | The banner is an aid, not a diagnosis, and no banner is not proof of safety. It never replaces the ASHA's judgment or referral protocol. The list is [assumption: needs clinician review] |
 | False alarms | Show the matched phrase so she can dismiss it |
-| No clinical advice | The app only records and reads back; it prescribes and diagnoses nothing |
+| No clinical advice | The app drafts a record and reads it back; it gives no advice, does not assess the patient and never diagnoses |
 | Privacy: health data about named women and children | Stored in the container volume; no cloud by default; no analytics; microphone audio is never written to disk. Encryption at rest and a delete function are planned, not built |
-| Data protection law | India's Digital Personal Data Protection Act 2023 is expected to apply; counsel must confirm before any pilot. We make no compliance claim |
+| Data protection law | India's Digital Personal Data Protection Act 2023 is expected to apply; counsel must confirm before any pilot. We make no claim about it |
 | Who owns the data | The health system and the beneficiaries' rights come first; BolDiary collects none by default. A written data-processing agreement is needed per deployment |
-| Adoption: ASHAs are volunteers paid by incentives | Shadow mode; must save time, not add steps |
-| Single builder and a prototype | Not a medical device; scope stays narrow |
+| Adoption: ASHAs are volunteers paid by incentives | Shadow mode; the paper register stays the legal record; whether it helps her is for the pilot to find out |
+| Single builder and a prototype | A hackathon prototype, not clinically validated, for demonstration, not for patient care; scope stays narrow |
 
-## 12. Roadmap
+## 12. Evaluation: danger-sign words on test text, before and after
 
-- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys. Checked against the repository on commit fccfa11 (end-to-end tests and the offline proof passed there).
-- Round 3, 13 Dec 2026: sessions with real users; more visit types; an evaluation page with measured word error; encrypted storage; an optional cloud speech path behind a consent screen.
+Snapshot status: <!-- eval:status -->DRAFT: final numbers pending<!-- /eval -->. Every figure on this slide and the next is read from `docs/eval-snapshot.json` by `scripts/eval_docs.py`; none is typed. A rate is K of N with its 95% Wilson interval; the word error rate is a ratio with its interval.
+
+BolDiary highlights words the worker said that match a reference list of danger signs. We measured how often it does so, and how often it highlights a sign that was denied or a routine sentence, on Hindi test sentences written by AI agents that had not seen the app's rules (the held-out set). The set was scored once before the fixes and its failures then guided them, so the "Now" column is not text the app has never seen.
+
+| Held-out set | Before the fixes | Now |
+|---|---|---|
+| Red-level sign said, raised as red | <!-- eval:before.nlu.heldout.red_present_strict -->69/112 (95% CI 52.4-70.1%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_strict -->88/112 (95% CI 70.1-85.2%)<!-- /eval --> |
+| Red-level sign said, raised at any level | <!-- eval:before.nlu.heldout.red_present_any -->72/112 (95% CI 55.1-72.6%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_any -->92/112 (95% CI 74.0-88.1%)<!-- /eval --> |
+| Sign said to be absent, raised anyway (lower is better) | <!-- eval:before.nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> | <!-- eval:nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> |
+| Routine sentence, a flag raised (lower is better) | <!-- eval:before.nlu.heldout.normal_false_alarm -->3/40 (95% CI 2.6-19.9%)<!-- /eval --> | <!-- eval:nlu.heldout.normal_false_alarm -->2/40 (95% CI 1.4-16.5%)<!-- /eval --> |
+
+A sealed set, kept outside the repository and scored once at the end, gives the figure for text nobody tuned against. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->pending<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->pending<!-- /eval -->.
+
+## 13. Evaluation: speech, and what the numbers do not show
+
+Speech goes through the real path: the app's own synthetic voice (Piper) reads a script, Vosk hears it and the extractor reads the text. The voice is not a real speaker.
+
+| Clean synthetic speech | Result |
+|---|---|
+| Word error rate (lower is better) | <!-- eval:speech.clean.wer -->pending<!-- /eval --> |
+| Number words kept | <!-- eval:speech.clean.number_words -->pending<!-- /eval --> |
+| Blood pressure read exactly | <!-- eval:speech.clean.bp_exact -->pending<!-- /eval --> |
+| Red-level signs recalled | <!-- eval:speech.clean.red_recall -->pending<!-- /eval --> |
+| Blood pressure read exactly from the script text, no audio (ceiling) | <!-- eval:speech.text_only.bp_exact -->pending<!-- /eval --> |
+| Blood pressure read exactly from silence (the check that must fail) | <!-- eval:speech.silence.bp_exact -->pending<!-- /eval --> |
+| Private blood-pressure speech holdout, before and after | <!-- eval:bp_holdout.before -->pending<!-- /eval --> then <!-- eval:bp_holdout.after -->pending<!-- /eval --> |
+
+The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck makes no claim about noise. Limits:
+
+- Not clinical validation and not field accuracy.
+- No real ASHA speech and no real noise: one synthetic voice and one machine.
+- The test text is fictional, AI-written and AI-labelled, with no native-speaker or clinician review yet.
+- The counts are small and the intervals wide.
+- The danger-sign list is [assumption: needs clinician review].
+
+## 14. Roadmap
+
+- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys, and an evaluation page rendered from data (docs/EVAL.md, slides 12 and 13). Checked against the repository on commit fccfa11 (end-to-end tests and the offline proof passed there).
+- Round 3, 13 Dec 2026: sessions with real users; more visit types; word error measured on real recordings; encrypted storage; an optional cloud speech path behind a consent screen.
 - Next 6 months: commercial Hindi voice; a second language; export and platform integration; the pilot.
 - Later: supervisor view; offline sync.
 
-## 13. About the builder
+## 15. About the builder
 
 {{BUILDER_NAME}}, solo entrant. {{ONE_LINE_BACKGROUND}}. Why this problem: {{WHY_THIS_PROBLEM}}. Built during the hackathon window. GitHub: sairam0424. Contact: {{CONTACT}}.
 
 One person, one repository: https://github.com/sairam0424/boldiary. Our own code is licensed Apache-2.0; the third-party parts and their licences are on slide 6.
 
-## 14. Links and asks
+## 16. Links and asks
 
 Repository https://github.com/sairam0424/boldiary. Run: `docker compose up --build`, then open http://localhost:3000. Video {{VIDEO_URL}}. Live link (optional, until 2 Dec): {{LIVE_URL}}.
 
