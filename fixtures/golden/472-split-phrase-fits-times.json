@@ -1,0 +1,10 @@
+{
+  "id": "472-split-phrase-fits-times",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दौरे तीन बार आए",
+  "gloss": "fits came three times: a count between the noun and the verb",
+  "check": [
+    "ANC_FITS"
+  ]
+}

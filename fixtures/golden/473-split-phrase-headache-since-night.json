@@ -1,0 +1,10 @@
+{
+  "id": "473-split-phrase-headache-since-night",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सिर में रात से बहुत दर्द है",
+  "gloss": "severe headache since the night: a time between the body part and the degree word",
+  "check": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

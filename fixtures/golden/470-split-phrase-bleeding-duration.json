@@ -1,0 +1,10 @@
+{
+  "id": "470-split-phrase-bleeding-duration",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून चार दिन से आ रहा है",
+  "gloss": "bleeding with a duration between the noun and its verb: no red, but never silent",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

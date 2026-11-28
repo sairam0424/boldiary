@@ -3,8 +3,9 @@
 The app only flags; it never diagnoses, and an empty result is not a statement of safety. A danger
 sign is never dropped silently: a sign that is clearly absent ("बुखार नहीं है") is not flagged, but
 every doubtful case (past tense, a word the engine was unsure of, a dialect form, a negator that
-could not be tied to the sign, a double negation) becomes a yellow "check". Hindi is verb-final, so
-a negator follows what it negates. Voice can only add a sign here; removing one is a button's job.
+could not be tied to the sign, a double negation, a sign phrase split by other words) becomes a
+yellow "check". Hindi is verb-final, so a negator follows what it negates. Voice can only add a sign
+here; removing one is a button's job.
 
 The sign table is data (`data/danger_signs.json`), marked `[assumption: needs clinician review]`.
 Pure functions, standard library only.
@@ -24,6 +25,7 @@ from app.domain.lexicon import (
     Lexicon,
     PhraseHit,
     match_phrases,
+    match_split,
     read_data_file,
 )
 from app.domain.normalize import Token, fold
@@ -47,7 +49,14 @@ from app.domain.tense import is_past
 
 Level = Literal["red", "check"]
 Reason = Literal[
-    "", "past", "low_conf", "dialect", "negation_unclear", "negated_past", "hypothetical"
+    "",
+    "past",
+    "low_conf",
+    "dialect",
+    "negation_unclear",
+    "negated_past",
+    "hypothetical",
+    "split_phrase",
 ]
 
 LOW_CONFIDENCE = 0.6  # a recognised word below this makes its hit a "check"
@@ -55,6 +64,7 @@ NEGATOR_REACH = 4  # a negator looks back at most this many tokens for what it n
 PAST_REACH = 4  # a past marker this close to a hit, in the same clause, makes it a "check"
 FAR_NEGATOR_MIN = 5  # a loose negator this far after a hit (5 to 8 tokens) makes it unclear
 FAR_NEGATOR_MAX = 8
+MAX_SPLIT_WORDS = 6  # a sign phrase split by up to this many adverbial words is still found
 _KNOWN_VISIT_TYPES = frozenset({"antenatal", "newborn", "child"})
 
 
@@ -72,6 +82,28 @@ _FILLERS = (
     "बिल्कुल", "बिलकुल", "भी", "अब", "अभी", "ज़रा", "बहुत", "लगातार", "कल से", "ज़्यादा", "काफ़ी",
     "तेज़", "अभी तक", "अब तक", "का आना", "का बहना", "ही",
 )  # fmt: skip
+
+# A sign phrase may be split by words that no list foresees ("खून चार दिन से आ रहा है"): it is then a
+# yellow "check", never silence. Only words that say when, how long, how often, how much or how may
+# be wedged in, at most `MAX_SPLIT_WORDS` of them; a noun, a verb, a person or a negator would make
+# it another sentence ("बच्चे की दादी को मिर्गी आती है", "खून की रिपोर्ट आ गई"). The phrase table keeps
+# the exact wordings, and a wedge that is none of these stays silent.
+# [assumption: needs clinician review]
+_SPLIT_WEDGE = _folds(
+    (
+        "दिन", "दिनों", "रात", "रातों", "सुबह", "शाम", "दोपहर", "सवेरे", "हफ्ते", "हफ्ता", "महीने",
+        "घंटे", "घंटा", "मिनट", "कल", "आज", "परसों", "पिछले", "पिछली", "पहले", "बाद", "तक", "से",
+        "में", "अब", "अभी", "तब", "सारा", "सारी", "सारे", "पूरा", "पूरी", "पूरे", "भर",
+        "लगातार", "कभी", "हमेशा", "हर", "रोज़", "रोज", "बार", "बीच", "एक", "दो", "तीन", "चार",
+        "पाँच", "छह", "सात", "आठ", "नौ", "दस", "कई", "आधा", "आधी", "ठीक", "तरह", "ढंग", "सही",
+        "भी", "ही", "तो", "थोड़ा", "थोड़ी", "सा", "सी", "कम", "ज़्यादा", "बहुत", "बिल्कुल", "बिलकुल",
+        "काफ़ी", "ज़रा", "जल्दी", "धीरे", "तेज़", "खूब", "बेहद", "घणा", "घणी", "घणे", "ज़ोर", "जोर",
+        "रुक", "कर",
+    )
+)  # fmt: skip
+# A phrase that counts or times by itself ("पैड हर घंटे", "पैड बार बार भीगा") says something else once
+# a number stands in it ("हर चार घंटे"): it is never split.
+_COUNTED = _folds(("हर", "घंटे", "घंटा", "मिनट", "बार"))
 
 
 @dataclass(frozen=True)
@@ -227,6 +259,7 @@ class _Hit:
     start: int
     end: int
     via_prefix: bool = False
+    split: bool = False  # other words stand between the words of the phrase
 
     @property
     def last_tok(self) -> int:
@@ -244,8 +277,9 @@ def _own_key(hit: PhraseHit) -> tuple[str, str]:
 
 def _collect(
     tokens: Sequence[Token], signs: Sequence[SignDef], lex: Lexicon
-) -> tuple[list[_Hit], list[_Hit]]:
-    """Negatable hits (hi, dia, terms) and the always-positive `inh` hits, after `block` masking."""
+) -> tuple[list[_Hit], list[_Hit], list[tuple[tuple[str, str], PhraseHit]]]:
+    """Negatable hits (hi, dia, terms) and the always-positive `inh` hits, after `block` masking,
+    and every exact match there was (`block` look-alikes included)."""
     phrases: dict[str, Sequence[str]] = {}
     for sign in signs:
         for kind in ("hi", "inh", "dia", "block"):
@@ -267,7 +301,46 @@ def _collect(
             continue
         item = _Hit(owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix)
         (positive if kind == "inh" else negatable).append(item)
-    return negatable, positive
+    return negatable, positive, found
+
+
+def _split_hits(
+    tokens: Sequence[Token],
+    signs: Sequence[SignDef],
+    found: Sequence[tuple[tuple[str, str], PhraseHit]],
+) -> tuple[list[_Hit], list[_Hit]]:
+    """The sign phrases that occur with other words wedged between their words ("खून चार दिन से
+    आ रहा है"), as (negatable, always-positive) hits: the exact table cannot list every wedge, so
+    silence is no answer. A split that shares a word with an exact hit of its own sign, a `block`
+    look-alike included, is that hit's business and is dropped."""
+    taken: dict[str, set[int]] = defaultdict(set)
+    for (owner, _), hit in found:
+        taken[owner].update(range(hit.start_tok, hit.end_tok))
+    phrases = {
+        f"{sign.id}|{kind}": [text for text in texts if not _is_counted(text)]
+        for sign in signs
+        for kind in ("hi", "inh", "dia")
+        if (texts := getattr(sign, kind))
+    }
+    hits: tuple[list[_Hit], list[_Hit]] = ([], [])
+    for hit in match_split(tokens, phrases, MAX_SPLIT_WORDS, lambda i: _is_wedge_word(tokens[i])):
+        owner, kind = _own_key(hit)
+        if not taken[owner].isdisjoint(range(hit.start_tok, hit.end_tok)):
+            continue
+        item = _Hit(
+            owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix, True
+        )
+        hits[kind == "inh"].append(item)
+    return hits
+
+
+def _is_counted(phrase: str) -> bool:
+    return any(fold(word.rstrip("*")) in _COUNTED for word in phrase.split())
+
+
+def _is_wedge_word(token: Token) -> bool:
+    """A word that may be wedged inside a split sign phrase: an adverbial word or a number."""
+    return token.fold in _SPLIT_WEDGE or token.fold.isdigit()
 
 
 def _is_blocked(
@@ -547,22 +620,21 @@ def _flag_rank(flag: FlagHit, start: int) -> tuple[int, int]:
     return (0 if flag.level == "red" else 1, start)
 
 
-def detect_danger(
-    clean: str,
-    tokens: Sequence[Token],
-    visit_type: str | None,
-    signs: SignTable,
-    lex: Lexicon,
-    *,
-    also_types: Sequence[str] = (),
-) -> DangerResult:
-    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised. `also_types`
-    are further visit types whose signs apply as well (a household card plus a spoken cue)."""
-    sign_by_id = {sign.id: sign for sign in signs.signs}
-    applicable = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
-    negatable, positive = _collect(tokens, applicable, lex)
+@dataclass(frozen=True)
+class _Reading:
+    """How one hit reads: negated or not, and the reason it is only a "check" ("" for none)."""
+
+    hit: _Hit
+    negated: bool
+    reason: Reason
+
+
+def _read(
+    tokens: Sequence[Token], negatable: Sequence[_Hit], positive: Sequence[_Hit]
+) -> list[_Reading]:
+    """Read every hit of one utterance: which negators reach it, which doubt makes it a check."""
     masked = {i for hit in positive for i in range(hit.start_tok, hit.end_tok)}
-    spans = _spans(tokens, negatable + positive)
+    spans = _spans(tokens, [*negatable, *positive])
     pair_seconds = correlative_seconds(tokens, spans.starts, spans.noun_ends)
     pair_ends = _closing_pairs(tokens, negatable, pair_seconds, spans.own)
     active = _active_negators(tokens, masked, spans, pair_seconds)
@@ -578,33 +650,75 @@ def detect_danger(
         consumed.update(verb_negators)
     loose = [n for n in active if n not in consumed]
     opened = pair_second_items(tokens, pair_ends, spans.starts)
-    best: dict[str, tuple[tuple[int, int], FlagHit]] = {}
-    symptoms: dict[str, list[tuple[int, SymptomHit]]] = defaultdict(list)
-
-    def offer(hit: _Hit, negated: bool, reason: Reason) -> None:
-        quote = clean[hit.start : hit.end]
-        if hit.kind == "term":
-            symptoms[hit.owner].append(
-                (hit.start, SymptomHit(hit.owner, negated, bool(reason), quote))
-            )
-            return
-        if negated and not reason:
-            return
-        sign = sign_by_id[hit.owner]
-        level: Level = "check" if (reason or sign.lvl == "check") else "red"
-        flag = FlagHit(sign.id, level, quote, sign.src, reason)
-        rank = _flag_rank(flag, hit.start)
-        if sign.id not in best or rank < best[sign.id][0]:
-            best[sign.id] = (rank, flag)
-
+    readings: list[_Reading] = []
     for index, hit in enumerate(negatable):
         if index in negators_of:
             reason = _negated_reason(tokens, clause, hit, negators_of[index], index in unclear_hits)
-            offer(hit, True, reason)
+            readings.append(_Reading(hit, True, reason))
         else:
-            offer(hit, False, _check_reason(tokens, clause, hit, active, loose, opened))
+            reason = _check_reason(tokens, clause, hit, active, loose, opened)
+            readings.append(_Reading(hit, False, reason))
     for hit in positive:
-        offer(hit, False, _check_reason(tokens, clause, hit, active, loose, opened))
+        readings.append(
+            _Reading(hit, False, _check_reason(tokens, clause, hit, active, loose, opened))
+        )
+    return readings
+
+
+def _readings(
+    tokens: Sequence[Token],
+    negatable: Sequence[_Hit],
+    positive: Sequence[_Hit],
+    split: tuple[list[_Hit], list[_Hit]],
+) -> list[_Reading]:
+    """The readings of the exact hits, then those of the split hits. The split hits are read in a
+    second pass that only they report from: they join the exact hits (a negator after one still
+    reaches it) but change nothing about how the exact hits read."""
+    readings = _read(tokens, negatable, positive)
+    if not (split[0] or split[1]):
+        return readings
+    both = _read(
+        tokens,
+        sorted([*negatable, *split[0]], key=lambda hit: hit.start_tok),
+        [*positive, *split[1]],
+    )
+    return readings + [reading for reading in both if reading.hit.split]
+
+
+def detect_danger(
+    clean: str,
+    tokens: Sequence[Token],
+    visit_type: str | None,
+    signs: SignTable,
+    lex: Lexicon,
+    *,
+    also_types: Sequence[str] = (),
+) -> DangerResult:
+    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised. `also_types`
+    are further visit types whose signs apply as well (a household card plus a spoken cue)."""
+    sign_by_id = {sign.id: sign for sign in signs.signs}
+    applicable = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
+    negatable, positive, found = _collect(tokens, applicable, lex)
+    split = _split_hits(tokens, applicable, found)
+    best: dict[str, tuple[tuple[int, int], FlagHit]] = {}
+    symptoms: dict[str, list[tuple[int, SymptomHit]]] = defaultdict(list)
+    for reading in _readings(tokens, negatable, positive, split):
+        hit = reading.hit
+        reason = reading.reason
+        if not reading.negated and hit.split and not reason:
+            reason = "split_phrase"
+        quote = clean[hit.start : hit.end]
+        if hit.kind == "term":
+            symptoms[hit.owner].append(
+                (hit.start, SymptomHit(hit.owner, reading.negated, bool(reason), quote))
+            )
+        elif reason or not reading.negated:
+            sign = sign_by_id[hit.owner]
+            level: Level = "check" if (reason or sign.lvl == "check") else "red"
+            flag = FlagHit(sign.id, level, quote, sign.src, reason)
+            rank = _flag_rank(flag, hit.start)
+            if sign.id not in best or rank < best[sign.id][0]:
+                best[sign.id] = (rank, flag)
     flags = tuple(
         flag for _, flag in sorted(best.values(), key=lambda pair: (pair[0], pair[1].code))
     )

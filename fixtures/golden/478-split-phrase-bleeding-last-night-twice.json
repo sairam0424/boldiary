@@ -1,0 +1,10 @@
+{
+  "id": "478-split-phrase-bleeding-last-night-twice",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून कल रात दो बार आया था",
+  "gloss": "bleeding twice last night: a past mention is a yellow check, never red",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

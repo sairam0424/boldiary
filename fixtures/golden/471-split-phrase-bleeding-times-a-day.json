@@ -1,0 +1,10 @@
+{
+  "id": "471-split-phrase-bleeding-times-a-day",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून दिन में तीन बार आया",
+  "gloss": "bleeding came three times in a day: the wedge is a count, a yellow check",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

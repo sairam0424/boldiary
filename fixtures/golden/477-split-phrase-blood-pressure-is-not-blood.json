@@ -1,0 +1,13 @@
+{
+  "id": "477-split-phrase-blood-pressure-is-not-blood",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "ब्लड प्रेशर नब्बे बटा साठ आ रहा है",
+  "gloss": "a blood pressure reading that came: no bleeding",
+  "expect": {
+    "bp": [
+      90,
+      60
+    ]
+  }
+}

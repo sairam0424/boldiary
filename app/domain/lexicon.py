@@ -7,13 +7,15 @@ library only. The clinical word lists live in `data/lexicon.json` and are marked
 
 A caller may pass `fillers`: spoken words ("बहुत", "भी", "कल से") that can sit between the words
 of a phrase without changing it. At most `MAX_FILLERS` of them are tolerated in one gap, never
-before the first or after the last word of a phrase.
+before the first or after the last word of a phrase. `match_split` is the wider net for the words
+that no list can foresee: it finds a phrase whose words all occur in order with other words wedged
+between them.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -24,6 +26,7 @@ from app.domain.normalize import Token, fold, normalize
 DATA_DIR = Path(__file__).parent / "data"
 _PREFIX_MARK = "*"
 MAX_FILLERS = 2  # a phrase tolerates at most this many filler words between two of its words
+SHORT_STEM = 2  # a split phrase's prefix word this short may add only `SHORT_STEM` letters
 
 
 @dataclass(frozen=True)
@@ -63,11 +66,20 @@ def _compile(key: str, phrase: str) -> _Pattern | None:
     return _Pattern(key, phrase, tuple(words), tuple(prefix))
 
 
-def _word_matches(token: Token, word: str, is_prefix: bool) -> bool:
+def _word_matches(token: Token, word: str, is_prefix: bool, max_extra: int | None = None) -> bool:
+    """`max_extra` limits how many letters a prefix match may add to the stem."""
     forms = (
         (token.fold.lower(),) if token.canon is None else (token.fold.lower(), token.canon.lower())
     )
-    return any(form == word or (is_prefix and form.startswith(word)) for form in forms)
+    return any(
+        form == word
+        or (
+            is_prefix
+            and form.startswith(word)
+            and (max_extra is None or len(form) - len(word) <= max_extra)
+        )
+        for form in forms
+    )
 
 
 def _longest_non_overlapping(hits: list[PhraseHit]) -> list[PhraseHit]:
@@ -163,6 +175,121 @@ def match_phrases(
                 found.setdefault(pattern.key, []).append(hit)
     hits = [hit for key_hits in found.values() for hit in _longest_non_overlapping(key_hits)]
     return sorted(hits, key=lambda h: (h.start_tok, h.key))
+
+
+def _stem_matches(token: Token, word: str, is_prefix: bool) -> bool:
+    """`_word_matches`, but a prefix word of one or two letters ("आ*", "जा*") stands for a verb
+    form: it adds no more than `SHORT_STEM` letters ("आया" yes, "ऑपरेशन" no). Words that stand next
+    to each other need no such guard; a wedge makes the match loose."""
+    return _word_matches(token, word, is_prefix, SHORT_STEM if len(word) <= SHORT_STEM else None)
+
+
+def _split_from(
+    tokens: Sequence[Token],
+    pattern: _Pattern,
+    word: int,
+    prev: int,
+    budget: int,
+    may_sit: Callable[[int], bool],
+) -> tuple[int, int] | None:
+    """`(end, wedged)` of the best way to place `pattern.words[word:]` after the token at `prev`,
+    with at most `budget` other words wedged in and only tokens that `may_sit`; `None` when none."""
+    if word == len(pattern.words):
+        return prev + 1, 0
+    best: tuple[int, int] | None = None
+    for at in range(prev + 1, min(len(tokens), prev + 2 + budget)):
+        gap = at - prev - 1
+        if gap and not may_sit(at - 1):
+            break
+        if not _stem_matches(tokens[at], pattern.words[word], pattern.prefix[word]):
+            continue
+        rest = _split_from(tokens, pattern, word + 1, at, budget - gap, may_sit)
+        if rest is not None and (best is None or rest[1] + gap < best[1]):
+            best = (rest[0], rest[1] + gap)
+    return best
+
+
+_Index = tuple[dict[str, tuple[_Pattern, ...]], dict[str, tuple[_Pattern, ...]]]
+
+
+@cache
+def _first_word_index(frozen: tuple[tuple[str, tuple[str, ...]], ...]) -> _Index:
+    """The splittable patterns (two words or more) by their first word: `(exact, by prefix)`."""
+    exact: dict[str, list[_Pattern]] = {}
+    prefixed: dict[str, list[_Pattern]] = {}
+    for key, texts in frozen:
+        for text in texts:
+            pattern = _compile(key, text)
+            if pattern is not None and len(pattern.words) > 1:
+                table = prefixed if pattern.prefix[0] else exact
+                table.setdefault(pattern.words[0], []).append(pattern)
+    return (
+        {word: tuple(found) for word, found in exact.items()},
+        {word: tuple(found) for word, found in prefixed.items()},
+    )
+
+
+def _starting_with(token: Token, index: _Index) -> list[_Pattern]:
+    """The patterns whose first word the token can be: one dictionary look-up per prefix length
+    instead of a scan of the whole table."""
+    exact, prefixed = index
+    found: list[_Pattern] = []
+    forms = {token.fold.lower()} | ({token.canon.lower()} if token.canon is not None else set())
+    for form in forms:
+        found.extend(exact.get(form, ()))
+        for size in range(1, len(form) + 1):
+            found.extend(prefixed.get(form[:size], ()))
+    return found
+
+
+def match_split(
+    tokens: Sequence[Token],
+    phrases: Mapping[str, Sequence[str]],
+    max_wedged: int,
+    may_sit: Callable[[int], bool],
+) -> list[PhraseHit]:
+    """Every place where all the words of a phrase occur in order with other words wedged between
+    them: at least one and at most `max_wedged` in all, each of them a token that `may_sit` (called
+    with its index), never before the first or after the last word. A phrase with fewer than two
+    words cannot be split. A match with nothing wedged is `match_phrases`' to find, so it is not
+    returned here. The hit spans the wedged words; where two matches of one key overlap, only the
+    longest is kept."""
+    index = _first_word_index(tuple((key, tuple(texts)) for key, texts in phrases.items()))
+    found: dict[str, list[PhraseHit]] = {}
+    for i, token in enumerate(tokens):
+        for pattern in _starting_with(token, index):
+            if not _stem_matches(token, pattern.words[0], pattern.prefix[0]):
+                continue
+            best = _split_from(tokens, pattern, 1, i, max_wedged, may_sit)
+            if best is None or best[1] == 0:
+                continue
+            end = best[0]
+            hit = PhraseHit(
+                pattern.key,
+                pattern.phrase,
+                i,
+                end,
+                token.start,
+                tokens[end - 1].end,
+                any(pattern.prefix),
+            )
+            found.setdefault(pattern.key, []).append(hit)
+    hits = [
+        hit for key_hits in found.values() for hit in _longest_in_coverage(key_hits, len(tokens))
+    ]
+    return sorted(hits, key=lambda h: (h.start_tok, h.key))
+
+
+def _longest_in_coverage(hits: list[PhraseHit], size: int) -> list[PhraseHit]:
+    """`_longest_non_overlapping` with a table of the covered tokens instead of a scan of the kept
+    hits: a long text can hold thousands of split matches of one key."""
+    covered = [False] * size
+    kept: list[PhraseHit] = []
+    for hit in sorted(hits, key=lambda h: (h.start_tok - h.end_tok, h.start_tok, h.via_prefix)):
+        if not any(covered[hit.start_tok : hit.end_tok]):
+            kept.append(hit)
+            covered[hit.start_tok : hit.end_tok] = [True] * (hit.end_tok - hit.start_tok)
+    return kept
 
 
 # Spoken English words in Hindi letters (and their Latin spellings) and the form the rest of the
