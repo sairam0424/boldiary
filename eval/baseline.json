@@ -1,0 +1,2490 @@
+{
+  "created": "",
+  "failures": [],
+  "git_sha": "163b74cf75b106a29442221aaf04bad2fde95e0b",
+  "metrics": [
+    {
+      "direction": "lower",
+      "high": 0.23288597994810897,
+      "id": "nlu.dev.absent_false_alarm",
+      "k": 23,
+      "label": "absent mention, sign raised",
+      "low": 0.11122446485481971,
+      "n": 141,
+      "rate": 0.16312056737588654
+    },
+    {
+      "direction": "higher",
+      "high": 0.8112214789023355,
+      "id": "nlu.dev.check_present_any",
+      "k": 5,
+      "label": "check present, any flag",
+      "low": 0.26665129349549305,
+      "n": 9,
+      "rate": 0.5555555555555556
+    },
+    {
+      "direction": "lower",
+      "high": 0.2991450484195441,
+      "id": "nlu.dev.check_present_as_red",
+      "k": 0,
+      "label": "check present, only as red",
+      "low": 0.0,
+      "n": 9,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.8112214789023355,
+      "id": "nlu.dev.check_present_strict",
+      "k": 5,
+      "label": "check present, raised as check",
+      "low": 0.26665129349549305,
+      "n": 9,
+      "rate": 0.5555555555555556
+    },
+    {
+      "direction": "higher",
+      "high": 0.5919273666268755,
+      "id": "nlu.dev.child_present_any",
+      "k": 14,
+      "label": "child present, any flag",
+      "low": 0.2723559663341021,
+      "n": 33,
+      "rate": 0.42424242424242425
+    },
+    {
+      "direction": "higher",
+      "high": 0.5919273666268755,
+      "id": "nlu.dev.child_present_strict",
+      "k": 14,
+      "label": "child present, raised at its level",
+      "low": 0.2723559663341021,
+      "n": 33,
+      "rate": 0.42424242424242425
+    },
+    {
+      "direction": "lower",
+      "high": 0.030383571912304546,
+      "id": "nlu.dev.extra_alarm",
+      "k": 6,
+      "label": "case raised a sign it does not list",
+      "low": 0.006470618151530817,
+      "n": 426,
+      "rate": 0.014084507042253521
+    },
+    {
+      "direction": "higher",
+      "high": 0.7149699950538045,
+      "id": "nlu.dev.flip.ANC_BLEEDING",
+      "k": 40,
+      "label": "ANC_BLEEDING present and absent pairs right",
+      "low": 0.4854840080039292,
+      "n": 66,
+      "rate": 0.6060606060606061
+    },
+    {
+      "direction": "higher",
+      "high": 0.5084805048600374,
+      "id": "nlu.dev.flip.ANC_BREATHLESS",
+      "k": 12,
+      "label": "ANC_BREATHLESS present and absent pairs right",
+      "low": 0.20831694987048957,
+      "n": 35,
+      "rate": 0.34285714285714286
+    },
+    {
+      "direction": "higher",
+      "high": 0.3493867165963889,
+      "id": "nlu.dev.flip.ANC_FEVER",
+      "k": 12,
+      "label": "ANC_FEVER present and absent pairs right",
+      "low": 0.13195416567633134,
+      "n": 54,
+      "rate": 0.2222222222222222
+    },
+    {
+      "direction": "higher",
+      "high": 0.895000102745623,
+      "id": "nlu.dev.flip.ANC_FITS",
+      "k": 32,
+      "label": "ANC_FITS present and absent pairs right",
+      "low": 0.652426936536005,
+      "n": 40,
+      "rate": 0.8
+    },
+    {
+      "direction": "higher",
+      "high": 0.5847730975813876,
+      "id": "nlu.dev.flip.ANC_HEADACHE_VISION",
+      "k": 25,
+      "label": "ANC_HEADACHE_VISION present and absent pairs right",
+      "low": 0.33025280252016564,
+      "n": 55,
+      "rate": 0.45454545454545453
+    },
+    {
+      "direction": "higher",
+      "high": 0.3904222577775411,
+      "id": "nlu.dev.flip.ANC_NO_FETAL_MOVEMENT",
+      "k": 18,
+      "label": "ANC_NO_FETAL_MOVEMENT present and absent pairs right",
+      "low": 0.18003344995588672,
+      "n": 66,
+      "rate": 0.2727272727272727
+    },
+    {
+      "direction": "higher",
+      "high": 0.0664135880908964,
+      "id": "nlu.dev.flip.ANC_SEVERE_ABD_PAIN",
+      "k": 0,
+      "label": "ANC_SEVERE_ABD_PAIN present and absent pairs right",
+      "low": 0.0,
+      "n": 54,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.5016418580362314,
+      "id": "nlu.dev.flip.ANC_SWELLING",
+      "k": 16,
+      "label": "ANC_SWELLING present and absent pairs right",
+      "low": 0.23219082604215874,
+      "n": 45,
+      "rate": 0.35555555555555557
+    },
+    {
+      "direction": "higher",
+      "high": 0.4103883775313494,
+      "id": "nlu.dev.flip.ANC_WATER_LEAKING",
+      "k": 12,
+      "label": "ANC_WATER_LEAKING present and absent pairs right",
+      "low": 0.1596490352106652,
+      "n": 45,
+      "rate": 0.26666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.47929511690099585,
+      "id": "nlu.dev.flip.CH_CANNOT_DRINK",
+      "k": 15,
+      "label": "CH_CANNOT_DRINK present and absent pairs right",
+      "low": 0.21358874934330035,
+      "n": 45,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.5319230206853446,
+      "id": "nlu.dev.flip.CH_CONVULSION",
+      "k": 30,
+      "label": "CH_CONVULSION present and absent pairs right",
+      "low": 0.3098521747473985,
+      "n": 72,
+      "rate": 0.4166666666666667
+    },
+    {
+      "direction": "higher",
+      "high": 0.5586237926918696,
+      "id": "nlu.dev.flip.CH_LETHARGIC",
+      "k": 24,
+      "label": "CH_LETHARGIC present and absent pairs right",
+      "low": 0.3076896268393824,
+      "n": 56,
+      "rate": 0.42857142857142855
+    },
+    {
+      "direction": "higher",
+      "high": 0.24700458286386834,
+      "id": "nlu.dev.flip.CH_VOMITS_EVERYTHING",
+      "k": 6,
+      "label": "CH_VOMITS_EVERYTHING present and absent pairs right",
+      "low": 0.058570514385719794,
+      "n": 48,
+      "rate": 0.125
+    },
+    {
+      "direction": "higher",
+      "high": 0.5939464397898851,
+      "id": "nlu.dev.flip.NB_BREATHING",
+      "k": 25,
+      "label": "NB_BREATHING present and absent pairs right",
+      "low": 0.336899011179811,
+      "n": 54,
+      "rate": 0.46296296296296297
+    },
+    {
+      "direction": "higher",
+      "high": 0.7617698889188528,
+      "id": "nlu.dev.flip.NB_COLD_OR_FEVER",
+      "k": 35,
+      "label": "NB_COLD_OR_FEVER present and absent pairs right",
+      "low": 0.5148483072023632,
+      "n": 54,
+      "rate": 0.6481481481481481
+    },
+    {
+      "direction": "higher",
+      "high": 0.858128813609037,
+      "id": "nlu.dev.flip.NB_CONVULSION",
+      "k": 30,
+      "label": "NB_CONVULSION present and absent pairs right",
+      "low": 0.5980603857923197,
+      "n": 40,
+      "rate": 0.75
+    },
+    {
+      "direction": "higher",
+      "high": 0.6518583911322823,
+      "id": "nlu.dev.flip.NB_CORD_PUS",
+      "k": 42,
+      "label": "NB_CORD_PUS present and absent pairs right",
+      "low": 0.43473084293295094,
+      "n": 77,
+      "rate": 0.5454545454545454
+    },
+    {
+      "direction": "higher",
+      "high": 0.28236282872116136,
+      "id": "nlu.dev.flip.NB_EYE_PUS",
+      "k": 14,
+      "label": "NB_EYE_PUS present and absent pairs right",
+      "low": 0.11151253282220572,
+      "n": 77,
+      "rate": 0.18181818181818182
+    },
+    {
+      "direction": "higher",
+      "high": 0.6976761109230025,
+      "id": "nlu.dev.flip.NB_JAUNDICE",
+      "k": 16,
+      "label": "NB_JAUNDICE present and absent pairs right",
+      "low": 0.36142299619873297,
+      "n": 30,
+      "rate": 0.5333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.5882386550647896,
+      "id": "nlu.dev.flip.NB_LETHARGIC_LIMP",
+      "k": 20,
+      "label": "NB_LETHARGIC_LIMP present and absent pairs right",
+      "low": 0.30938930034997586,
+      "n": 45,
+      "rate": 0.4444444444444444
+    },
+    {
+      "direction": "higher",
+      "high": 0.5083363428054419,
+      "id": "nlu.dev.flip.NB_NOT_FEEDING",
+      "k": 15,
+      "label": "NB_NOT_FEEDING present and absent pairs right",
+      "low": 0.22989188315618772,
+      "n": 42,
+      "rate": 0.35714285714285715
+    },
+    {
+      "direction": "higher",
+      "high": 0.5882386550647896,
+      "id": "nlu.dev.flip.NB_PUSTULES",
+      "k": 20,
+      "label": "NB_PUSTULES present and absent pairs right",
+      "low": 0.30938930034997586,
+      "n": 45,
+      "rate": 0.4444444444444444
+    },
+    {
+      "direction": "higher",
+      "high": 0.5059463409149819,
+      "id": "nlu.dev.flip.PNC_FOUL_DISCHARGE",
+      "k": 21,
+      "label": "PNC_FOUL_DISCHARGE present and absent pairs right",
+      "low": 0.260102143264709,
+      "n": 56,
+      "rate": 0.375
+    },
+    {
+      "direction": "higher",
+      "high": 0.6361066949732062,
+      "id": "nlu.dev.flip.PNC_HEAVY_BLEEDING",
+      "k": 24,
+      "label": "PNC_HEAVY_BLEEDING present and absent pairs right",
+      "low": 0.36389330502679385,
+      "n": 48,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 0.4309865785531627,
+      "id": "nlu.dev.flip.all_signs",
+      "k": 504,
+      "label": "all signs, pairs right",
+      "low": 0.3766506940616384,
+      "n": 1249,
+      "rate": 0.4035228182546037
+    },
+    {
+      "direction": "higher",
+      "high": 0.616707676966572,
+      "id": "nlu.dev.hypothetical_check",
+      "k": 23,
+      "label": "hypothetical mentions landing as check",
+      "low": 0.34471316176951616,
+      "n": 48,
+      "rate": 0.4791666666666667
+    },
+    {
+      "direction": "lower",
+      "high": 0.27167176524746284,
+      "id": "nlu.dev.hypothetical_red",
+      "k": 7,
+      "label": "hypothetical mentions landing as red",
+      "low": 0.07248249326603709,
+      "n": 48,
+      "rate": 0.14583333333333334
+    },
+    {
+      "direction": "lower",
+      "high": 0.5163723648078473,
+      "id": "nlu.dev.hypothetical_silent",
+      "k": 18,
+      "label": "hypothetical mentions landing as silent",
+      "low": 0.25215266760868205,
+      "n": 48,
+      "rate": 0.375
+    },
+    {
+      "direction": "higher",
+      "high": 0.615354482419481,
+      "id": "nlu.dev.maternal_present_any",
+      "k": 52,
+      "label": "maternal present, any flag",
+      "low": 0.4231657776522397,
+      "n": 100,
+      "rate": 0.52
+    },
+    {
+      "direction": "higher",
+      "high": 0.5865198806597283,
+      "id": "nlu.dev.maternal_present_strict",
+      "k": 49,
+      "label": "maternal present, raised at its level",
+      "low": 0.3942199893044113,
+      "n": 100,
+      "rate": 0.49
+    },
+    {
+      "direction": "higher",
+      "high": 0.6376421584342223,
+      "id": "nlu.dev.newborn_present_any",
+      "k": 42,
+      "label": "newborn present, any flag",
+      "low": 0.4227140939927444,
+      "n": 79,
+      "rate": 0.5316455696202531
+    },
+    {
+      "direction": "higher",
+      "high": 0.6136972782384921,
+      "id": "nlu.dev.newborn_present_strict",
+      "k": 40,
+      "label": "newborn present, raised at its level",
+      "low": 0.3983739722469014,
+      "n": 79,
+      "rate": 0.5063291139240507
+    },
+    {
+      "direction": "lower",
+      "high": 0.33620027573194783,
+      "id": "nlu.dev.normal_false_alarm",
+      "k": 13,
+      "label": "normal case with a flag",
+      "low": 0.13123044048190308,
+      "n": 60,
+      "rate": 0.21666666666666667
+    },
+    {
+      "direction": "higher",
+      "high": 0.7046965637246533,
+      "id": "nlu.dev.past_check",
+      "k": 51,
+      "label": "past mentions landing as check",
+      "low": 0.5002180659007766,
+      "n": 84,
+      "rate": 0.6071428571428571
+    },
+    {
+      "direction": "lower",
+      "high": 0.08271441008569919,
+      "id": "nlu.dev.past_red",
+      "k": 2,
+      "label": "past mentions landing as red",
+      "low": 0.006553902690167361,
+      "n": 84,
+      "rate": 0.023809523809523808
+    },
+    {
+      "direction": "lower",
+      "high": 0.47584760092316086,
+      "id": "nlu.dev.past_silent",
+      "k": 31,
+      "label": "past mentions landing as silent",
+      "low": 0.2737011850902025,
+      "n": 84,
+      "rate": 0.36904761904761907
+    },
+    {
+      "direction": "higher",
+      "high": 0.5753841840483266,
+      "id": "nlu.dev.red_present_any",
+      "k": 103,
+      "label": "red present, any flag",
+      "low": 0.439119678074405,
+      "n": 203,
+      "rate": 0.5073891625615764
+    },
+    {
+      "direction": "lower",
+      "high": 0.05635265646604448,
+      "id": "nlu.dev.red_present_as_check",
+      "k": 5,
+      "label": "red present, only as check",
+      "low": 0.01056554697156013,
+      "n": 203,
+      "rate": 0.024630541871921183
+    },
+    {
+      "direction": "higher",
+      "high": 0.5511786132455723,
+      "id": "nlu.dev.red_present_strict",
+      "k": 98,
+      "label": "red present, raised as red",
+      "low": 0.41497904180138756,
+      "n": 203,
+      "rate": 0.4827586206896552
+    },
+    {
+      "direction": "lower",
+      "high": 0.700006684861608,
+      "id": "nlu.dev.sign.ANC_BLEEDING.absent_false_alarm",
+      "k": 2,
+      "label": "ANC_BLEEDING absent, raised",
+      "low": 0.09677141110578041,
+      "n": 6,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.9837678271141151,
+      "id": "nlu.dev.sign.ANC_BLEEDING.present_strict",
+      "k": 10,
+      "label": "ANC_BLEEDING present, raised",
+      "low": 0.6226415635484043,
+      "n": 11,
+      "rate": 0.9090909090909091
+    },
+    {
+      "direction": "lower",
+      "high": 0.882379225767352,
+      "id": "nlu.dev.sign.ANC_BREATHLESS.absent_false_alarm",
+      "k": 3,
+      "label": "ANC_BREATHLESS absent, raised",
+      "low": 0.2307242812760128,
+      "n": 5,
+      "rate": 0.6
+    },
+    {
+      "direction": "higher",
+      "high": 0.9177810759959433,
+      "id": "nlu.dev.sign.ANC_BREATHLESS.present_strict",
+      "k": 5,
+      "label": "ANC_BREATHLESS present, raised",
+      "low": 0.35893445183261935,
+      "n": 7,
+      "rate": 0.7142857142857143
+    },
+    {
+      "direction": "lower",
+      "high": 0.8123836935173494,
+      "id": "nlu.dev.sign.ANC_FEVER.absent_false_alarm",
+      "k": 3,
+      "label": "ANC_FEVER absent, raised",
+      "low": 0.1876163064826506,
+      "n": 6,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 0.733348706504507,
+      "id": "nlu.dev.sign.ANC_FEVER.present_strict",
+      "k": 4,
+      "label": "ANC_FEVER present, raised",
+      "low": 0.18877852109766452,
+      "n": 9,
+      "rate": 0.4444444444444444
+    },
+    {
+      "direction": "lower",
+      "high": 0.6244653702374747,
+      "id": "nlu.dev.sign.ANC_FITS.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_FITS absent, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.dev.sign.ANC_FITS.present_strict",
+      "k": 8,
+      "label": "ANC_FITS present, raised",
+      "low": 0.6755924351161198,
+      "n": 8,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.43448246478317476,
+      "id": "nlu.dev.sign.ANC_HEADACHE_VISION.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_HEADACHE_VISION absent, raised",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.719908462590678,
+      "id": "nlu.dev.sign.ANC_HEADACHE_VISION.present_strict",
+      "k": 5,
+      "label": "ANC_HEADACHE_VISION present, raised",
+      "low": 0.21271271622459764,
+      "n": 11,
+      "rate": 0.45454545454545453
+    },
+    {
+      "direction": "lower",
+      "high": 0.3903342879021653,
+      "id": "nlu.dev.sign.ANC_NO_FETAL_MOVEMENT.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_NO_FETAL_MOVEMENT absent, raised",
+      "low": 2.7755575615628914e-17,
+      "n": 6,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.4769805619608442,
+      "id": "nlu.dev.sign.ANC_NO_FETAL_MOVEMENT.present_strict",
+      "k": 2,
+      "label": "ANC_NO_FETAL_MOVEMENT present, raised",
+      "low": 0.05136768974608513,
+      "n": 11,
+      "rate": 0.18181818181818182
+    },
+    {
+      "direction": "lower",
+      "high": 0.3903342879021653,
+      "id": "nlu.dev.sign.ANC_SEVERE_ABD_PAIN.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_SEVERE_ABD_PAIN absent, raised",
+      "low": 2.7755575615628914e-17,
+      "n": 6,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.2991450484195441,
+      "id": "nlu.dev.sign.ANC_SEVERE_ABD_PAIN.present_strict",
+      "k": 0,
+      "label": "ANC_SEVERE_ABD_PAIN present, raised",
+      "low": 0.0,
+      "n": 9,
+      "rate": 0.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.6244653702374747,
+      "id": "nlu.dev.sign.ANC_SWELLING.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_SWELLING absent, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.733348706504507,
+      "id": "nlu.dev.sign.ANC_SWELLING.present_strict",
+      "k": 4,
+      "label": "ANC_SWELLING present, raised",
+      "low": 0.18877852109766452,
+      "n": 9,
+      "rate": 0.4444444444444444
+    },
+    {
+      "direction": "lower",
+      "high": 0.6244653702374747,
+      "id": "nlu.dev.sign.ANC_WATER_LEAKING.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_WATER_LEAKING absent, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.5474110308930111,
+      "id": "nlu.dev.sign.ANC_WATER_LEAKING.present_strict",
+      "k": 2,
+      "label": "ANC_WATER_LEAKING present, raised",
+      "low": 0.06322510711784671,
+      "n": 9,
+      "rate": 0.2222222222222222
+    },
+    {
+      "direction": "lower",
+      "high": 0.43448246478317476,
+      "id": "nlu.dev.sign.CH_CANNOT_DRINK.absent_false_alarm",
+      "k": 0,
+      "label": "CH_CANNOT_DRINK absent, raised",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6457978644196036,
+      "id": "nlu.dev.sign.CH_CANNOT_DRINK.present_strict",
+      "k": 3,
+      "label": "CH_CANNOT_DRINK present, raised",
+      "low": 0.1205838183869109,
+      "n": 9,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "lower",
+      "high": 0.733348706504507,
+      "id": "nlu.dev.sign.CH_CONVULSION.absent_false_alarm",
+      "k": 4,
+      "label": "CH_CONVULSION absent, raised",
+      "low": 0.18877852109766452,
+      "n": 9,
+      "rate": 0.4444444444444444
+    },
+    {
+      "direction": "higher",
+      "high": 0.9285207872478909,
+      "id": "nlu.dev.sign.CH_CONVULSION.present_strict",
+      "k": 6,
+      "label": "CH_CONVULSION present, raised",
+      "low": 0.40927543031016883,
+      "n": 8,
+      "rate": 0.75
+    },
+    {
+      "direction": "lower",
+      "high": 0.5131278292743189,
+      "id": "nlu.dev.sign.CH_LETHARGIC.absent_false_alarm",
+      "k": 1,
+      "label": "CH_LETHARGIC absent, raised",
+      "low": 0.02567962434474355,
+      "n": 7,
+      "rate": 0.14285714285714285
+    },
+    {
+      "direction": "higher",
+      "high": 0.7847839377861224,
+      "id": "nlu.dev.sign.CH_LETHARGIC.present_strict",
+      "k": 4,
+      "label": "CH_LETHARGIC present, raised",
+      "low": 0.21521606221387757,
+      "n": 8,
+      "rate": 0.5
+    },
+    {
+      "direction": "lower",
+      "high": 0.3903342879021653,
+      "id": "nlu.dev.sign.CH_VOMITS_EVERYTHING.absent_false_alarm",
+      "k": 0,
+      "label": "CH_VOMITS_EVERYTHING absent, raised",
+      "low": 2.7755575615628914e-17,
+      "n": 6,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.4708881822128535,
+      "id": "nlu.dev.sign.CH_VOMITS_EVERYTHING.present_strict",
+      "k": 1,
+      "label": "CH_VOMITS_EVERYTHING present, raised",
+      "low": 0.02241749145005667,
+      "n": 8,
+      "rate": 0.125
+    },
+    {
+      "direction": "lower",
+      "high": 0.5635028221864702,
+      "id": "nlu.dev.sign.NB_BREATHING.absent_false_alarm",
+      "k": 1,
+      "label": "NB_BREATHING absent, raised",
+      "low": 0.030053369748306635,
+      "n": 6,
+      "rate": 0.16666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.8112214789023355,
+      "id": "nlu.dev.sign.NB_BREATHING.present_strict",
+      "k": 5,
+      "label": "NB_BREATHING present, raised",
+      "low": 0.26665129349549305,
+      "n": 9,
+      "rate": 0.5555555555555556
+    },
+    {
+      "direction": "lower",
+      "high": 0.5635028221864702,
+      "id": "nlu.dev.sign.NB_COLD_OR_FEVER.absent_false_alarm",
+      "k": 1,
+      "label": "NB_COLD_OR_FEVER absent, raised",
+      "low": 0.030053369748306635,
+      "n": 6,
+      "rate": 0.16666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.9367748928821533,
+      "id": "nlu.dev.sign.NB_COLD_OR_FEVER.present_strict",
+      "k": 7,
+      "label": "NB_COLD_OR_FEVER present, raised",
+      "low": 0.45258896910698887,
+      "n": 9,
+      "rate": 0.7777777777777778
+    },
+    {
+      "direction": "lower",
+      "high": 0.43448246478317476,
+      "id": "nlu.dev.sign.NB_CONVULSION.absent_false_alarm",
+      "k": 0,
+      "label": "NB_CONVULSION absent, raised",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9285207872478909,
+      "id": "nlu.dev.sign.NB_CONVULSION.present_strict",
+      "k": 6,
+      "label": "NB_CONVULSION present, raised",
+      "low": 0.40927543031016883,
+      "n": 8,
+      "rate": 0.75
+    },
+    {
+      "direction": "lower",
+      "high": 0.35433043506668743,
+      "id": "nlu.dev.sign.NB_CORD_PUS.absent_false_alarm",
+      "k": 0,
+      "label": "NB_CORD_PUS absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 7,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.7872872837754024,
+      "id": "nlu.dev.sign.NB_CORD_PUS.present_strict",
+      "k": 6,
+      "label": "NB_CORD_PUS present, raised",
+      "low": 0.280091537409322,
+      "n": 11,
+      "rate": 0.5454545454545454
+    },
+    {
+      "direction": "lower",
+      "high": 0.35433043506668743,
+      "id": "nlu.dev.sign.NB_EYE_PUS.absent_false_alarm",
+      "k": 0,
+      "label": "NB_EYE_PUS absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 7,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.4769805619608442,
+      "id": "nlu.dev.sign.NB_EYE_PUS.present_strict",
+      "k": 2,
+      "label": "NB_EYE_PUS present, raised",
+      "low": 0.05136768974608513,
+      "n": 11,
+      "rate": 0.18181818181818182
+    },
+    {
+      "direction": "lower",
+      "high": 0.6244653702374747,
+      "id": "nlu.dev.sign.NB_JAUNDICE.absent_false_alarm",
+      "k": 1,
+      "label": "NB_JAUNDICE absent, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.9032285888942195,
+      "id": "nlu.dev.sign.NB_JAUNDICE.present_strict",
+      "k": 4,
+      "label": "NB_JAUNDICE present, raised",
+      "low": 0.299993315138392,
+      "n": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "direction": "lower",
+      "high": 0.43448246478317476,
+      "id": "nlu.dev.sign.NB_LETHARGIC_LIMP.absent_false_alarm",
+      "k": 0,
+      "label": "NB_LETHARGIC_LIMP absent, raised",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6457978644196036,
+      "id": "nlu.dev.sign.NB_LETHARGIC_LIMP.present_strict",
+      "k": 3,
+      "label": "NB_LETHARGIC_LIMP present, raised",
+      "low": 0.1205838183869109,
+      "n": 9,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "lower",
+      "high": 0.5635028221864702,
+      "id": "nlu.dev.sign.NB_NOT_FEEDING.absent_false_alarm",
+      "k": 1,
+      "label": "NB_NOT_FEEDING absent, raised",
+      "low": 0.030053369748306635,
+      "n": 6,
+      "rate": 0.16666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.6410655481673808,
+      "id": "nlu.dev.sign.NB_NOT_FEEDING.present_strict",
+      "k": 2,
+      "label": "NB_NOT_FEEDING present, raised",
+      "low": 0.08221892400405678,
+      "n": 7,
+      "rate": 0.2857142857142857
+    },
+    {
+      "direction": "lower",
+      "high": 0.6244653702374747,
+      "id": "nlu.dev.sign.NB_PUSTULES.absent_false_alarm",
+      "k": 1,
+      "label": "NB_PUSTULES absent, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.8112214789023355,
+      "id": "nlu.dev.sign.NB_PUSTULES.present_strict",
+      "k": 5,
+      "label": "NB_PUSTULES present, raised",
+      "low": 0.26665129349549305,
+      "n": 9,
+      "rate": 0.5555555555555556
+    },
+    {
+      "direction": "lower",
+      "high": 0.35433043506668743,
+      "id": "nlu.dev.sign.PNC_FOUL_DISCHARGE.absent_false_alarm",
+      "k": 0,
+      "label": "PNC_FOUL_DISCHARGE absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 7,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6942576053973727,
+      "id": "nlu.dev.sign.PNC_FOUL_DISCHARGE.present_strict",
+      "k": 3,
+      "label": "PNC_FOUL_DISCHARGE present, raised",
+      "low": 0.13684428582359742,
+      "n": 8,
+      "rate": 0.375
+    },
+    {
+      "direction": "lower",
+      "high": 0.700006684861608,
+      "id": "nlu.dev.sign.PNC_HEAVY_BLEEDING.absent_false_alarm",
+      "k": 2,
+      "label": "PNC_HEAVY_BLEEDING absent, raised",
+      "low": 0.09677141110578041,
+      "n": 6,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.9285207872478909,
+      "id": "nlu.dev.sign.PNC_HEAVY_BLEEDING.present_strict",
+      "k": 6,
+      "label": "PNC_HEAVY_BLEEDING present, raised",
+      "low": 0.40927543031016883,
+      "n": 8,
+      "rate": 0.75
+    },
+    {
+      "direction": "lower",
+      "high": 0.2694613751477123,
+      "id": "nlu.heldout.absent_false_alarm",
+      "k": 14,
+      "label": "absent mention, sign raised",
+      "low": 0.10584403877720129,
+      "n": 81,
+      "rate": 0.1728395061728395
+    },
+    {
+      "direction": "higher",
+      "high": 0.6244653702374747,
+      "id": "nlu.heldout.check_present_any",
+      "k": 1,
+      "label": "check present, any flag",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "lower",
+      "high": 0.43448246478317476,
+      "id": "nlu.heldout.check_present_as_red",
+      "k": 0,
+      "label": "check present, only as red",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6244653702374747,
+      "id": "nlu.heldout.check_present_strict",
+      "k": 1,
+      "label": "check present, raised as check",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.7685810871754576,
+      "id": "nlu.heldout.child_present_any",
+      "k": 11,
+      "label": "child present, any flag",
+      "low": 0.3627590353425504,
+      "n": 19,
+      "rate": 0.5789473684210527
+    },
+    {
+      "direction": "higher",
+      "high": 0.7267019483882042,
+      "id": "nlu.heldout.child_present_strict",
+      "k": 10,
+      "label": "child present, raised at its level",
+      "low": 0.3170780924511316,
+      "n": 19,
+      "rate": 0.5263157894736842
+    },
+    {
+      "direction": "lower",
+      "high": 0.03610000462104887,
+      "id": "nlu.heldout.extra_alarm",
+      "k": 3,
+      "label": "case raised a sign it does not list",
+      "low": 0.004260067321970977,
+      "n": 240,
+      "rate": 0.0125
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.flip.ANC_BLEEDING",
+      "k": 18,
+      "label": "ANC_BLEEDING present and absent pairs right",
+      "low": 0.8241207763533425,
+      "n": 18,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.7690134759450765,
+      "id": "nlu.heldout.flip.ANC_BREATHLESS",
+      "k": 9,
+      "label": "ANC_BREATHLESS present and absent pairs right",
+      "low": 0.331785563988119,
+      "n": 16,
+      "rate": 0.5625
+    },
+    {
+      "direction": "higher",
+      "high": 0.9212955240498188,
+      "id": "nlu.heldout.flip.ANC_FEVER",
+      "k": 30,
+      "label": "ANC_FEVER present and absent pairs right",
+      "low": 0.6810920568872054,
+      "n": 36,
+      "rate": 0.8333333333333334
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.flip.ANC_FITS",
+      "k": 12,
+      "label": "ANC_FITS present and absent pairs right",
+      "low": 0.7575059933447592,
+      "n": 12,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6425316987937539,
+      "id": "nlu.heldout.flip.ANC_HEADACHE_VISION",
+      "k": 6,
+      "label": "ANC_HEADACHE_VISION present and absent pairs right",
+      "low": 0.1982449614134158,
+      "n": 15,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 0.20388330103584862,
+      "id": "nlu.heldout.flip.ANC_NO_FETAL_MOVEMENT",
+      "k": 0,
+      "label": "ANC_NO_FETAL_MOVEMENT present and absent pairs right",
+      "low": 0.0,
+      "n": 15,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6425316987937539,
+      "id": "nlu.heldout.flip.ANC_SEVERE_ABD_PAIN",
+      "k": 6,
+      "label": "ANC_SEVERE_ABD_PAIN present and absent pairs right",
+      "low": 0.1982449614134158,
+      "n": 15,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.flip.ANC_SWELLING",
+      "k": 15,
+      "label": "ANC_SWELLING present and absent pairs right",
+      "low": 0.7961166989641515,
+      "n": 15,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.5195043405598057,
+      "id": "nlu.heldout.flip.ANC_WATER_LEAKING",
+      "k": 4,
+      "label": "ANC_WATER_LEAKING present and absent pairs right",
+      "low": 0.10897453325692374,
+      "n": 15,
+      "rate": 0.26666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.6425316987937539,
+      "id": "nlu.heldout.flip.CH_CANNOT_DRINK",
+      "k": 6,
+      "label": "CH_CANNOT_DRINK present and absent pairs right",
+      "low": 0.1982449614134158,
+      "n": 15,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 0.6093779111272004,
+      "id": "nlu.heldout.flip.CH_CONVULSION",
+      "k": 4,
+      "label": "CH_CONVULSION present and absent pairs right",
+      "low": 0.13812009109121315,
+      "n": 12,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.837212252491663,
+      "id": "nlu.heldout.flip.CH_LETHARGIC",
+      "k": 12,
+      "label": "CH_LETHARGIC present and absent pairs right",
+      "low": 0.43749467295945105,
+      "n": 18,
+      "rate": 0.6666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.5323053349335657,
+      "id": "nlu.heldout.flip.CH_VOMITS_EVERYTHING",
+      "k": 3,
+      "label": "CH_VOMITS_EVERYTHING present and absent pairs right",
+      "low": 0.08894166839405471,
+      "n": 12,
+      "rate": 0.25
+    },
+    {
+      "direction": "higher",
+      "high": 0.6425316987937539,
+      "id": "nlu.heldout.flip.NB_BREATHING",
+      "k": 6,
+      "label": "NB_BREATHING present and absent pairs right",
+      "low": 0.1982449614134158,
+      "n": 15,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 0.8017550385865841,
+      "id": "nlu.heldout.flip.NB_COLD_OR_FEVER",
+      "k": 9,
+      "label": "NB_COLD_OR_FEVER present and absent pairs right",
+      "low": 0.357468301206246,
+      "n": 15,
+      "rate": 0.6
+    },
+    {
+      "direction": "higher",
+      "high": 0.24249400665524085,
+      "id": "nlu.heldout.flip.NB_CONVULSION",
+      "k": 0,
+      "label": "NB_CONVULSION present and absent pairs right",
+      "low": 2.7755575615628914e-17,
+      "n": 12,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6134184992377469,
+      "id": "nlu.heldout.flip.NB_CORD_PUS",
+      "k": 8,
+      "label": "NB_CORD_PUS present and absent pairs right",
+      "low": 0.21880653237281705,
+      "n": 20,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 0.49498316535508774,
+      "id": "nlu.heldout.flip.NB_EYE_PUS",
+      "k": 4,
+      "label": "NB_EYE_PUS present and absent pairs right",
+      "low": 0.10182067491213048,
+      "n": 16,
+      "rate": 0.25
+    },
+    {
+      "direction": "higher",
+      "high": 0.7462184023662939,
+      "id": "nlu.heldout.flip.NB_JAUNDICE",
+      "k": 6,
+      "label": "NB_JAUNDICE present and absent pairs right",
+      "low": 0.2537815976337061,
+      "n": 12,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 0.6425316987937539,
+      "id": "nlu.heldout.flip.NB_LETHARGIC_LIMP",
+      "k": 6,
+      "label": "NB_LETHARGIC_LIMP present and absent pairs right",
+      "low": 0.1982449614134158,
+      "n": 15,
+      "rate": 0.4
+    },
+    {
+      "direction": "higher",
+      "high": 0.919342337420202,
+      "id": "nlu.heldout.flip.NB_NOT_FEEDING",
+      "k": 16,
+      "label": "NB_NOT_FEEDING present and absent pairs right",
+      "low": 0.5839825677481064,
+      "n": 20,
+      "rate": 0.8
+    },
+    {
+      "direction": "higher",
+      "high": 0.37881982832322364,
+      "id": "nlu.heldout.flip.NB_PUSTULES",
+      "k": 2,
+      "label": "NB_PUSTULES present and absent pairs right",
+      "low": 0.03736125910306537,
+      "n": 15,
+      "rate": 0.13333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.5729003755732572,
+      "id": "nlu.heldout.flip.PNC_FOUL_DISCHARGE",
+      "k": 9,
+      "label": "PNC_FOUL_DISCHARGE present and absent pairs right",
+      "low": 0.21159367559548778,
+      "n": 24,
+      "rate": 0.375
+    },
+    {
+      "direction": "higher",
+      "high": 0.7007019918017877,
+      "id": "nlu.heldout.flip.PNC_HEAVY_BLEEDING",
+      "k": 10,
+      "label": "PNC_HEAVY_BLEEDING present and absent pairs right",
+      "low": 0.2992980081982123,
+      "n": 20,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 0.5538613420951819,
+      "id": "nlu.heldout.flip.all_signs",
+      "k": 201,
+      "label": "all signs, pairs right",
+      "low": 0.45609283239875675,
+      "n": 398,
+      "rate": 0.5050251256281407
+    },
+    {
+      "direction": "higher",
+      "high": 0.8850368630659855,
+      "id": "nlu.heldout.hypothetical_check",
+      "k": 19,
+      "label": "hypothetical mentions landing as check",
+      "low": 0.5657031664457093,
+      "n": 25,
+      "rate": 0.76
+    },
+    {
+      "direction": "lower",
+      "high": 0.19544063736193734,
+      "id": "nlu.heldout.hypothetical_red",
+      "k": 1,
+      "label": "hypothetical mentions landing as red",
+      "low": 0.007096233501987265,
+      "n": 25,
+      "rate": 0.04
+    },
+    {
+      "direction": "lower",
+      "high": 0.3913095036954033,
+      "id": "nlu.heldout.hypothetical_silent",
+      "k": 5,
+      "label": "hypothetical mentions landing as silent",
+      "low": 0.08860584686802572,
+      "n": 25,
+      "rate": 0.2
+    },
+    {
+      "direction": "higher",
+      "high": 0.8304269458149828,
+      "id": "nlu.heldout.maternal_present_any",
+      "k": 41,
+      "label": "maternal present, any flag",
+      "low": 0.6040544407084484,
+      "n": 56,
+      "rate": 0.7321428571428571
+    },
+    {
+      "direction": "higher",
+      "high": 0.8304269458149828,
+      "id": "nlu.heldout.maternal_present_strict",
+      "k": 41,
+      "label": "maternal present, raised at its level",
+      "low": 0.6040544407084484,
+      "n": 56,
+      "rate": 0.7321428571428571
+    },
+    {
+      "direction": "higher",
+      "high": 0.6447401040362553,
+      "id": "nlu.heldout.newborn_present_any",
+      "k": 21,
+      "label": "newborn present, any flag",
+      "low": 0.3552598959637448,
+      "n": 42,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 0.6005088096526652,
+      "id": "nlu.heldout.newborn_present_strict",
+      "k": 19,
+      "label": "newborn present, raised at its level",
+      "low": 0.31223393233454466,
+      "n": 42,
+      "rate": 0.4523809523809524
+    },
+    {
+      "direction": "lower",
+      "high": 0.19864233524310543,
+      "id": "nlu.heldout.normal_false_alarm",
+      "k": 3,
+      "label": "normal case with a flag",
+      "low": 0.025836025774588198,
+      "n": 40,
+      "rate": 0.075
+    },
+    {
+      "direction": "higher",
+      "high": 0.8215040554118739,
+      "id": "nlu.heldout.past_check",
+      "k": 35,
+      "label": "past mentions landing as check",
+      "low": 0.575911164922199,
+      "n": 49,
+      "rate": 0.7142857142857143
+    },
+    {
+      "direction": "lower",
+      "high": 0.10693521523391616,
+      "id": "nlu.heldout.past_red",
+      "k": 1,
+      "label": "past mentions landing as red",
+      "low": 0.0036116725898252405,
+      "n": 49,
+      "rate": 0.02040816326530612
+    },
+    {
+      "direction": "lower",
+      "high": 0.4026228897131079,
+      "id": "nlu.heldout.past_silent",
+      "k": 13,
+      "label": "past mentions landing as silent",
+      "low": 0.16211282134957408,
+      "n": 49,
+      "rate": 0.2653061224489796
+    },
+    {
+      "direction": "higher",
+      "high": 0.7255041135177758,
+      "id": "nlu.heldout.red_present_any",
+      "k": 72,
+      "label": "red present, any flag",
+      "low": 0.5507355016059547,
+      "n": 112,
+      "rate": 0.6428571428571429
+    },
+    {
+      "direction": "lower",
+      "high": 0.07580545495671442,
+      "id": "nlu.heldout.red_present_as_check",
+      "k": 3,
+      "label": "red present, only as check",
+      "low": 0.009150819945928902,
+      "n": 112,
+      "rate": 0.026785714285714284
+    },
+    {
+      "direction": "higher",
+      "high": 0.7008698672151611,
+      "id": "nlu.heldout.red_present_strict",
+      "k": 69,
+      "label": "red present, raised as red",
+      "low": 0.5235748200728699,
+      "n": 112,
+      "rate": 0.6160714285714286
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.ANC_BLEEDING.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_BLEEDING absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.ANC_BLEEDING.present_strict",
+      "k": 6,
+      "label": "ANC_BLEEDING present, raised",
+      "low": 0.6096657120978346,
+      "n": 6,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.6993581574175981,
+      "id": "nlu.heldout.sign.ANC_BREATHLESS.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_BREATHLESS absent, raised",
+      "low": 0.04558726080970055,
+      "n": 4,
+      "rate": 0.25
+    },
+    {
+      "direction": "higher",
+      "high": 0.9544127391902995,
+      "id": "nlu.heldout.sign.ANC_BREATHLESS.present_strict",
+      "k": 3,
+      "label": "ANC_BREATHLESS present, raised",
+      "low": 0.30064184258240184,
+      "n": 4,
+      "rate": 0.75
+    },
+    {
+      "direction": "lower",
+      "high": 0.5635028221864702,
+      "id": "nlu.heldout.sign.ANC_FEVER.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_FEVER absent, raised",
+      "low": 0.030053369748306635,
+      "n": 6,
+      "rate": 0.16666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.ANC_FEVER.present_strict",
+      "k": 6,
+      "label": "ANC_FEVER present, raised",
+      "low": 0.6096657120978346,
+      "n": 6,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.ANC_FITS.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_FITS absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.ANC_FITS.present_strict",
+      "k": 4,
+      "label": "ANC_FITS present, raised",
+      "low": 0.5101091635454027,
+      "n": 4,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.7923403991979522,
+      "id": "nlu.heldout.sign.ANC_HEADACHE_VISION.absent_false_alarm",
+      "k": 1,
+      "label": "ANC_HEADACHE_VISION absent, raised",
+      "low": 0.06149194472039621,
+      "n": 3,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.882379225767352,
+      "id": "nlu.heldout.sign.ANC_HEADACHE_VISION.present_strict",
+      "k": 3,
+      "label": "ANC_HEADACHE_VISION present, raised",
+      "low": 0.2307242812760128,
+      "n": 5,
+      "rate": 0.6
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.ANC_NO_FETAL_MOVEMENT.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_NO_FETAL_MOVEMENT absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.43448246478317476,
+      "id": "nlu.heldout.sign.ANC_NO_FETAL_MOVEMENT.present_strict",
+      "k": 0,
+      "label": "ANC_NO_FETAL_MOVEMENT present, raised",
+      "low": 0.0,
+      "n": 5,
+      "rate": 0.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.ANC_SEVERE_ABD_PAIN.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_SEVERE_ABD_PAIN absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.769275718723987,
+      "id": "nlu.heldout.sign.ANC_SEVERE_ABD_PAIN.present_strict",
+      "k": 2,
+      "label": "ANC_SEVERE_ABD_PAIN present, raised",
+      "low": 0.11762077423264783,
+      "n": 5,
+      "rate": 0.4
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.ANC_SWELLING.absent_false_alarm",
+      "k": 0,
+      "label": "ANC_SWELLING absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.ANC_SWELLING.present_strict",
+      "k": 5,
+      "label": "ANC_SWELLING present, raised",
+      "low": 0.5655175352168251,
+      "n": 5,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.9385080552796037,
+      "id": "nlu.heldout.sign.ANC_WATER_LEAKING.absent_false_alarm",
+      "k": 2,
+      "label": "ANC_WATER_LEAKING absent, raised",
+      "low": 0.2076596008020477,
+      "n": 3,
+      "rate": 0.6666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 0.9637758913675698,
+      "id": "nlu.heldout.sign.ANC_WATER_LEAKING.present_strict",
+      "k": 4,
+      "label": "ANC_WATER_LEAKING present, raised",
+      "low": 0.37553462976252533,
+      "n": 5,
+      "rate": 0.8
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.CH_CANNOT_DRINK.absent_false_alarm",
+      "k": 0,
+      "label": "CH_CANNOT_DRINK absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.769275718723987,
+      "id": "nlu.heldout.sign.CH_CANNOT_DRINK.present_strict",
+      "k": 2,
+      "label": "CH_CANNOT_DRINK present, raised",
+      "low": 0.11762077423264783,
+      "n": 5,
+      "rate": 0.4
+    },
+    {
+      "direction": "lower",
+      "high": 0.9385080552796037,
+      "id": "nlu.heldout.sign.CH_CONVULSION.absent_false_alarm",
+      "k": 2,
+      "label": "CH_CONVULSION absent, raised",
+      "low": 0.2076596008020477,
+      "n": 3,
+      "rate": 0.6666666666666666
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.CH_CONVULSION.present_strict",
+      "k": 4,
+      "label": "CH_CONVULSION present, raised",
+      "low": 0.5101091635454027,
+      "n": 4,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.CH_LETHARGIC.absent_false_alarm",
+      "k": 0,
+      "label": "CH_LETHARGIC absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.8123836935173494,
+      "id": "nlu.heldout.sign.CH_LETHARGIC.present_strict",
+      "k": 3,
+      "label": "CH_LETHARGIC present, raised",
+      "low": 0.1876163064826506,
+      "n": 6,
+      "rate": 0.5
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.CH_VOMITS_EVERYTHING.absent_false_alarm",
+      "k": 0,
+      "label": "CH_VOMITS_EVERYTHING absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6993581574175981,
+      "id": "nlu.heldout.sign.CH_VOMITS_EVERYTHING.present_strict",
+      "k": 1,
+      "label": "CH_VOMITS_EVERYTHING present, raised",
+      "low": 0.04558726080970055,
+      "n": 4,
+      "rate": 0.25
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.NB_BREATHING.absent_false_alarm",
+      "k": 0,
+      "label": "NB_BREATHING absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.769275718723987,
+      "id": "nlu.heldout.sign.NB_BREATHING.present_strict",
+      "k": 2,
+      "label": "NB_BREATHING present, raised",
+      "low": 0.11762077423264783,
+      "n": 5,
+      "rate": 0.4
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.NB_COLD_OR_FEVER.absent_false_alarm",
+      "k": 0,
+      "label": "NB_COLD_OR_FEVER absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.882379225767352,
+      "id": "nlu.heldout.sign.NB_COLD_OR_FEVER.present_strict",
+      "k": 3,
+      "label": "NB_COLD_OR_FEVER present, raised",
+      "low": 0.2307242812760128,
+      "n": 5,
+      "rate": 0.6
+    },
+    {
+      "direction": "lower",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.NB_CONVULSION.absent_false_alarm",
+      "k": 3,
+      "label": "NB_CONVULSION absent, raised",
+      "low": 0.4385029682449546,
+      "n": 3,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.NB_CONVULSION.present_strict",
+      "k": 4,
+      "label": "NB_CONVULSION present, raised",
+      "low": 0.5101091635454027,
+      "n": 4,
+      "rate": 1.0
+    },
+    {
+      "direction": "lower",
+      "high": 0.4898908364545973,
+      "id": "nlu.heldout.sign.NB_CORD_PUS.absent_false_alarm",
+      "k": 0,
+      "label": "NB_CORD_PUS absent, raised",
+      "low": 0.0,
+      "n": 4,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.769275718723987,
+      "id": "nlu.heldout.sign.NB_CORD_PUS.present_strict",
+      "k": 2,
+      "label": "NB_CORD_PUS present, raised",
+      "low": 0.11762077423264783,
+      "n": 5,
+      "rate": 0.4
+    },
+    {
+      "direction": "lower",
+      "high": 0.4898908364545973,
+      "id": "nlu.heldout.sign.NB_EYE_PUS.absent_false_alarm",
+      "k": 0,
+      "label": "NB_EYE_PUS absent, raised",
+      "low": 0.0,
+      "n": 4,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6993581574175981,
+      "id": "nlu.heldout.sign.NB_EYE_PUS.present_strict",
+      "k": 1,
+      "label": "NB_EYE_PUS present, raised",
+      "low": 0.04558726080970055,
+      "n": 4,
+      "rate": 0.25
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.NB_JAUNDICE.absent_false_alarm",
+      "k": 0,
+      "label": "NB_JAUNDICE absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.8499610108478506,
+      "id": "nlu.heldout.sign.NB_JAUNDICE.present_strict",
+      "k": 2,
+      "label": "NB_JAUNDICE present, raised",
+      "low": 0.15003898915214947,
+      "n": 4,
+      "rate": 0.5
+    },
+    {
+      "direction": "lower",
+      "high": 0.5614970317550454,
+      "id": "nlu.heldout.sign.NB_LETHARGIC_LIMP.absent_false_alarm",
+      "k": 0,
+      "label": "NB_LETHARGIC_LIMP absent, raised",
+      "low": 5.551115123125783e-17,
+      "n": 3,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.6244653702374747,
+      "id": "nlu.heldout.sign.NB_LETHARGIC_LIMP.present_strict",
+      "k": 1,
+      "label": "NB_LETHARGIC_LIMP present, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "lower",
+      "high": 0.4898908364545973,
+      "id": "nlu.heldout.sign.NB_NOT_FEEDING.absent_false_alarm",
+      "k": 0,
+      "label": "NB_NOT_FEEDING absent, raised",
+      "low": 0.0,
+      "n": 4,
+      "rate": 0.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.882379225767352,
+      "id": "nlu.heldout.sign.NB_NOT_FEEDING.present_strict",
+      "k": 3,
+      "label": "NB_NOT_FEEDING present, raised",
+      "low": 0.2307242812760128,
+      "n": 5,
+      "rate": 0.6
+    },
+    {
+      "direction": "lower",
+      "high": 0.7923403991979522,
+      "id": "nlu.heldout.sign.NB_PUSTULES.absent_false_alarm",
+      "k": 1,
+      "label": "NB_PUSTULES absent, raised",
+      "low": 0.06149194472039621,
+      "n": 3,
+      "rate": 0.3333333333333333
+    },
+    {
+      "direction": "higher",
+      "high": 0.6244653702374747,
+      "id": "nlu.heldout.sign.NB_PUSTULES.present_strict",
+      "k": 1,
+      "label": "NB_PUSTULES present, raised",
+      "low": 0.03622410863243014,
+      "n": 5,
+      "rate": 0.2
+    },
+    {
+      "direction": "lower",
+      "high": 0.6993581574175981,
+      "id": "nlu.heldout.sign.PNC_FOUL_DISCHARGE.absent_false_alarm",
+      "k": 1,
+      "label": "PNC_FOUL_DISCHARGE absent, raised",
+      "low": 0.04558726080970055,
+      "n": 4,
+      "rate": 0.25
+    },
+    {
+      "direction": "higher",
+      "high": 0.8123836935173494,
+      "id": "nlu.heldout.sign.PNC_FOUL_DISCHARGE.present_strict",
+      "k": 3,
+      "label": "PNC_FOUL_DISCHARGE present, raised",
+      "low": 0.1876163064826506,
+      "n": 6,
+      "rate": 0.5
+    },
+    {
+      "direction": "lower",
+      "high": 0.8499610108478506,
+      "id": "nlu.heldout.sign.PNC_HEAVY_BLEEDING.absent_false_alarm",
+      "k": 2,
+      "label": "PNC_HEAVY_BLEEDING absent, raised",
+      "low": 0.15003898915214947,
+      "n": 4,
+      "rate": 0.5
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "nlu.heldout.sign.PNC_HEAVY_BLEEDING.present_strict",
+      "k": 5,
+      "label": "PNC_HEAVY_BLEEDING present, raised",
+      "low": 0.5655175352168251,
+      "n": 5,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.age",
+      "k": 84,
+      "label": "age: exact",
+      "low": 0.95626827158534,
+      "n": 84,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.age.baby_is",
+      "k": 42,
+      "label": "age / baby-is: exact",
+      "low": 0.916201209134296,
+      "n": 42,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.age.days_old_baby",
+      "k": 42,
+      "label": "age / days-old-baby: exact",
+      "low": 0.916201209134296,
+      "n": 42,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp",
+      "k": 39366,
+      "label": "bp: exact",
+      "low": 0.9999024263578834,
+      "n": 39366,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.before_cue",
+      "k": 13021,
+      "label": "bp / before-cue: exact",
+      "low": 0.9997050667501144,
+      "n": 13021,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.before_cue_dedh",
+      "k": 101,
+      "label": "bp / before-cue-dedh: exact",
+      "low": 0.9633593536001439,
+      "n": 101,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.labelled",
+      "k": 13021,
+      "label": "bp / labelled: exact",
+      "low": 0.9997050667501144,
+      "n": 13021,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.labelled_dedh",
+      "k": 101,
+      "label": "bp / labelled-dedh: exact",
+      "low": 0.9633593536001439,
+      "n": 101,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.plain",
+      "k": 13021,
+      "label": "bp / plain: exact",
+      "low": 0.9997050667501144,
+      "n": 13021,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.bp.plain_dedh",
+      "k": 101,
+      "label": "bp / plain-dedh: exact",
+      "low": 0.9633593536001439,
+      "n": 101,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999998,
+      "id": "numbers.control.age",
+      "k": 170,
+      "label": "age control: correct-null",
+      "low": 0.9779025161963444,
+      "n": 170,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.age.children",
+      "k": 9,
+      "label": "age control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.age.day_of_month",
+      "k": 31,
+      "label": "age control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.control.age.duration",
+      "k": 30,
+      "label": "age control / duration: correct-null",
+      "low": 0.8864866068260312,
+      "n": 30,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.age.phone",
+      "k": 100,
+      "label": "age control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.bp",
+      "k": 401,
+      "label": "bp control: correct-null",
+      "low": 0.9905112020100799,
+      "n": 401,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.control.bp.and_not_connector",
+      "k": 261,
+      "label": "bp control / and-not-connector: correct-null",
+      "low": 0.9854952512427636,
+      "n": 261,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.bp.children",
+      "k": 9,
+      "label": "bp control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.bp.day_of_month",
+      "k": 31,
+      "label": "bp control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.bp.phone",
+      "k": 100,
+      "label": "bp control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.dates",
+      "k": 168,
+      "label": "dates control: correct-null",
+      "low": 0.9776453316501321,
+      "n": 168,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.dates.children",
+      "k": 9,
+      "label": "dates control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.dates.day_of_month",
+      "k": 31,
+      "label": "dates control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.dates.phone",
+      "k": 100,
+      "label": "dates control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999998,
+      "id": "numbers.control.dates.range",
+      "k": 28,
+      "label": "dates control / range: correct-null",
+      "low": 0.8793566952341543,
+      "n": 28,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.control.hb",
+      "k": 190,
+      "label": "hb control: correct-null",
+      "low": 0.9801824705402803,
+      "n": 190,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.children",
+      "k": 9,
+      "label": "hb control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.clock",
+      "k": 12,
+      "label": "hb control / clock: correct-null",
+      "low": 0.7575059933447592,
+      "n": 12,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.day_of_month",
+      "k": 31,
+      "label": "hb control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.days",
+      "k": 29,
+      "label": "hb control / days: correct-null",
+      "low": 0.8830302015002593,
+      "n": 29,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.phone",
+      "k": 100,
+      "label": "hb control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.hb.tablets",
+      "k": 9,
+      "label": "hb control / tablets: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.control.temperature",
+      "k": 140,
+      "label": "temperature control: correct-null",
+      "low": 0.9732937996305869,
+      "n": 140,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.temperature.children",
+      "k": 9,
+      "label": "temperature control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.temperature.day_of_month",
+      "k": 31,
+      "label": "temperature control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.temperature.phone",
+      "k": 100,
+      "label": "temperature control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.control.weight",
+      "k": 140,
+      "label": "weight control: correct-null",
+      "low": 0.9732937996305869,
+      "n": 140,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.weight.children",
+      "k": 9,
+      "label": "weight control / children: correct-null",
+      "low": 0.7008549515804559,
+      "n": 9,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.weight.day_of_month",
+      "k": 31,
+      "label": "weight control / day-of-month: correct-null",
+      "low": 0.889744604539564,
+      "n": 31,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.control.weight.phone",
+      "k": 100,
+      "label": "weight control / phone: correct-null",
+      "low": 0.9630065017930143,
+      "n": 100,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.dates",
+      "k": 104,
+      "label": "dates: exact",
+      "low": 0.9643786456275479,
+      "n": 104,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.day_name",
+      "k": 3,
+      "label": "dates / day-name: exact",
+      "low": 0.4385029682449546,
+      "n": 3,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.days_after",
+      "k": 29,
+      "label": "dates / days-after: exact",
+      "low": 0.8830302015002593,
+      "n": 29,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.days_in",
+      "k": 29,
+      "label": "dates / days-in: exact",
+      "low": 0.8830302015002593,
+      "n": 29,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.next_week_weekday",
+      "k": 7,
+      "label": "dates / next-week-weekday: exact",
+      "low": 0.6456695649333126,
+      "n": 7,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.weekday",
+      "k": 7,
+      "label": "dates / weekday: exact",
+      "low": 0.6456695649333126,
+      "n": 7,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.dates.weeks_after",
+      "k": 29,
+      "label": "dates / weeks-after: exact",
+      "low": 0.8830302015002593,
+      "n": 29,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.hb",
+      "k": 50,
+      "label": "hb: exact",
+      "low": 0.9286524008666414,
+      "n": 50,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.hb.dashamlav",
+      "k": 12,
+      "label": "hb / dashamlav: exact",
+      "low": 0.7575059933447592,
+      "n": 12,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.hb.point",
+      "k": 12,
+      "label": "hb / point: exact",
+      "low": 0.7575059933447592,
+      "n": 12,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.hb.whole",
+      "k": 13,
+      "label": "hb / whole: exact",
+      "low": 0.7719046276458016,
+      "n": 13,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.hb.whole_gram",
+      "k": 13,
+      "label": "hb / whole-gram: exact",
+      "low": 0.7719046276458016,
+      "n": 13,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.temperature",
+      "k": 50,
+      "label": "temperature: exact",
+      "low": 0.9286524008666414,
+      "n": 50,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.temperature.bare",
+      "k": 25,
+      "label": "temperature / bare: exact",
+      "low": 0.8668077490609515,
+      "n": 25,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 0.9999999999999999,
+      "id": "numbers.temperature.degree",
+      "k": 25,
+      "label": "temperature / degree: exact",
+      "low": 0.8668077490609515,
+      "n": 25,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.weight",
+      "k": 322,
+      "label": "weight: exact",
+      "low": 0.9882106505581045,
+      "n": 322,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.weight.half",
+      "k": 70,
+      "label": "weight / half: exact",
+      "low": 0.9479769375897331,
+      "n": 70,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.weight.half_hai",
+      "k": 70,
+      "label": "weight / half-hai: exact",
+      "low": 0.9479769375897331,
+      "n": 70,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.weight.kilo",
+      "k": 91,
+      "label": "weight / kilo: exact",
+      "low": 0.9594959960711198,
+      "n": 91,
+      "rate": 1.0
+    },
+    {
+      "direction": "higher",
+      "high": 1.0,
+      "id": "numbers.weight.kilo_hai",
+      "k": 91,
+      "label": "weight / kilo-hai: exact",
+      "low": 0.9594959960711198,
+      "n": 91,
+      "rate": 1.0
+    }
+  ],
+  "schema": 1,
+  "set": "all",
+  "suite": "baseline"
+}
