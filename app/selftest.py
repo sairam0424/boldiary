@@ -8,6 +8,7 @@ append their own checks (speech, extraction accuracy, voice) inside ``run_selfte
 from __future__ import annotations
 
 import asyncio
+import difflib
 import http.client
 import json
 import sys
@@ -19,9 +20,17 @@ from fastapi import FastAPI
 
 from app.config import load_settings
 from app.domain.extract import extract
+from app.domain.normalize import fold, normalize
 from app.store import StoreError
+from app.voice.fixtures import AUDIO_SUBDIR, FixtureClip
+from app.voice.pcm import wav_to_pcm16k
+from app.voice.stt import process_audio
 
 CHECK_TIMEOUT_S = 30
+STT_TIMEOUT_S = 90
+MIN_TRANSCRIPT_CHARS = 9
+MS_PER_S = 1000
+RATIO_DIGITS = 3
 CLI_TIMEOUT_S = 120
 CLI_HOST = "127.0.0.1"
 ERROR_CHARS = 120
@@ -29,6 +38,10 @@ DOMAIN_TEXT = "कमला देवी का बीपी एक सौ प�
 DOMAIN_BP = (150, 100)
 
 Report = dict[str, Any]
+
+
+class UnknownFixture(LookupError):
+    """The requested audio fixture is not in the manifest."""
 
 
 async def _step(
@@ -65,13 +78,54 @@ async def _check_domain(app: FastAPI) -> None:
         raise ValueError(f"expected one red danger sign, got {len(record.red_codes)}")
 
 
+def _folded_words(text: str) -> list[str]:
+    return [fold(word) for word in normalize(text).split()]
+
+
+def _clip(app: FastAPI, fixture_id: str) -> FixtureClip:
+    clip = next((c for c in app.state.fixtures if c.id == fixture_id), None)
+    if clip is None:
+        raise UnknownFixture(fixture_id)
+    return clip
+
+
+async def _check_stt(app: FastAPI, clip: FixtureClip, report: Report) -> None:
+    """Run the fixture through the recogniser and read the transcript as a visit."""
+    stt = app.state.stt
+    if stt.model is None:
+        raise RuntimeError(f"the speech model is not loaded ({stt.reason or 'loading'})")
+    wav_path = app.state.settings.fixtures_dir / AUDIO_SUBDIR / clip.file
+    pcm = wav_to_pcm16k(await asyncio.to_thread(wav_path.read_bytes))
+    started = time.monotonic()
+    events = await process_audio(stt.model, pcm, clip.mode, pool=stt.pool)
+    elapsed_ms = round((time.monotonic() - started) * MS_PER_S)
+    transcript = str(events[-1].get("text", "")) if events else ""
+    if len(transcript) < MIN_TRANSCRIPT_CHARS:
+        raise ValueError("the transcript is too short")
+    record = extract(transcript, app.state.clock(), roster=app.state.roster)
+    bp = record.bp.value
+    follow_up = record.follow_up_date.value
+    ratio = difflib.SequenceMatcher(
+        None, _folded_words(clip.text), _folded_words(transcript)
+    ).ratio()
+    report["stt"] = {"transcript": transcript, "ms": elapsed_ms}
+    report["match_ratio"] = round(ratio, RATIO_DIGITS)
+    report["danger"] = {"flag": bool(record.red_codes), "codes": list(record.red_codes)}
+    report["extract"] = {
+        "bp": None if bp is None else [bp.sys, bp.dia],
+        "follow_up_date": None if follow_up is None else follow_up.isoformat(),
+    }
+
+
 async def run_selftest(app: FastAPI, fixture_id: str = "danger_bp") -> Report:
     """Run every check once, one run at a time. ``fixture_id`` names the audio fixture for the
-    speech checks added by later tasks."""
+    speech check; an unknown one raises ``UnknownFixture`` before anything runs."""
+    clip = _clip(app, fixture_id)
     async with app.state.selftest_lock:
         report: Report = {"ok": False, "keys_required": False, "checks": []}
         await _step(report, "store", lambda: _check_store(app))
         await _step(report, "domain", lambda: _check_domain(app))
+        await _step(report, "stt", lambda: _check_stt(app, clip, report), timeout=STT_TIMEOUT_S)
         report["ok"] = all(check["ok"] for check in report["checks"])
         return report
 
