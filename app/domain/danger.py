@@ -13,7 +13,7 @@ Pure functions, standard library only.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -163,17 +163,48 @@ def _applies(sign: SignDef, visit_type: str | None, also_types: Sequence[str] = 
     return visit_type in sign.vt or any(kind in sign.vt for kind in also_types)
 
 
+def _bp_rule_flag(
+    quote: str,
+    visit_type: str | None,
+    raised: Callable[[Mapping[str, int]], bool],
+    also_types: Sequence[str] = (),
+) -> FlagHit | None:
+    """The "check" of the number rule in the sign table when `raised(rule)` holds for it."""
+    for sign in _default_signs().signs:
+        rule = sign.rule
+        if rule is None or not _applies(sign, visit_type, also_types) or not raised(rule):
+            continue
+        return FlagHit(sign.id, "check", quote, sign.src, "")
+    return None
+
+
 def bp_flag(
     sys: int, dia: int, quote: str, visit_type: str | None, also_types: Sequence[str] = ()
 ) -> FlagHit | None:
     """Yellow "check" for a high pregnancy blood pressure; the rule comes from the sign table."""
-    for sign in _default_signs().signs:
-        rule = sign.rule
-        if rule is None or not _applies(sign, visit_type, also_types):
-            continue
-        if sys >= rule.get("sys_gte", 10**6) or dia >= rule.get("dia_gte", 10**6):
-            return FlagHit(sign.id, "check", quote, sign.src, "")
-    return None
+    return _bp_rule_flag(
+        quote,
+        visit_type,
+        lambda rule: sys >= rule.get("sys_gte", 10**6) or dia >= rule.get("dia_gte", 10**6),
+        also_types,
+    )
+
+
+def bp_heard_high_flag(
+    heard: int, quote: str, visit_type: str | None, also_types: Sequence[str] = ()
+) -> FlagHit | None:
+    """The same check for a number heard where its place in the reading is unclear (a lone
+    systolic, a swapped pair): it counts when it reaches the systolic limit."""
+    return _bp_rule_flag(
+        quote, visit_type, lambda rule: heard >= rule.get("sys_gte", 10**6), also_types
+    )
+
+
+def bp_said_high_flag(
+    quote: str, visit_type: str | None, also_types: Sequence[str] = ()
+) -> FlagHit | None:
+    """The same check for a blood pressure that was only said to be high, with no number."""
+    return _bp_rule_flag(quote, visit_type, lambda rule: True, also_types)
 
 
 @dataclass(frozen=True)

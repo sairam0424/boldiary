@@ -1,0 +1,19 @@
+{
+  "id": "138-bp-two-cues-last-wins",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पिछली बार बीपी 110 बटा 70 था आज बीपी 160 बटा 110 है",
+  "gloss": "last time 110/70, today 160/110",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

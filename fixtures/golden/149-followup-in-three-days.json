@@ -1,0 +1,10 @@
+{
+  "id": "149-followup-in-three-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तीन दिन में फिर आना",
+  "gloss": "come again in three days",
+  "expect": {
+    "follow_up_date": "2026-12-01"
+  }
+}

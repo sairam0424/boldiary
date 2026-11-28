@@ -1,0 +1,16 @@
+{
+  "id": "147-bp-sau-then-sleep-word",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस बटा नब्बे सो गई",
+  "gloss": "BP 120 over 90, then she went to sleep",
+  "expect": {
+    "bp": [
+      120,
+      90
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

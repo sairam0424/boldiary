@@ -40,24 +40,45 @@ assert len(_TABLE_KEYS) == 100, "fold() keys of the 0..99 words must be distinct
 _ALIASES = (
     ("छः", 6),
     ("छे", 6),
+    ("दश", 10),
+    ("अट्ठारह", 18),
     ("अठाईस", 28),
     ("चवालीस", 44),
     ("तिरेपन", 53),
     ("अठावन", 58),
+    ("छासठ", 66),
+    ("सरसठ", 67),
+    ("अठसठ", 68),
+    ("उनहतर", 69),
+    ("तिहतर", 73),
+    ("चौहतर", 74),
+    ("पचहतर", 75),
+    ("छिहतर", 76),
+    ("सतहतर", 77),
+    ("अठहतर", 78),
     ("उनासी", 79),
+    ("पंचानवे", 95),
     ("अठानवे", 98),
+    ("निन्नानवे", 99),
 )
-_SMALL: dict[str, int] = {**{fold(word): n for word, n in _ALIASES}, **_TABLE_KEYS}
+_NAMED: dict[str, int] = {**{fold(word): n for word, n in _ALIASES}, **_TABLE_KEYS}
+_ANUSVARA = "ं"
+# Written without the nasal dot (पैतीस for पैंतीस) is the commonest slip; it is the same number.
+_SMALL: dict[str, int] = {
+    **{key.replace(_ANUSVARA, ""): n for key, n in _NAMED.items() if _ANUSVARA in key},
+    **_NAMED,
+}
 
 _WHOLE_FRACTIONS = {fold("डेढ़"): 1.5, fold("ढाई"): 2.5}
 _SAVA = fold("सवा")
 _FRACTION_PREFIXES = {_SAVA: 0.25, fold("साढ़े"): 0.5, fold("पौने"): -0.25}
 
-_HUNDRED = fold("सौ")  # also the fold of "सो" (to sleep), see _BARE_MULTIPLIERS
+_HUNDRED = fold("सौ")  # also the fold of "सो" (to sleep): see _is_hundred
 _THOUSAND = fold("हज़ार")
 _LAKH = fold("लाख")
 # With no number before it, a multiplier counts only when it is spelled exactly like this.
 _BARE_MULTIPLIERS = frozenset(normalize(word) for word in ("सौ", "हज़ार", "हजार"))
+_HUNDRED_TEXT = normalize("सौ")  # the only spelling of a hundred: सो after a number is "slept"
 _POINT_WORDS = frozenset(
     fold(normalize(word)) for word in ("पॉइंट", "पाइंट", "पोइंट", "दशमलव", "point")
 )
@@ -91,6 +112,11 @@ def _key_at(tokens: Sequence[Token], i: int) -> str | None:
     return tokens[i].key if 0 <= i < len(tokens) else None
 
 
+def _is_hundred(tokens: Sequence[Token], i: int) -> bool:
+    """Token i is सौ. Its fold is also that of सो (to sleep), so the spelling decides."""
+    return _key_at(tokens, i) == _HUNDRED and tokens[i].text == _HUNDRED_TEXT
+
+
 def _small(tokens: Sequence[Token], i: int) -> int | None:
     key = _key_at(tokens, i)
     return None if key is None else _SMALL.get(key)
@@ -119,7 +145,7 @@ def _below_thousand(tokens: Sequence[Token], i: int) -> tuple[float, int] | None
     if base is None:
         return None
     value, j = base
-    if _key_at(tokens, j) == _HUNDRED:
+    if _is_hundred(tokens, j):
         value, j = value * 100, j + 1
         tail = _small(tokens, j)
         if tail is not None:
@@ -164,7 +190,7 @@ def _spoken_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool] |
         if j == i + 1 and _small(tokens, i) is not None:
             return value * _LAKH_VALUE, j + 1, True
         return value, j, False
-    if multiplier == _HUNDRED:
+    if _is_hundred(tokens, j):
         value, j = value * 100, j + 1
         tail = _small(tokens, j)
         if tail is not None and not (bare and _key_at(tokens, j + 1) in _COUNTED_UNITS):

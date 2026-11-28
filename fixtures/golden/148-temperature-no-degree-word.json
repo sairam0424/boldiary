@@ -1,0 +1,13 @@
+{
+  "id": "148-temperature-no-degree-word",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "तापमान सैंतीस पॉइंट पाँच है",
+  "gloss": "temperature 37.5, no degree word",
+  "expect": {
+    "temperature": [
+      37.5,
+      "C"
+    ]
+  }
+}

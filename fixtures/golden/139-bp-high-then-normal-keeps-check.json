@@ -1,0 +1,19 @@
+{
+  "id": "139-bp-high-then-normal-keeps-check",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 160/110 था अब 120/80 है",
+  "gloss": "was high, now normal: the later reading is kept and the earlier high one still raises the check",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

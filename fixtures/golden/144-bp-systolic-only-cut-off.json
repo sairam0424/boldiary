@@ -1,0 +1,16 @@
+{
+  "id": "144-bp-systolic-only-cut-off",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ साठ बटा",
+  "gloss": "BP 160 over, cut off: no value, but the high systolic still raises the check",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

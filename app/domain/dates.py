@@ -42,15 +42,23 @@ _DAY_NAMES = {_key("आज"): 0, _key("कल"): 1, _key("परसों"): 2, 
 # Units of a counted date ("तीन दिन बाद"): the days in one unit.
 _UNIT_DAYS = {
     _key("दिन"): 1,
+    _key("दिनों"): 1,
     _key("हफ्ते"): _DAYS_PER_WEEK,
     _key("हफ्ता"): _DAYS_PER_WEEK,
+    _key("हफ्तों"): _DAYS_PER_WEEK,
     _key("सप्ताह"): _DAYS_PER_WEEK,
     _key("महीने"): _DAYS_PER_MONTH,
     _key("महीना"): _DAYS_PER_MONTH,
+    _key("महीनों"): _DAYS_PER_MONTH,
 }
 _AFTER = _key("बाद")
 _BEFORE = _key("पहले")
+_IN = _key("में")  # "तीन दिन में" is "after three days"
+_OF = _key("के")  # "तीन दिन के बाद"
 _PAST_WORDS = frozenset(_key(word) for word in ("पिछले", "बीते"))
+_NEXT_WORDS = frozenset(_key(word) for word in ("अगले", "अगला"))
+_WEEK_UNITS = frozenset(_key(word) for word in ("हफ्ते", "हफ्ता", "सप्ताह"))
+_MONTH_UNITS = frozenset(_key(word) for word in ("महीने", "महीना"))
 
 # The names of each weekday, Monday first, so the index is `date.weekday()`.
 _WEEKDAY_NAMES = (
@@ -154,30 +162,72 @@ def _hit(
     )
 
 
+def _counted_tail(tokens: Sequence[Token], at: int, role: Role) -> tuple[int, int] | None:
+    """`unit [के] बाद` or `unit में` (future), `दिन [के] पहले` (visit) at token `at`: the days in
+    one unit and the end token, or None."""
+    unit = _lookup(_UNIT_DAYS, tokens, at)
+    if unit is None:
+        return None
+    after = at + 2 if _is_key(tokens, at + 1, _OF) else at + 1
+    if role == "future":
+        fits = _is_key(tokens, after, _AFTER) or (after == at + 1 and _is_key(tokens, after, _IN))
+    else:
+        fits = unit == 1 and _is_key(tokens, after, _BEFORE)
+    return (unit, after + 1) if fits else None
+
+
 def _counted(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
-    """NUM unit बाद (future) or NUM दिन पहले (visit) starting at token i."""
+    """NUM unit बाद (future) or NUM दिन पहले (visit) starting at token i; "दो तीन दिन बाद" is a
+    range, which cannot be placed on one day."""
     number = parse_number(tokens, i)
     if number is None:
         return None
-    unit = _lookup(_UNIT_DAYS, tokens, number.end_tok)
-    after = role == "future"
-    if unit is None or not _is_key(tokens, number.end_tok + 1, _AFTER if after else _BEFORE):
-        return None
-    if not after and unit != 1:  # only "दिन पहले" is a visit date
-        return None
+    tail = _counted_tail(tokens, number.end_tok, role)
+    if tail is None:
+        return _counted_range(tokens, i, number.end_tok, number.value, role)
+    unit, end_tok = tail
     resolved = _shift(today, number.value * unit, role)
-    return _hit(tokens, i, number.end_tok + 2, role, resolved, number.uncertain)
+    return _hit(tokens, i, end_tok, role, resolved, number.uncertain)
+
+
+def _counted_range(
+    tokens: Sequence[Token], i: int, at: int, first: float, role: Role
+) -> DateHit | None:
+    second = parse_number(tokens, at)
+    if second is None or not first < second.value:
+        return None
+    tail = _counted_tail(tokens, second.end_tok, role)
+    return None if tail is None else _hit(tokens, i, tail[1], role, (None, True))
 
 
 def _past_phrase(tokens: Sequence[Token], i: int, role: Role) -> DateHit | None:
     """पिछले or बीते with an optional unit or weekday: a past reference, which a future date
-    cannot be."""
-    if role != "future" or not _is_key(tokens, i, _PAST_WORDS):
+    cannot be. For a visit only "last week" and the like are vague; "पिछले मंगलवार" is a day."""
+    if not _is_key(tokens, i, _PAST_WORDS):
         return None
-    named = _lookup(_UNIT_DAYS, tokens, i + 1) is not None
-    named = named or _lookup(_WEEKDAYS, tokens, i + 1) is not None
+    unit = _lookup(_UNIT_DAYS, tokens, i + 1) is not None
+    named = unit or _lookup(_WEEKDAYS, tokens, i + 1) is not None
+    if role == "visit" and not unit:
+        return None
     end_tok = i + 2 if named else i + 1
     return _hit(tokens, i, end_tok, role, (None, True))
+
+
+def _next_week(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
+    """अगले हफ्ते [weekday]: that weekday of next week, counted from this week's Monday; without a
+    weekday, or for अगले महीने, the day is not known. A visit cannot be in the future."""
+    if role != "future" or not _is_key(tokens, i, _NEXT_WORDS):
+        return None
+    if _is_key(tokens, i + 1, _MONTH_UNITS):
+        return _hit(tokens, i, i + 2, role, (None, True))
+    if not _is_key(tokens, i + 1, _WEEK_UNITS):
+        return None
+    weekday = _lookup(_WEEKDAYS, tokens, i + 2)
+    if weekday is None:
+        return _hit(tokens, i, i + 2, role, (None, True))
+    monday = today - timedelta(days=today.weekday())
+    value = monday + timedelta(days=_DAYS_PER_WEEK + weekday)
+    return _hit(tokens, i, i + 3, role, (value, False))
 
 
 def _day_name(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
@@ -197,6 +247,7 @@ def _named_weekday(tokens: Sequence[Token], i: int, today: date, role: Role) -> 
 def _match_at(tokens: Sequence[Token], i: int, today: date, role: Role) -> DateHit | None:
     return (
         _counted(tokens, i, today, role)
+        or _next_week(tokens, i, today, role)
         or _past_phrase(tokens, i, role)
         or _day_name(tokens, i, today, role)
         or _named_weekday(tokens, i, today, role)

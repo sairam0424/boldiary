@@ -1,0 +1,16 @@
+{
+  "id": "143-bp-numbers-without-anusvara",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ चालीस बटा चौसठ",
+  "gloss": "BP 140 over 64, 64 spelled without the anusvara",
+  "expect": {
+    "bp": [
+      140,
+      64
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

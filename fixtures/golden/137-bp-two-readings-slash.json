@@ -1,0 +1,19 @@
+{
+  "id": "137-bp-two-readings-slash",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 120/80 नहीं 160/110",
+  "gloss": "self-corrected: 120/80, no, 160/110; the last reading is the current one",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

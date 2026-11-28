@@ -1,0 +1,16 @@
+{
+  "id": "142-bp-upar-neeche",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी ऊपर का एक सौ साठ नीचे का एक सौ दस",
+  "gloss": "BP upper 160 lower 110",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

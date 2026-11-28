@@ -1,0 +1,14 @@
+{
+  "id": "140-bp-not-taken-keeps-weight",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी नहीं लिया वजन 65 किलो गर्भ 28 हफ्ते",
+  "gloss": "BP not taken; weight and gestation are still read",
+  "expect": {
+    "weight_kg": 65.0,
+    "gestation_weeks": 28
+  },
+  "null": [
+    "bp"
+  ]
+}

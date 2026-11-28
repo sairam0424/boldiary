@@ -1,0 +1,16 @@
+{
+  "id": "145-bp-systolic-only-no-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ पचास आया",
+  "gloss": "BP 150 came, no diastolic",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

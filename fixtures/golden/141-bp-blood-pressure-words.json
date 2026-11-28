@@ -1,0 +1,16 @@
+{
+  "id": "141-bp-blood-pressure-words",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "ब्लड प्रेशर एक सौ साठ बटा एक सौ दस",
+  "gloss": "blood pressure spoken in full: 160 over 110",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

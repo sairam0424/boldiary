@@ -18,10 +18,10 @@ from functools import cache
 from typing import Any
 
 from app.domain.beneficiaries import match_beneficiary
+from app.domain.bp import SCHEDULE_WORDS, Heard, bp_check, find_bp
 from app.domain.danger import (
     FlagHit,
     SignTable,
-    bp_flag,
     detect_danger,
     load_signs,
 )
@@ -30,7 +30,6 @@ from app.domain.lexicon import Lexicon, canonicalize_english, load_lexicon
 from app.domain.normalize import Token, WordConf, fold, normalize, tokenize
 from app.domain.numerals import NumberSpan, find_numbers
 from app.domain.schema import (
-    BP,
     FIELD_NAMES,
     Beneficiary,
     DangerFlag,
@@ -53,13 +52,10 @@ def _keys(*words: str) -> frozenset[str]:
 
 # --- what the rules look for -------------------------------------------------------------------
 
-_BP_CUE = "BP"
-_BP_CONNECTORS = _keys("बटा", "बाई", "by", "ऊपर", "/")
-_BP_REACH = 8  # tokens after the cue in which a reading is looked for
-_SYS_RANGE, _DIA_RANGE = (60, 260), (30, 160)
 _HB_RANGE = (3.0, 20.0)
 _HB_REACH = 3
 _FAHRENHEIT, _CELSIUS = (90, 110), (34, 42)
+_CUED_REACH = 2  # a temperature or weight cue this close before a number names it
 _WEIGHT_RANGES: dict[VisitType | None, tuple[float, float]] = {
     VisitType.antenatal: (30.0, 150.0),
     VisitType.newborn: (0.5, 6.0),
@@ -83,11 +79,11 @@ _DAY_UNIT = _key("दिन")
 _AGE_SUFFIXES = _keys("का", "की")
 _AFTER = _key("बाद")
 _FROM = _key("से")  # "तीन दिन से": a duration so far, never an age
-# A number followed by one of these is a duration or a schedule ("सात दिन बाद"), never a reading.
-_SCHEDULE_WORDS = _keys(
-    "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक", "बार"
-)  # fmt: skip
 _NEGATORS = _keys("नहीं", "न", "ना", "बिना")
+_TEMPERATURE_CUES = _keys("तापमान", "टेम्प्रेचर", "टेम्परेचर", "टेंपरेचर", "temperature", "temp")
+_WEIGHT_CUES = _keys("वजन")
+_CELSIUS_WORDS = _keys("c", "सेल्सियस", "सेंटीग्रेड", "celsius")
+_FAHRENHEIT_WORDS = _keys("f", "फारेनहाइट", "फ़ारेनहाइट", "फॉरेनहाइट", "fahrenheit")
 _WITHOUT, _REGULARLY = _key("बिना"), _key("नागा")  # "बिना नागा" is every day, not "without"
 # The verbs that say what happened to the iron tablets (assumption: needs clinician review).
 _IFA_VERBS = _keys(
@@ -179,72 +175,50 @@ def _within(value: float, bounds: tuple[float, float]) -> bool:
 # --- vitals ------------------------------------------------------------------------------------
 
 
-def _systolic(u: _Utterance, index: int) -> tuple[float, int, bool]:
-    """(value, start offset, uncertain) of the number at `index`; a lone `1` directly before a
-    number from 20 to 99 makes it 1NN ("एक तीस" is 130), which is a guess."""
-    number = u.numbers[index]
-    before = u.by_end.get(number.start_tok)
-    if before is not None and u.numbers[before].value == 1 and 20 <= number.value <= 99:
-        return 100 + number.value, u.numbers[before].start, True
-    return number.value, number.start, number.uncertain
+def _right_after_cue(u: _Utterance, number: NumberSpan, cues: frozenset[str]) -> bool:
+    """A cue word within `_CUED_REACH` tokens before the number."""
+    low = max(0, number.start_tok - _CUED_REACH)
+    return any(u.canon[i].key in cues for i in range(low, number.start_tok))
 
 
-def _bp_from_pair(u: _Utterance, left: int, right: int, joined: bool, used: set[int]) -> Fld[BP]:
-    sys_value, start, uncertain = _systolic(u, left)
-    number = u.numbers[right]
-    quote = u.quote(start, number.end)
-    used.update((left, right))
-    dia_value = number.value
-    readable = (
-        sys_value.is_integer()
-        and dia_value.is_integer()
-        and _within(sys_value, _SYS_RANGE)
-        and _within(dia_value, _DIA_RANGE)
-        and sys_value > dia_value
-    )
-    if not readable:
-        return _unreadable(quote)
-    reading = BP(sys=int(sys_value), dia=int(dia_value))
-    return _spoken(reading, quote, uncertain or number.uncertain or not joined)
+def _temperature_unit(u: _Utterance, at: int) -> tuple[int, str | None] | None:
+    """The unit words after a number, from token `at`: an optional degree word and an optional
+    C or F word. (end token, "C", "F" or None), or None when there are no unit words."""
+    end, unit = at, None
+    if end < len(u.canon) and u.canon[end].canon == "deg":
+        end += 1
+    if u.is_key(end, _CELSIUS_WORDS):
+        end, unit = end + 1, "C"
+    elif u.is_key(end, _FAHRENHEIT_WORDS):
+        end, unit = end + 1, "F"
+    return (end, unit) if end > at else None
 
 
-def _find_bp(u: _Utterance, used: set[int]) -> Fld[BP]:
-    cue = next((i for i, t in enumerate(u.canon) if t.canon == _BP_CUE), None)
-    if cue is None:
-        return Fld()
-    reach = range(cue + 1, min(len(u.canon), cue + 1 + _BP_REACH))
-    connector = next((i for i in reach if u.canon[i].key in _BP_CONNECTORS), None)
-    if connector is not None:
-        left, right = u.by_end.get(connector), u.by_start.get(connector + 1)
-        if left is not None and right is not None:
-            return _bp_from_pair(u, left, right, True, used)
-        present = [u.numbers[i] for i in (left, right) if i is not None]
-        start = present[0].start if present else u.canon[connector].start
-        end = present[-1].end if present else u.canon[connector].end
-        used.update(i for i in (left, right) if i is not None)
-        return _unreadable(u.quote(start, end))
-    following = [i for i, n in enumerate(u.numbers) if cue < n.start_tok < cue + 1 + _BP_REACH]
-    if len(following) >= 2:
-        return _bp_from_pair(u, following[0], following[1], False, used)
-    if following:
-        used.add(following[0])
-        return _unreadable(u.quote(u.numbers[following[0]].start, u.numbers[following[0]].end))
-    return Fld()
+def _temperature_of(value: float, spoken_unit: str | None) -> Temp | None:
+    """The reading, its unit taken from the words when there are any, else from the range."""
+    if spoken_unit in (None, "F") and _within(value, _FAHRENHEIT):
+        return Temp(value=value, unit="F")
+    if spoken_unit in (None, "C") and _within(value, _CELSIUS):
+        return Temp(value=value, unit="C")
+    return None
 
 
 def _find_temperature(u: _Utterance, used: set[int]) -> Fld[Temp]:
-    for i, token in enumerate(u.canon):
-        number_index = u.by_end.get(i)
-        if token.canon != "deg" or number_index is None or number_index in used:
+    """A number with degree or unit words after it, or right after a temperature cue."""
+    for index, number in enumerate(u.numbers):
+        if index in used:
             continue
-        used.add(number_index)
-        number = u.numbers[number_index]
-        quote = u.quote(number.start, token.end)
-        if _within(number.value, _FAHRENHEIT):
-            return _spoken(Temp(value=number.value, unit="F"), quote, number.uncertain)
-        if _within(number.value, _CELSIUS):
-            return _spoken(Temp(value=number.value, unit="C"), quote, number.uncertain)
-        return _unreadable(quote)
+        words = _temperature_unit(u, number.end_tok)
+        cued = _right_after_cue(u, number, _TEMPERATURE_CUES)
+        if words is None and (not cued or u.is_key(number.end_tok, SCHEDULE_WORDS)):
+            continue
+        used.add(index)
+        end, unit = words if words is not None else (number.end_tok, None)
+        quote = u.quote(number.start, u.canon[end - 1].end)
+        reading = _temperature_of(number.value, unit)
+        if reading is None:
+            return _unreadable(quote)
+        return _spoken(reading, quote, number.uncertain)
     return Fld()
 
 
@@ -255,7 +229,7 @@ def _find_hb(u: _Utterance, used: set[int]) -> Fld[float]:
     for index, number in enumerate(u.numbers):
         if index in used or not cue < number.start_tok <= cue + _HB_REACH:
             continue
-        if u.is_key(number.end_tok, _SCHEDULE_WORDS):
+        if u.is_key(number.end_tok, SCHEDULE_WORDS):
             continue
         plausible = _within(number.value, _HB_RANGE)
         if not plausible and number.start_tok != cue + 1:
@@ -295,6 +269,24 @@ def _find_weight(u: _Utterance, visit_type: VisitType | None, used: set[int]) ->
         if not _within(kilos, _WEIGHT_RANGES.get(visit_type, _ANY_WEIGHT_RANGE)):
             return _unreadable(quote)
         return _spoken(round(kilos, 3), quote, number.uncertain)
+    return _find_cued_weight(u, visit_type, used)
+
+
+def _find_cued_weight(u: _Utterance, visit_type: VisitType | None, used: set[int]) -> Fld[float]:
+    """A number right after the weight cue with no unit: kilos if that fits the visit type, else
+    grams; the unit was a guess, so the value is uncertain."""
+    bounds = _WEIGHT_RANGES.get(visit_type, _ANY_WEIGHT_RANGE)
+    for index, number in enumerate(u.numbers):
+        if index in used or not _right_after_cue(u, number, _WEIGHT_CUES):
+            continue
+        if u.is_key(number.end_tok, SCHEDULE_WORDS):
+            continue
+        used.add(index)
+        quote = u.quote(number.start, number.end)
+        for kilos in (number.value, number.value / _GRAMS_PER_KG):
+            if _within(kilos, bounds):
+                return _spoken(round(kilos, 3), quote, True)
+        return _unreadable(quote)
     return Fld()
 
 
@@ -550,17 +542,16 @@ def to_danger_flag(hit: FlagHit) -> DangerFlag:
 def _flags_and_symptoms(
     u: _Utterance,
     types: tuple[str | None, tuple[str, ...]],
-    bp: Fld[BP],
+    bp_heard: Sequence[Heard],
     lexicon: Lexicon,
     signs: SignTable,
 ) -> tuple[tuple[Symptom, ...], tuple[DangerFlag, ...]]:
     type_name, also_types = types
     found = detect_danger(u.clean, u.tokens, type_name, signs, lexicon, also_types=also_types)
     flags = [to_danger_flag(hit) for hit in found.flags]
-    if bp.value is not None and bp.source_quote is not None:
-        extra = bp_flag(bp.value.sys, bp.value.dia, bp.source_quote, type_name, also_types)
-        if extra is not None and all(f.code != extra.code for f in flags):
-            flags.append(to_danger_flag(extra))
+    extra = bp_check(bp_heard, type_name, also_types)
+    if extra is not None and all(f.code != extra.code for f in flags):
+        flags.append(to_danger_flag(extra))
     symptoms = tuple(
         Symptom(id=s.id, negated=s.negated, uncertain=s.uncertain, source_quote=s.source_quote)
         for s in found.symptoms
@@ -619,9 +610,9 @@ def _resolve_beneficiary(
 
 def _vitals_and_ages(
     u: _Utterance, visit_type: VisitType | None, hits: Sequence[DateHit]
-) -> dict[str, Fld[Any]]:
+) -> tuple[dict[str, Fld[Any]], tuple[Heard, ...]]:
     used: set[int] = set()
-    bp = _find_bp(u, used)
+    bp = find_bp(u, used)
     temperature = _find_temperature(u, used)
     hb = _find_hb(u, used)
     weight = _find_weight(u, visit_type, used)
@@ -633,8 +624,8 @@ def _vitals_and_ages(
         baby = _find_age(u, frozenset({_DAY_UNIT}), _BABY_DAYS_RANGE, covered, used)
     if visit_type is VisitType.child:
         child = _find_age(u, _MONTH_UNITS, _CHILD_MONTHS_RANGE, covered, used)
-    return {
-        "bp": bp,
+    fields: dict[str, Fld[Any]] = {
+        "bp": bp.field,
         "temperature": temperature,
         "hb_g_dl": hb,
         "weight_kg": weight,
@@ -642,6 +633,7 @@ def _vitals_and_ages(
         "baby_age_days": baby,
         "child_age_months": child,
     }
+    return fields, bp.heard
 
 
 def extract(
@@ -663,12 +655,13 @@ def extract(
     entry, person = _resolve_beneficiary(u, roster, selected_id)
     type_field = _visit_type(u, visit_type, entry)
     hits = _date_hits(u)
+    vitals, bp_heard = _vitals_and_ages(u, type_field.value, hits)
     fields: dict[str, Fld[Any]] = {
         "visit_type": type_field,
         "visit_date": Fld(value=today_ist(reference), origin="default"),
         "ifa_given": _find_ifa(u),
         "referral_to": _find_referral_to(u),
-        **_vitals_and_ages(u, type_field.value, hits),
+        **vitals,
         **_assign_dates(u, hits),
     }
     if person.value is not None:
@@ -676,7 +669,7 @@ def extract(
     symptoms, flags = _flags_and_symptoms(
         u,
         _danger_types(u, visit_type, entry),
-        fields["bp"],
+        bp_heard,
         lexicon or _default_lexicon(),
         signs or _default_signs(),
     )

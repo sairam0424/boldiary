@@ -1,0 +1,16 @@
+{
+  "id": "146-bp-said-high",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी हाई है",
+  "gloss": "BP is high, no numbers",
+  "null": [
+    "bp"
+  ],
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}
