@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -17,6 +18,8 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app import __version__
 from app.api import api_router, install_error_handlers
@@ -34,6 +37,9 @@ from app.voice.ws import router as ws_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 UNREGISTERED = "unavailable"
+REVALIDATE = "no-cache"  # keep a copy, but ask the server whether it is still current on every use
+# The image's Python does not know every font type, so the types are named here.
+FONT_TYPES = {".woff2": "font/woff2"}
 
 log = logging.getLogger(__name__)
 
@@ -112,6 +118,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             store.close()
 
 
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files the browser must revalidate on every use, so a rebuilt image is never served
+    next to the old files a browser kept. The validators (ETag, Last-Modified) stay, so an
+    unchanged file costs a 304. Fonts get their own type."""
+
+    def file_response(
+        self,
+        full_path: str | os.PathLike[str],
+        stat_result: os.stat_result,
+        scope: Scope,
+        status_code: int = 200,
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Cache-Control"] = REVALIDATE
+        font_type = FONT_TYPES.get(Path(full_path).suffix.lower())
+        if font_type is not None and isinstance(response, FileResponse):
+            response.headers["Content-Type"] = font_type
+        return response
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="BolDiary",
@@ -166,7 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status_code=200 if ready else 503,
         )
 
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
     return app
 
 
