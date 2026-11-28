@@ -1,7 +1,6 @@
 .git
 .github
 .githooks
-docs
 models/unpacked
 data
 .env

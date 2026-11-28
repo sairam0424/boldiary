@@ -31,6 +31,8 @@ COPY app ./app
 COPY fixtures ./fixtures
 COPY scripts ./scripts
 COPY tests ./tests
+COPY README.md ./README.md
+COPY docs ./docs
 CMD ["python", "-m", "pytest", "-q", "--ignore=tests/e2e", "--ignore=tests/meta"]
 
 FROM base AS runtime
