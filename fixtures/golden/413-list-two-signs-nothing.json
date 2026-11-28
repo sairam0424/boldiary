@@ -1,0 +1,11 @@
+{
+  "id": "413-list-two-signs-nothing",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सूजन बुखार कुछ नहीं है",
+  "gloss": "no swelling, no fever, nothing",
+  "negated": [
+    "swelling",
+    "fever"
+  ]
+}

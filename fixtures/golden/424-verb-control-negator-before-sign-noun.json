@@ -1,0 +1,10 @@
+{
+  "id": "424-verb-control-negator-before-sign-noun",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "नहीं बुखार है",
+  "gloss": "no, there is fever (the negator is not tied to the sign)",
+  "check": [
+    "ANC_FEVER"
+  ]
+}

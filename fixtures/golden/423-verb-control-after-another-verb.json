@@ -1,0 +1,10 @@
+{
+  "id": "423-verb-control-after-another-verb",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बच्चा हिला नहीं अकड़ा पड़ा है",
+  "gloss": "the baby did not move, lies stiff",
+  "check": [
+    "NB_CONVULSION"
+  ]
+}

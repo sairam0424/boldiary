@@ -1,0 +1,10 @@
+{
+  "id": "395-hyp-dialect-subjunctive-aavai",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बहू को बता दिया कि बुखार आवै तो पीएचसी में दिखाना",
+  "gloss": "told the daughter-in-law: if fever comes, show at the PHC (dialect verb form)",
+  "check": [
+    "ANC_FEVER"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "402-noun-frame-no-complaint-of-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार की कोई शिकायत नहीं है",
+  "gloss": "no complaint of fever",
+  "negated": [
+    "fever"
+  ]
+}

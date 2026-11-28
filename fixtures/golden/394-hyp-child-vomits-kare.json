@@ -1,0 +1,10 @@
+{
+  "id": "394-hyp-child-vomits-kare",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा बार बार उल्टी करे तो अस्पताल लाना",
+  "gloss": "advice: if the child keeps vomiting, bring to hospital",
+  "check": [
+    "CH_VOMITS_EVERYTHING"
+  ]
+}

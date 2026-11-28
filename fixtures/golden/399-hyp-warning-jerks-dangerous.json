@@ -1,0 +1,10 @@
+{
+  "id": "399-hyp-warning-jerks-dangerous",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "झटके आना बहुत खतरनाक होता है",
+  "gloss": "counselling: jerks coming is very dangerous",
+  "check": [
+    "CH_CONVULSION"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "411-list-vagairah-nothing",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार वगैरह कुछ नहीं है",
+  "gloss": "no fever or the like",
+  "negated": [
+    "fever"
+  ]
+}

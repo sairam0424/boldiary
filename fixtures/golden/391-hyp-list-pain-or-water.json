@@ -1,0 +1,11 @@
+{
+  "id": "391-hyp-list-pain-or-water",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पेट में तेज दर्द हो या पानी निकलने लगे तो फौरन अस्पताल जाना",
+  "gloss": "advice: if there is strong belly pain or water starts leaking, go to hospital at once",
+  "check": [
+    "ANC_SEVERE_ABD_PAIN",
+    "ANC_WATER_LEAKING"
+  ]
+}

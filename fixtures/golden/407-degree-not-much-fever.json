@@ -1,0 +1,10 @@
+{
+  "id": "407-degree-not-much-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार बहुत नहीं है",
+  "gloss": "the fever is not much (there is some)",
+  "check": [
+    "ANC_FEVER"
+  ]
+}

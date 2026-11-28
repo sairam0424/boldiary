@@ -1,0 +1,10 @@
+{
+  "id": "390-hyp-list-breathless-dizzy",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सांस फूलने लगे या चक्कर आए तो अस्पताल जाना",
+  "gloss": "advice: if breathlessness starts or dizziness comes, go to hospital",
+  "check": [
+    "ANC_BREATHLESS"
+  ]
+}

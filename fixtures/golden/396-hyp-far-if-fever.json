@@ -1,0 +1,10 @@
+{
+  "id": "396-hyp-far-if-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगर कभी रात में बहू को अचानक बहुत तेज बुखार आ जाता है तो पैरासिटामोल देना",
+  "gloss": "advice: if she ever gets a high fever suddenly at night, give paracetamol",
+  "check": [
+    "ANC_FEVER"
+  ]
+}
