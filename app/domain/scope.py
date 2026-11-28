@@ -372,6 +372,21 @@ def _denial_ends_clause(tokens: Sequence[Token], n: int) -> bool:
     )
 
 
+# What may follow a negator without being a verb of its own: a particle or an adverb ("बुखार है नहीं
+# तो ..."), "कुछ" or "कोई", a form of address, another negator. [assumption: needs clinician review]
+_NOT_A_VERB = _ADVERBS | _ANY_OF | _ADDRESS | NEGATORS
+
+
+def starts_own_verb(tokens: Sequence[Token], n: int) -> bool:
+    """ "बुखार है नहीं खाया", "खून आ रहा है नहीं बोल पाई", "झटके आए नहीं पिया": a copula or a finished
+    verb stands right before the negator at `n`, and a verb of its own follows it. The negator
+    belongs to that verb; it does not deny the sign in front of the copula, which is there. Where
+    the denial ends the clause ("बुखार है नहीं", "बुखार है नहीं तो ...") it is no such verb."""
+    if n == 0 or n + 1 >= len(tokens) or tokens[n - 1].fold not in _AUX:
+        return False
+    return tokens[n + 1].fold not in _NOT_A_VERB and not _denial_ends_clause(tokens, n)
+
+
 def _is_occurrence_infinitive(word: str) -> bool:
     """ "आने", "होने", "पड़ने": the oblique infinitive of a verb that a sign uses to occur."""
     stem = word[: -len(_OBLIQUE_INFINITIVE)]

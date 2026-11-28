@@ -44,6 +44,7 @@ from app.domain.scope import (
     negates_verb_sign,
     pair_second_items,
     reach_back,
+    starts_own_verb,
 )
 from app.domain.tense import is_past
 
@@ -462,9 +463,12 @@ def _negated_hits(
     cut, or, after और or या, kept but unclear. The second न of a pair ("न तो X बढ़ रही है न Y")
     closes the first phrase even when its own verb stands in the way (`pair_ends`: see
     `closes_pair`). A degree word between the sign and the negator ("बुखार बहुत नहीं") denies
-    the degree: the negation is unclear."""
+    the degree: the negation is unclear. So is a negator that stands after a copula and starts a
+    verb of its own ("बुखार है नहीं खाया"): the sign is there, and the नहीं belongs to the verb."""
     end = reach_back(tokens, n, by_last, NEGATOR_REACH, spans.finished_ends)
-    degree = end is not None and crossed_degree(tokens, end, n)
+    doubtful = end is not None and (
+        crossed_degree(tokens, end, n) or (n not in pair_seconds and starts_own_verb(tokens, n))
+    )
     if end is None:
         end = pair_ends.get(n)
     if end is None or is_leading_particle(tokens, n, spans.starts, pair_seconds):
@@ -488,7 +492,7 @@ def _negated_hits(
             break
         group = earlier
         (unclear if runs_through_verb or unclear else clean).update(group)
-    if degree:
+    if doubtful:
         clean, unclear = set(), clean | unclear
     return _with_overlaps(hits, clean, unclear)
 

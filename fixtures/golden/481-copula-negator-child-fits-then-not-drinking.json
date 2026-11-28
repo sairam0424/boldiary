@@ -1,0 +1,10 @@
+{
+  "id": "481-copula-negator-child-fits-then-not-drinking",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चे को झटके आए नहीं पिया",
+  "gloss": "the fits came and the child did not drink: the negator belongs to the drinking",
+  "check": [
+    "CH_CONVULSION"
+  ]
+}

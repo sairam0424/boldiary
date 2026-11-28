@@ -1,0 +1,10 @@
+{
+  "id": "483-copula-negator-progressive-stays-red",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है नहीं खा रही",
+  "gloss": "the fever is there and she is not eating: pinned red since an earlier round",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

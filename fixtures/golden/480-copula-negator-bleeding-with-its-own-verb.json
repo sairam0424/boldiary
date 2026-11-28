@@ -1,0 +1,10 @@
+{
+  "id": "480-copula-negator-bleeding-with-its-own-verb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है नहीं बोल पाई",
+  "gloss": "bleeding goes on and she could not speak: the negator belongs to the next verb",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

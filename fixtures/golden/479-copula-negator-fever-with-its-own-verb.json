@@ -1,0 +1,10 @@
+{
+  "id": "479-copula-negator-fever-with-its-own-verb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बहू को बुखार है नहीं खाया",
+  "gloss": "the fever is there and she has not eaten: the negator belongs to the verb after it",
+  "check": [
+    "ANC_FEVER"
+  ]
+}
