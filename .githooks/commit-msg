@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rejects attribution text and subjects that are not conventional commits.
+ROBOT=$(printf '\360\237\244\226')
+if grep -v '^#' "$1" | grep -Eiq "co-authored-by|generated with|claude|anthropic|$ROBOT"; then
+  echo "BLOCKED: attribution text in commit message" >&2
+  exit 1
+fi
+head -n 1 "$1" | grep -Eq '^(feat|fix|refactor|docs|test|chore|perf|ci|build|revert)(\([a-z0-9._-]+\))?!?: .{3,72}$' || {
+  echo "BLOCKED: use type(scope): description" >&2
+  exit 1
+}

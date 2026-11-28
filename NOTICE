@@ -1,0 +1,16 @@
+BolDiary
+Copyright 2026 sairam0424
+
+The code of this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components and data:
+
+- Vosk and the model vosk-model-small-hi-0.22: Apache-2.0 (https://alphacephei.com/vosk/).
+- Voice hi_IN-priyamvada-medium for Piper: CC BY-NC-SA 4.0, non-commercial (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  Files in models/piper/ and audio in fixtures/audio/ are not under the Apache-2.0 licence of this repository.
+- Noto Sans Devanagari: SIL Open Font License 1.1.
+- piper-tts 1.8.0, installed by pip: GPL-3.0 (the exact identifier is in models/MODELS.md, written in T4).
+  It runs as a separate child process; no code under app/ imports it.
+- Fixture audio is synthesised with our own Piper voice by scripts/make_fixtures.py.
+
+Not legal advice.

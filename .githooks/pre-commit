@@ -1,0 +1,16 @@
+#!/bin/sh
+# Blocks a wrong git identity and secret-shaped files. Values come from scripts/hackathon.conf.
+HOOK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=/dev/null
+. "$HOOK_DIR/../scripts/hackathon.conf"
+for v in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+  git var "$v" | grep -q "^$EXPECTED_NAME <$EXPECTED_EMAIL> " || { echo "BLOCKED: wrong identity ($v)" >&2; exit 1; }
+done
+staged=$(git diff --cached --name-only --diff-filter=AM | grep -v '\.env\.example$')
+if printf '%s\n' "$staged" | grep -Eq '(^|/)\.env(\.[a-z]+)?$|\.pem$|\.key$|settings\.local\.json$'; then
+  echo "BLOCKED: secret-shaped file staged" >&2
+  exit 1
+fi
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner || exit 1
+fi
