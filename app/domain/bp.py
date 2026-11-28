@@ -35,8 +35,15 @@ def _keys(*words: str) -> frozenset[str]:
 _BP_CUE = "BP"
 _CONNECTORS = _keys("बटा", "बाई", "by", "/")
 # What the speech engine writes when it mishears "बटा" ("एक सौ पचास बटा सौ" came out as "एक सौ
-# पचास बता सौ"): the pair is still read, as an uncertain reading like two numbers said in a row.
-_MISHEARD_CONNECTORS = _keys("बता", "बाटा", "बटे", "बाय")
+# पचास बता सौ", or बट, बट्टा, बाटे): the pair is still read, as an uncertain reading like two numbers
+# said in a row. Any one token between the numbers is taken for the connector when it starts like
+# one (ब or प, at most six characters) or is not a real function word (assumption: needs clinician
+# review of the stop list).
+_CONNECTOR_STARTS = ("ब", "प")
+_CONNECTOR_MAX_LEN = 6
+_FUNCTION_WORDS = _keys(
+    "और", "फिर", "में", "से", "तक", "का", "की", "के", "को", "पर", "या", "तो", "भी", "ही", "नहीं", "है"
+)
 _UPPER, _LOWER = fold(normalize("ऊपर")), fold(normalize("नीचे"))  # "ऊपर" is also a connector
 _LABEL_SUFFIXES = _keys("का", "वाला", "वाली", "की")
 _NEGATORS = _keys("नहीं", "न", "ना", "बिना")
@@ -52,10 +59,17 @@ SCHEDULE_WORDS = _keys(
     "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक", "बार"
 )  # fmt: skip
 
+_KNOWN_WORDS = (
+    _FUNCTION_WORDS | _NEGATORS | _OTHER_CUES | _HIGH_WORDS | SCHEDULE_WORDS | _LABEL_SUFFIXES
+    | {_UPPER, _LOWER}
+)  # fmt: skip
+
 _SYS_RANGE, _DIA_RANGE = (60, 260), (30, 160)
 _READING_REACH = 16  # tokens after the cue in which a connector or a label is looked for
 _IMPLICIT_REACH = 8  # ... and in which two numbers with no connector are looked for
 _LONE_REACH = 3  # a lone number must start within this many tokens of the cue
+_BEFORE_REACH = 8  # tokens before the cue in which a reading said ahead of its cue is looked for
+_BEFORE_GAP = 2  # ... and the words allowed between that reading and the cue ("160 बटा 110 है बीपी")
 _HIGH_REACH = 3  # "हाई" must follow the cue this closely
 _DENIAL_REACH = 2  # tokens after "हाई" in which a "नहीं" still denies it
 
@@ -237,24 +251,79 @@ def _joined(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     return found
 
 
+def _heard_as_connector(u: Parsed, first: int, second: int) -> bool:
+    """One token stands between the two numbers and could be a misheard "बटा": it starts like one
+    ("बाद" is what the engine wrote for it too), or it is no known word of this module and the pair
+    is a plausible reading. A real function word or a "no" never is."""
+    gap = u.numbers[second].start_tok - u.numbers[first].end_tok
+    token = u.canon[u.numbers[first].end_tok]
+    if gap != 1 or token.canon is not None or token.key in _FUNCTION_WORDS | _NEGATORS:
+        return False
+    if token.text.startswith(_CONNECTOR_STARTS) and len(token.text) <= _CONNECTOR_MAX_LEN:
+        return True
+    return token.key not in _KNOWN_WORDS and _plausible(
+        u.numbers[first].value, u.numbers[second].value
+    )
+
+
+def _plausible(sys_value: float, dia_value: float) -> bool:
+    return _in(sys_value, _SYS_RANGE) and _in(dia_value, _DIA_RANGE) and sys_value > dia_value
+
+
 def _implicit(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     """Two numbers one after the other, or one number right after the cue, with no connector.
     Looking stops at a "no" and at the cue of another field."""
     stop = _first_stop(u, lo, min(hi, lo + _IMPLICIT_REACH))
-    indexes = [i for t in range(lo, stop) if (i := _free_at(u, t, claimed)) is not None]
-    indexes = [i for i in indexes if not _is_measure(u, u.numbers[i])]
-    for first, second in zip(indexes, indexes[1:], strict=False):
+    free = [i for t in range(lo, stop) if (i := _free_at(u, t, claimed)) is not None]
+    indexes = [i for i in free if not _is_measure(u, u.numbers[i])]
+    for first, second in zip(free, free[1:], strict=False):
+        if _is_measure(u, u.numbers[second]):
+            continue
         gap = u.numbers[second].start_tok - u.numbers[first].end_tok
-        heard_as_connector = (
-            gap == 1 and u.canon[u.numbers[first].end_tok].key in _MISHEARD_CONNECTORS
-        )
-        if gap == 0 or heard_as_connector:
+        # the word after the first number may be the misheard connector ("एक सौ तीस बाद सौ")
+        if (gap == 0 and first in indexes) or _heard_as_connector(u, first, second):
             claimed.update((first, second))
             return [_Reading(first, second, False, u.numbers[first].start_tok, (0, 0))]
     if indexes and u.numbers[indexes[0]].start_tok < lo + _LONE_REACH:
         claimed.add(indexes[0])
         return [_Reading(indexes[0], None, False, u.numbers[indexes[0]].start_tok, (0, 0))]
     return []
+
+
+def _before_start(u: Parsed, cue: int) -> int:
+    """First token of the stretch before `cue` that may hold its reading: it stops at a "no", at
+    the cue of another field and at another blood pressure cue."""
+    lo = max(0, cue - _BEFORE_REACH)
+    for t in range(cue - 1, lo - 1, -1):
+        if _is_stop(u, t) or u.canon[t].canon == _BP_CUE:
+            return t + 1
+    return lo
+
+
+def _adjacent_pair(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
+    """The last two numbers said one right after the other in tokens `lo:hi`."""
+    free = [i for t in range(lo, hi) if (i := _free_at(u, t, claimed)) is not None]
+    free = [i for i in free if not _is_measure(u, u.numbers[i])]
+    for first, second in reversed(list(zip(free, free[1:], strict=False))):
+        if u.numbers[second].start_tok == u.numbers[first].end_tok:
+            return [_Reading(first, second, False, u.numbers[first].start_tok, (0, 0))]
+    return []
+
+
+def _before_cue(u: Parsed, cue: int, claimed: set[int]) -> list[_Reading]:
+    """A reading said before its cue ("160 बटा 110 बीपी है"): the last pair of numbers that ends
+    within `_BEFORE_GAP` tokens of the cue. It counts as said without a cue label, so the pair a
+    connector joins is read like one after the cue and two bare numbers stay uncertain."""
+    lo = _before_start(u, cue)
+    trial = set(claimed)
+    found = _joined(u, lo, cue, trial) or _adjacent_pair(u, lo, cue, trial)
+    near = [
+        r for r in found if r.right is not None and cue - u.numbers[r.right].end_tok <= _BEFORE_GAP
+    ]
+    if not near:
+        return []
+    claimed.update(i for i in (near[-1].left, near[-1].right) if i is not None)
+    return near[-1:]
 
 
 def _said_high(u: Parsed, cue: int, hi: int) -> Heard | None:
@@ -296,9 +365,9 @@ def find_bp(u: Parsed, used: set[int]) -> BpResult:
     claimed: set[int] = set()
     readings: list[_Reading] = []
     said: list[Heard] = []
-    for _, lo, hi in _cue_regions(u):
+    for cue, lo, hi in _cue_regions(u):
         found = [*_labelled(u, lo, hi, claimed), *_joined(u, lo, hi, claimed)]
-        found = found or _implicit(u, lo, hi, claimed)
+        found = found or _implicit(u, lo, hi, claimed) or _before_cue(u, cue, claimed)
         readings.extend(found)
         if not found and (heard := _said_high(u, lo - 1, hi)) is not None:
             said.append(heard)

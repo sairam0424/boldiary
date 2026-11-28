@@ -166,7 +166,21 @@ def match_phrases(
 # Spoken English words in Hindi letters (and their Latin spellings) and the form the rest of the
 # pipeline works with. Matching is longest first, so "एच बी एन सी" is HBNC and not Hb plus letters.
 ENGLISH_CANON: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("BP", ("बीपी", "बी पी", "bp", "ब्लड प्रेशर", "ब्लड प्रैशर", "ब्लडप्रेशर", "blood pressure")),
+    (
+        "BP",
+        (
+            "बीपी",
+            "बी पी",
+            "bp",
+            "ब्लड प्रेशर",
+            "ब्लड प्रैशर",
+            "ब्लडप्रेशर",
+            "blood pressure",
+            "ब्लड प्रेसर",
+            "ब्लडप्रेसर",
+            "रक्तचाप",
+        ),
+    ),  # fmt: skip
     ("PHC", ("पीएचसी", "पी एच सी", "phc")),
     ("CHC", ("सीएचसी", "सी एच सी", "chc")),
     ("ANM", ("एएनएम", "ए एन एम", "anm")),

@@ -52,6 +52,14 @@ _WORD = re.compile(r"\S+")
 # and one or two digits (3,5) is a decimal comma. Anything else (120,80) stays two numbers.
 _THOUSANDS = re.compile(r"(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?!\d)")
 _DECIMAL_COMMA = re.compile(r"(?<![\d,])(\d),(\d{1,2})(?![\d,])")
+# Two three-digit numbers joined by a comma right after a blood pressure cue are a reading
+# (160,110), not the grouped number 160110, unless a weight or count unit follows (a quantity).
+_COMMA_PAIR = re.compile(r"(?<![\d,])(\d{3}),(\d{3})(?![\d,])")
+_PAIR_CUE = re.compile(
+    r"(?:बीपी|बी पी|bp|ब्लड ?प्र[ेै][शस]र|blood pressure|रक्त ?चाप)(?:\s+[^\d\s,]{1,6}){0,2}\s*$"
+)  # the cue, then at most two short words ("बीपी आज 160,110"), directly before the numbers
+_QUANTITY_UNIT = re.compile(r"\s*(?:ग्राम|gram|g\b|किलो|kg|रुपय|रु\b|₹|टैबलेट|गोली)")
+_SYS_BOUNDS, _DIA_BOUNDS = (60, 260), (30, 160)
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,21 @@ def _spaced(text: str) -> str:
     return "".join(out)
 
 
+def _pressure_pair(match: re.Match[str]) -> str:
+    """`160,110` after a blood pressure cue becomes `160 110`; any other 3,3 group is left for the
+    thousands rule. A systolic over a smaller diastolic in the plausible ranges is a pair."""
+    sys_value, dia_value = int(match.group(1)), int(match.group(2))
+    before, after = match.string[: match.start()], match.string[match.end() :]
+    is_pair = (
+        _SYS_BOUNDS[0] <= sys_value <= _SYS_BOUNDS[1]
+        and _DIA_BOUNDS[0] <= dia_value <= _DIA_BOUNDS[1]
+        and sys_value > dia_value
+        and _PAIR_CUE.search(before) is not None
+        and _QUANTITY_UNIT.match(after) is None
+    )
+    return f"{sys_value} {dia_value}" if is_pair else match.group()
+
+
 def normalize(text: str) -> str:
     """Clean text: joiners gone, NFC, ASCII digits, lower-case Latin, words split by one space.
 
@@ -121,6 +144,7 @@ def normalize(text: str) -> str:
     """
     cleaned = text.translate(_ZERO_WIDTH).translate(_DEVANAGARI_DIGITS).lower()
     cleaned = unicodedata.normalize("NFC", cleaned)
+    cleaned = _COMMA_PAIR.sub(_pressure_pair, cleaned)
     cleaned = _THOUSANDS.sub(lambda m: m.group().replace(",", ""), cleaned)
     cleaned = _DECIMAL_COMMA.sub(r"\1.\2", cleaned)
     return " ".join(_spaced(cleaned).split())

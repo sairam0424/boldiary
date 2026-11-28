@@ -73,12 +73,19 @@ _WHOLE_FRACTIONS = {fold("डेढ़"): 1.5, fold("ढाई"): 2.5}
 _SAVA = fold("सवा")
 _FRACTION_PREFIXES = {_SAVA: 0.25, fold("साढ़े"): 0.5, fold("पौने"): -0.25}
 
-_HUNDRED = fold("सौ")  # also the fold of "सो" (to sleep): see _is_hundred
+_HUNDRED = fold("सौ")  # also the fold of "सो" (to sleep, or a spelling of a hundred)
 _THOUSAND = fold("हज़ार")
 _LAKH = fold("लाख")
 # With no number before it, a multiplier counts only when it is spelled exactly like this.
 _BARE_MULTIPLIERS = frozenset(normalize(word) for word in ("सौ", "हज़ार", "हजार"))
-_HUNDRED_TEXT = normalize("सौ")  # the only spelling of a hundred: सो after a number is "slept"
+_HUNDRED_TEXT = normalize("सौ")  # सौ always multiplies; सो only after a digit word 1..9
+# सो is a spelling of a hundred ("एक सो साठ") unless a finished number is followed by it as a verb:
+# a base of ten or more ("नब्बे सो") can never take a hundred, and these words after it say "slept".
+_SLEPT_BASE_LIMIT = 10
+_SLEPT_FOLLOWERS = frozenset(
+    fold(normalize(word))
+    for word in ("गई", "गयी", "गया", "गए", "गये", "रही", "रहा", "रहे", "जाती", "जाता")
+)
 _POINT_WORDS = frozenset(
     fold(normalize(word)) for word in ("पॉइंट", "पाइंट", "पोइंट", "दशमलव", "point")
 )
@@ -112,9 +119,14 @@ def _key_at(tokens: Sequence[Token], i: int) -> str | None:
     return tokens[i].key if 0 <= i < len(tokens) else None
 
 
-def _is_hundred(tokens: Sequence[Token], i: int) -> bool:
-    """Token i is सौ. Its fold is also that of सो (to sleep), so the spelling decides."""
-    return _key_at(tokens, i) == _HUNDRED and tokens[i].text == _HUNDRED_TEXT
+def _is_hundred(tokens: Sequence[Token], i: int, base: float) -> bool:
+    """Token i is सौ, or सो (its fold) meaning a hundred after a base of 1 to 9. A सो after a base
+    of ten or more, or one that a verb of going to sleep follows, is the verb."""
+    if _key_at(tokens, i) != _HUNDRED:
+        return False
+    if tokens[i].text == _HUNDRED_TEXT:
+        return True
+    return base < _SLEPT_BASE_LIMIT and _key_at(tokens, i + 1) not in _SLEPT_FOLLOWERS
 
 
 def _small(tokens: Sequence[Token], i: int) -> int | None:
@@ -145,7 +157,7 @@ def _below_thousand(tokens: Sequence[Token], i: int) -> tuple[float, int] | None
     if base is None:
         return None
     value, j = base
-    if _is_hundred(tokens, j):
+    if _is_hundred(tokens, j, value):
         value, j = value * 100, j + 1
         tail = _small(tokens, j)
         if tail is not None:
@@ -190,7 +202,7 @@ def _spoken_number(tokens: Sequence[Token], i: int) -> tuple[float, int, bool] |
         if j == i + 1 and _small(tokens, i) is not None:
             return value * _LAKH_VALUE, j + 1, True
         return value, j, False
-    if _is_hundred(tokens, j):
+    if _is_hundred(tokens, j, value):
         value, j = value * 100, j + 1
         tail = _small(tokens, j)
         if tail is not None and not (bare and _key_at(tokens, j + 1) in _COUNTED_UNITS):
