@@ -221,8 +221,15 @@ def extract_route(body: ExtractIn, request: Request) -> dict[str, Any]:
     }
 
 
+def _require_zoned_time(record: VisitRecord) -> None:
+    """A reference time with no zone cannot be placed on the calendar: an invalid request."""
+    if record.reference_time.utcoffset() is None:
+        raise ApiError(422, "invalid_request")
+
+
 @api_router.post("/reply")
 def reply_route(body: ReplyIn, request: Request) -> dict[str, Any]:
+    _require_zoned_time(body.record)
     now = _now(request)
     command = interpret_reply(
         body.text,
