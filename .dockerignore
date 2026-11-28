@@ -11,3 +11,5 @@ __pycache__
 .ruff_cache
 node_modules
 test-results
+# the owner's recorded voice never enters an image; fixtures/real/manifest.json stays (tests read it)
+fixtures/real/*.wav

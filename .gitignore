@@ -20,3 +20,5 @@ models/unpacked/
 test-results/
 eval/results/
 eval/candidates/
+# the owner's recorded voice is a biometric identifier: never commit it (the manifest stays tracked)
+fixtures/real/*.wav
