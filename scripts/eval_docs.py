@@ -44,6 +44,7 @@ METRIC_KEYS |= {"low", "high"}
 MAX_TEXT, MAX_SPACES = 64, 3  # the longest label a snapshot may hold: an id, never a sentence
 PER_SIGN = (".sign.", ".flip.")
 MARKER = re.compile(r"<!-- eval:([A-Za-z0-9_.-]+) -->(.*?)<!-- /eval -->")
+OPENING, CLOSING = re.compile(r"<!--\s*eval\b"), re.compile(r"<!--\s*/\s*eval\b")
 NOTE = re.compile(r"([A-Za-z0-9_.]+)=(\d+)/(\d+)")
 DEVANAGARI = re.compile("[\u0900-\u097f]")
 
@@ -202,7 +203,15 @@ def build(
 
 
 def apply_text(text: str, snap: Mapping[str, Any]) -> str:
-    """`text` with every `<!-- eval:KEY -->..<!-- /eval -->` span set from the snapshot."""
+    """`text` with every `<!-- eval:KEY -->..<!-- /eval -->` span set from the snapshot.
+
+    A marker that is not exactly that form (a space after the colon, a span over two lines, a
+    missing or stray close, one span inside another) is refused, whatever its KEY."""
+    spans = len(MARKER.findall(text))
+    if len(OPENING.findall(text)) != spans or len(CLOSING.findall(text)) != spans:
+        raise SnapshotError(
+            "malformed marker: use `<!-- eval:KEY -->` and `<!-- /eval -->` on one line"
+        )
     index = {m["id"]: m for m in snap["metrics"]}
 
     def value(key: str) -> str:

@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from scripts import eval_docs
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ("README.md", "docs/deck/deck.md", "docs/EVAL.md")
@@ -24,7 +25,8 @@ RULES = (
     ("diagnose", r"\bdiagnos\w*"),
     (
         "screen",
-        r"\bscreening\b|\bscreened\b|\bscreens? (?:for|patients?|women|mothers?|children)\b",
+        r"\bscreening\b|\bscreened\b"
+        r"|\bscreens? (?!(?:shows?|lists?|displays?)\b)(?:\w+ ){0,2}(?:for|patients?|women|mothers?|children)\b",
     ),
     ("triage", r"\btriag\w*"),
     ("monitor", r"\bmonitor\w*"),
@@ -35,10 +37,10 @@ RULES = (
         "noise",
         r"\bworks? (?:well )?in noise\b|\bnoise[- ]robust\w*|\brobust (?:to|against) noise\b",
     ),
-    ("compliant", r"\bcomplian(?:t|ce)\b"),
+    ("compliant", r"\bcompl(?:y|ies|ied|ying|iant|iance)\b"),
     ("unaided", r"\bunaided\b"),
     ("medical device", r"\bmedical device\b"),
-    ("hindi diagnose", "निदान"),
+    ("hindi diagnose", "निदान|डायग्नो"),
     ("hindi screening", "स्क्रीनिंग"),
     ("hindi alert", "अलर्ट|चेतावनी|सतर्क"),
 )
@@ -60,6 +62,23 @@ BAD = (
     ("hindi alert", "चेतावनी"),
     ("percentage", "Recall is 95%."),
     ("percentage", "| row | 38 of 40 | 95.0% |"),
+    ("percentage", "Recall 38/40 and accuracy 99%."),
+    ("percentage", "| row | 38/40 | 95.0% |"),
+    ("percentage", "Recall 38/40 (99%)."),
+    ("percentage", "Recall 38/40 (95% CI 10.0-20.0%)."),
+    ("percentage", "(95% CI 83.5-98.6%) with no count."),
+    ("percentage", "Cuts paperwork by 40 percent. Ninety per cent of them."),
+    ("compliant", "It complies with the DPDP Act. It complied. Complying is hard."),
+    ("screen", "It screens pregnant women for anaemia."),
+    ("hindi diagnose", "डायग्नोसिस"),
+    ("percentage", "<!-- eval: K -->87%<!-- /eval -->"),
+)
+MALFORMED = (  # each is refused by `eval_docs apply`, with a known key or not
+    "<!-- eval: nlu.dev.made_up -->x<!-- /eval -->",
+    "<!-- eval:nlu.dev.red_present_strict -->x",
+    "<!-- eval:nlu.dev.made_up -->x\n<!-- /eval -->",
+    "x <!-- /eval -->",
+    "<!-- eval:a -->1<!-- eval:b -->2<!-- /eval -->",
 )
 GOOD = (
     "It never diagnoses. The banner is not a diagnosis. It is not clinically validated.",
@@ -69,11 +88,29 @@ GOOD = (
     "Every rate is K of N with its 95% Wilson interval, never a bare percentage.",
     "Its authors publish a word error rate of 20.89% on the IITM challenge set.",
     "It highlights words she said that match a reference list, for her to review.",
+    "The screen shows the women of the household. The main screens are listed in the README.",
+    "Recall 38/40 (95.0%) and 0/5 (95% CI 0.0-43.4%). Percentages are never bare.",
 )
-PERCENT = re.compile(r"\d[\d.,]*\s?%")
+PERCENT = re.compile(r"\d[\d.,]*\s?%|\bper[ -]?cent\b", re.I)
 CONFIDENCE = re.compile(r"\b95%(?= (?:CI|Wilson|interval|confidence))")
-MARKER = re.compile(r"<!-- eval:[^>]*-->.*?<!-- /eval -->")
+MARKER = eval_docs.MARKER  # only a well-formed marker exempts its text
 ALLOWED_FORMS = re.compile("|".join(map(re.escape, ALLOWED)), re.IGNORECASE)
+NUM = r"\d+(?:\.\d+)?"
+# The only percentages that may stand: the rate of the K/N just before them, `K/N (R%)`, or its
+# interval, `K/N (95% CI LOW-HIGH%)`. Anywhere else a percentage is bare, even next to a K/N.
+RATE_OF = re.compile(
+    rf"(?P<k>\d+)/(?P<n>\d+) \((?:95% CI (?P<lo>{NUM})-(?P<hi>{NUM})|(?P<rate>{NUM}))%\)"
+)
+
+
+def _rate_of_its_count(match: re.Match[str]) -> str:
+    """A blank when the percentages of `K/N (..%)` are K/N's own rate or interval, else the text."""
+    total = int(match["n"])
+    point = 100 * int(match["k"]) / total if total else -1.0
+    if match["rate"] is not None:
+        return " " if abs(float(match["rate"]) - point) <= 0.5 else match[0]
+    inside = float(match["lo"]) - 0.05 <= point <= float(match["hi"]) + 0.05
+    return " " if inside else match[0]
 
 
 def violations(text: str) -> list[tuple[str, str]]:
@@ -83,10 +120,10 @@ def violations(text: str) -> list[tuple[str, str]]:
         flat = ALLOWED_FORMS.sub(" ", " ".join(paragraph.split()))
         found += [(name, m.group(0)) for name, rule in RULES for m in re.finditer(rule, flat, re.I)]
     for line in text.splitlines():
-        plain = CONFIDENCE.sub(" ", MARKER.sub(" ", line))
+        plain = CONFIDENCE.sub(" ", RATE_OF.sub(_rate_of_its_count, MARKER.sub(" ", line)))
         for figure in THIRD_PARTY:
             plain = plain.replace(figure, " ")
-        if PERCENT.search(plain) and not re.search(r"\d+/\d+", plain):
+        if PERCENT.search(plain):
             found.append(("percentage", line.strip()))
     return found
 
@@ -125,3 +162,10 @@ def test_an_allowed_form_covers_only_its_own_words() -> None:
     ]
     assert violations("Not clinically validated, then clinically validated.") != []
     assert violations("She says it is 95% sure.") != []
+
+
+@pytest.mark.parametrize("text", MALFORMED)
+def test_a_malformed_marker_is_refused_not_left_alone(text: str) -> None:
+    snapshot = eval_docs.load(ROOT / "docs" / "eval-snapshot.json")
+    with pytest.raises(eval_docs.SnapshotError, match="malformed marker"):
+        eval_docs.apply_text(text, snapshot)

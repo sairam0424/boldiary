@@ -25,18 +25,18 @@ Each test set has one role, and the role decides what its numbers can mean.
   meanings from the public NHM and WHO lists but never saw the app, its trigger words or its
   rules, and labelled blind by other agents. It was scored once before any fix and is burned: its
   failures guided later work, so a later score on it is not unseen text.
-- Validation set: decided which changes were merged.
-- Sealed set: kept outside the repository, never read by the people who changed the rules, scored
-  once at the end. Only its aggregate counts appear on this page.
+- Validation set: meant to decide which changes are merged.
+- Sealed set: kept outside the repository, meant to be scored once at the end by people who have
+  not read it. Only its aggregate counts appear on this page.
 - Golden cases: conformance tests written together with the rules. They carry no evidence about
   unseen speech.
 - Number and date grid: generated from the same rules it checks, so it is a composition check only.
 - Speech: the app's own synthetic voice (Piper) reads a script and the real speech path (Vosk, then
   the extractor) hears it. The voice is not a real speaker.
 - FLEURS Hindi: read news-style speech by volunteers. It is not ASHA speech.
-- Private blood-pressure holdout: sentences drawn from the number grid with a seed the people who
-  changed the rules were not told, spoken by the same synthetic voice through the real speech
-  path. Only aggregate counts are kept.
+- Private blood-pressure holdout: sentences drawn from the number grid with a seed meant to be
+  kept from the people who change the rules, spoken by the same synthetic voice through the real
+  speech path. Only aggregate counts are kept.
 
 Every rate is K of N with its 95% Wilson interval, never a bare percentage. A word or character
 error rate is errors per reference unit over the whole corpus, with a seeded bootstrap interval
@@ -105,7 +105,7 @@ The rules were tuned against this set: read it as the effect of tuning, not as e
 
 ### Validation and sealed sets
 
-Unseen at the time of scoring. Aggregate counts only: no sentence, no case id and no per-sign row is kept.
+Meant to be unseen at the time of scoring. Aggregate counts only: no sentence, no case id and no per-sign row is kept.
 
 | Measure | Validation | Sealed |
 |---|---|---|

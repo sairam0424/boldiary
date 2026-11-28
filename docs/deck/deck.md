@@ -6,12 +6,12 @@ Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare 
 
 Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes): {{VIDEO_URL}}.
 
-## 2. Problem: record keeping takes a large share of an ASHA's week
+## 2. Problem: record keeping by hand
 
 - ASHA workers (Accredited Social Health Activists) are women volunteers under India's National Health Mission.
-- Record keeping takes a large share of an ASHA's week (self-reported in published studies). We do not quote a figure here because we have not verified one at source.
-- She speaks Hindi and mixes in English medical words (BP, PHC, ANM). Typing these into forms is slow.
-- Not known: how many of those hours a voice tool can remove. We will measure it in a pilot; today we claim nothing.
+- ASHAs keep their records by hand, in several registers. We do not quote how much of her week that takes, because we have not verified a figure at source.
+- She speaks Hindi and mixes in English medical words (BP, PHC, ANM).
+- Not known: whether a voice tool shortens that work. We will measure it in a pilot; today we claim nothing.
 
 ## 3. Solution: speak, see, hear it back, confirm, save
 
@@ -39,7 +39,7 @@ Measured on the builder's Mac (arm64) at commit fccfa11, printed and not gated: 
 | Person | What they do | What BolDiary gives them |
 |---|---|---|
 | ASHA (primary user) | Visits households, records each visit by hand in several registers | One spoken report becomes one checked record |
-| ANM (auxiliary nurse midwife) | Supervises ASHAs, reviews records | Cleaner, structured, dated records |
+| ANM (auxiliary nurse midwife) | Supervises ASHAs, reviews records | Structured, dated records |
 | PHC staff, NGO or district team | Collect and report the data | Exportable records (planned, not built) |
 
 Illustrative day (assumption, to be validated with ASHAs): she visits several homes, speaks 30 to 60 seconds after each, hears the read-back, corrects at most one field and saves. Patients never use the app. The tool gives no clinical advice.
@@ -115,7 +115,7 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 | Measure | Target (assumption, none measured yet) | How measured |
 |---|---|---|
 | Completion with no hint | 4 of 5 new users finish a visit with no hint from the facilitator | Observer notes |
-| Median time from first word to save | 90 seconds or less | App timer |
+| Median time from first word to save | Measured and published, no target | App timer |
 | Danger-sign words found, and false alarms, on test sentences a clinician has reviewed | No target before that review; reported as K of N with its interval | Test sets in fixtures/eval and docs/EVAL.md |
 | Fields correct after one voice correction | 9 of 10 or more | Fixture audio |
 | Word error on real ASHA speech | Measured and published, no target | Consented recordings |
@@ -127,7 +127,7 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 |---|---|
 | Accuracy on real accents: the Vosk authors publish word error of 20.89% to 24.72% on their challenge sets, and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback. {{TESTED_SENTENCE}} |
 | Missed danger sign (false negative) | The banner is an aid, not a diagnosis, and no banner is not proof of safety. It never replaces the ASHA's judgment or referral protocol. The list is [assumption: needs clinician review] |
-| False alarms | Show the matched phrase so she can dismiss it |
+| False alarms | The banner lists the matched words so she can see why it appeared; there is no dismiss control yet |
 | No clinical advice | The app drafts a record and reads it back; it gives no advice, does not assess the patient and never diagnoses |
 | Privacy: health data about named women and children | Stored in the container volume; no cloud by default; no analytics; microphone audio is never written to disk. Encryption at rest and a delete function are planned, not built |
 | Data protection law | India's Digital Personal Data Protection Act 2023 is expected to apply; counsel must confirm before any pilot. We make no claim about it |
@@ -148,7 +148,7 @@ BolDiary highlights words the worker said that match a reference list of danger 
 | Sign said to be absent, raised anyway (lower is better) | <!-- eval:before.nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> | <!-- eval:nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> |
 | Routine sentence, a flag raised (lower is better) | <!-- eval:before.nlu.heldout.normal_false_alarm -->3/40 (95% CI 2.6-19.9%)<!-- /eval --> | <!-- eval:nlu.heldout.normal_false_alarm -->2/40 (95% CI 1.4-16.5%)<!-- /eval --> |
 
-A sealed set, kept outside the repository and scored once at the end, gives the figure for text nobody tuned against. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->pending<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->pending<!-- /eval -->.
+A sealed set, kept outside the repository, is meant to be scored once at the end and to give the figure for text nobody tuned against. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->pending<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->pending<!-- /eval -->.
 
 ## 13. Evaluation: speech, and what the numbers do not show
 
