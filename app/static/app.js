@@ -552,14 +552,6 @@ function onCancelDraft() {
 
 // ---- turns: one at a time, over the live microphone or a sample clip ----
 
-function setMicActive(active) {
-  const button = $("mic-button");
-  button.setAttribute("aria-pressed", String(active));
-  button.querySelector("span").textContent = model.t(
-    active ? "mic.stop" : "mic.start",
-  );
-}
-
 function startTurnTimers(maxTurnS) {
   const startedAt = Date.now();
   const tick = setInterval(() => {
@@ -601,7 +593,7 @@ function endTurn() {
   if (capture) capture.stop();
   if (session) session.endTurn();
   update({ listening: false });
-  setMicActive(false);
+  ui.setMicButton(false, model.t);
 }
 
 // The turn is over (or never got going): nothing keeps listening or feeding.
@@ -613,7 +605,7 @@ function finishTurn() {
   capture = null;
   turn = null;
   update({ listening: false });
-  setMicActive(false);
+  ui.setMicButton(false, model.t);
 }
 
 // Drops a turn that is still open, together with its socket, so the server frees the slot.
@@ -644,7 +636,7 @@ async function openLiveTurn(mode) {
   const token = turnToken;
   turn = { mode, sample: false };
   update({ listening: true });
-  setMicActive(true);
+  ui.setMicButton(true, model.t);
   const mine = new MicCapture({ hub, raw: rawAudio, onFrame });
   capture = mine;
   try {

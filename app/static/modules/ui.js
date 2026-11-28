@@ -276,6 +276,18 @@ export function setControls({ play, stop, confirm, correct, sample, pill, hint }
   hintBox.hidden = !hint;
 }
 
+// The Hindi label and its English gloss follow the same state, from the same dictionary.
+export function setMicButton(active, t) {
+  const button = byId("mic-button");
+  button.setAttribute("aria-pressed", String(active));
+  button.querySelector("span").textContent = t(
+    active ? "mic.stop" : "mic.start",
+  );
+  button.querySelector(".gloss").textContent = t(
+    active ? "mic.stop_gloss" : "mic.start_gloss",
+  );
+}
+
 export function setMuteToggle(muted, t) {
   const button = byId("mute-toggle");
   button.setAttribute("aria-pressed", String(muted));
