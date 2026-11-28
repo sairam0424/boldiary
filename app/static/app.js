@@ -8,6 +8,7 @@ import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
+import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import * as ui from "./modules/ui.js";
@@ -112,7 +113,7 @@ function syncControls() {
   const showing = draft !== null && state !== "thinking";
   const sample = sampleControls({ draft, state });
   ui.setControls({
-    play: showing,
+    play: showing && hasReadback(draft),
     stop: state === "readback",
     confirm: showing,
     correct: showing,
@@ -286,16 +287,23 @@ const selectedHousehold = () =>
   model.households.find((row) => row.id === model.selectedId) || null;
 
 // A card picked or put down while a draft exists changes only who the visit is for. The report is not
-// read again, so the corrections and signs heard since stay in the record that will be saved.
+// read again, so the corrections and signs heard since stay in the record that will be saved. The old
+// read-back is not said again either (it names the earlier household): she confirms or corrects from
+// the card, which shows the new name.
 function applyHouseholdToDraft() {
+  const before = model.draft;
+  const next = afterHouseholdChange(
+    before,
+    draftWithHousehold(before, selectedHousehold()),
+  );
+  if (next === before) return; // the card changed nothing: a read-back or a turn goes on undisturbed
   interruptSpeech();
   abandonTurn();
   draftSeq += 1; // a reply sent before the pick still carries the old household
-  update({ draft: draftWithHousehold(model.draft, selectedHousehold()) });
+  update({ draft: next });
   saveAlert.clear();
   renderDraft();
   go("review");
-  readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
 }
 
 // A new report starts a new draft, with the household that is picked when it is made.
@@ -320,11 +328,15 @@ async function makeDraft({ text, source, wordConf }) {
       danger: result.record.danger_signs,
     };
     update({
-      // a card tapped while the report was being made is applied to it now
+      // a card tapped while the report was being made is applied to it now, and the sentence made for
+      // the household asked about then is dropped
       draft:
         model.selectedId === asked
           ? made
-          : draftWithHousehold(made, selectedHousehold()),
+          : afterHouseholdChange(
+              made,
+              draftWithHousehold(made, selectedHousehold()),
+            ),
       corrections: 0,
       timeouts: 0,
     });
@@ -332,7 +344,8 @@ async function makeDraft({ text, source, wordConf }) {
     renderDraft();
     ui.focusRecord();
     go("review");
-    readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
+    if (hasReadback(model.draft))
+      readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
   } catch (error) {
     if (seq !== draftSeq) return;
     console.warn("draft failed", error);
@@ -368,7 +381,7 @@ async function speak(item) {
 async function runReadback() {
   clearTimeout(readbackTimer);
   const { draft } = model;
-  if (!draft) return;
+  if (!hasReadback(draft)) return;
   const seq = draftSeq;
   if ((await speak(draft.readback)) && seq === draftSeq) backToAwaiting();
 }
