@@ -31,3 +31,24 @@ jobs:
           path: |
             ${{ runner.temp }}/boldiary-grader/**/*.log
             ${{ runner.temp }}/boldiary-grader/**/*.json
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install uv==0.10.7
+      - run: docker compose up -d --build --wait
+      - run: sh scripts/py playwright install --with-deps --only-shell chromium
+      - run: sh scripts/py pytest tests/e2e/test_fake_mic_spike.py
+        env:
+          BOLDIARY_URL: http://localhost:3000
+      - run: sh scripts/py pytest tests/e2e # whole suite: informational on a shared runner; the local runs in T18 Step 8 and T19 Step 10 are the gate
+        continue-on-error: true
+        env:
+          BOLDIARY_URL: http://localhost:3000
+      - if: failure()
+        run: docker compose logs --no-color --tail 200
