@@ -17,7 +17,7 @@ from app.domain.confirm import AskCode, Command, CommandKind
 from app.domain.correct import missing_required
 from app.domain.danger import SignTable, load_signs
 from app.domain.numerals import number_to_words
-from app.domain.schema import DangerFlag, Fld, VisitRecord
+from app.domain.schema import FIELD_NAMES, DangerFlag, Fld, VisitRecord
 
 _DANDA = "।"
 _TODAY, _TOMORROW, _DAY_AFTER = 0, 1, 2
@@ -87,6 +87,9 @@ _PLACES = {
     "FRU": "एफआरयू",
     "hospital": "अस्पताल",
 }
+# A date cue next to "आज" leaves an empty uncertain date, which is no loss to say aloud.
+_UNPLACED_SKIPPED = frozenset({"visit_date", "follow_up_date", "referral_date"})
+_UNPLACED_LABEL = {"referral_to": "रेफ़र की जगह"}  # what the ASHA sees named when it is unread
 _RED_LEAD = "ख़तरे का संकेत"
 _CHECK_LEAD = "जाँचिए"
 
@@ -190,6 +193,25 @@ def _field_sentences(record: VisitRecord, today: date) -> list[str]:
     return sentences
 
 
+def _unplaced_sentences(record: VisitRecord, today: date) -> list[str]:
+    """What was heard but could not be placed: a value that stayed empty, a referral date that has
+    no place. Said aloud so the ASHA does not confirm believing it was recorded."""
+    referral_day = record.referral_date.value
+    sentences: list[str] = []
+    for name in FIELD_NAMES:
+        fld = getattr(record, name)
+        if fld.value is not None or not fld.uncertain or name in _UNPLACED_SKIPPED:
+            continue
+        if name == "referral_to" and referral_day is not None:
+            continue  # the date sentence below says the place is missing
+        label = _UNPLACED_LABEL.get(name, FIELD_LABEL_HI[name])
+        sentences.append(f"{label} समझ नहीं आया{_DANDA}")
+    if referral_day is not None and record.referral_to.value is None:
+        when = hindi_date(referral_day, today)
+        sentences.append(f"{FIELD_LABEL_HI['referral_date']} {when}, पर जगह समझ नहीं आई{_DANDA}")
+    return sentences
+
+
 def build_readback(record: VisitRecord, today: date, signs: SignTable | None = None) -> ReadBack:
     """What the app says back: danger first, then who and when, the numbers, the care given, and
     the question."""
@@ -199,6 +221,7 @@ def build_readback(record: VisitRecord, today: date, signs: SignTable | None = N
         *_danger_sentences(record.danger_signs, table),
         *([who] if who else []),
         *_field_sentences(record, today),
+        *_unplaced_sentences(record, today),
         FIXED_PHRASES["readback.question"],
     ]
     return ReadBack(text=" ".join(sentences))
@@ -211,7 +234,8 @@ def reply_speech(command: Command, record: VisitRecord, today: date) -> str | No
         parts.extend(_danger_sentences(command.added_flags, load_signs()))
         return f"{_DANDA} ".join(parts) if parts else None
     if command.kind is CommandKind.ASK and command.ask is not None:
-        return FIXED_PHRASES[ASK_PHRASE[command.ask]]
+        danger = _danger_sentences(command.added_flags, load_signs())
+        return " ".join([*danger, FIXED_PHRASES[ASK_PHRASE[command.ask]]])
     if command.kind is CommandKind.CONFIRM and missing_required(record):
         return FIXED_PHRASES["field.required"]
     return None

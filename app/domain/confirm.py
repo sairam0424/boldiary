@@ -9,7 +9,7 @@ become a question instead of a guess. Danger signs heard in a reply are carried 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import Any
 
@@ -79,7 +79,9 @@ def _keys(*words: str) -> frozenset[str]:
 _FILLERS = _keys("हूँ", "अं", "अँ", "हम्म", "उम")
 _CONFIRM_WORDS = _keys("हाँ", "हां", "हा", "जी", "सही", "ठीक", "बिल्कुल", "haan", "yes", "ok")
 _IS = _key("है")
-_STOP = _key("रुको")
+_STOP_WORDS = _keys("रुको", "रुकिए", "बस", "ठहरो")
+_STOP_PAIR = (_key("रुक"), _key("जाओ"))
+MAX_STOP_TOKENS = 4
 _MARKERS = _keys("नहीं", "गलत")  # a leading "no" or "wrong" before the corrected thing
 
 _GESTATION_CUES = _keys("गर्भ", "गर्भावस्था")
@@ -119,6 +121,22 @@ def _is_confirm(tokens: Sequence[Token]) -> bool:
     return any(t.fold != _IS for t in tokens)
 
 
+def _is_stop(tokens: Sequence[Token]) -> bool:
+    """Only stop words, said once or repeated ("रुको रुको", "रुक जाओ"): nothing else."""
+    if not tokens or len(tokens) > MAX_STOP_TOKENS:
+        return False
+    folds = [t.fold for t in tokens]
+    at = 0
+    while at < len(folds):
+        if folds[at] in _STOP_WORDS:
+            at += 1
+        elif tuple(folds[at : at + 2]) == _STOP_PAIR:
+            at += 2
+        else:
+            return False
+    return True
+
+
 def _cue_fields(clean: str) -> set[str]:
     """The fields the words of `clean` point at, whatever values they came with."""
     tokens = canonicalize_english(tokenize(clean))
@@ -151,6 +169,16 @@ def _spoken_fields(heard: VisitRecord) -> set[str]:
     }
 
 
+def _is_news(flag: DangerFlag, known: Mapping[str, str]) -> bool:
+    """A sign the record lacks, or a red one where the record only has a check of its code."""
+    return flag.code not in known or (known[flag.code] == "check" and flag.level == "red")
+
+
+def _passing_name(record: VisitRecord, rest: str) -> bool:
+    """A name said in a reply never moves a card-selected visit; only the word "नाम" does."""
+    return record.beneficiary.origin == "button" and "beneficiary" not in _cue_fields(rest)
+
+
 # --- commands ----------------------------------------------------------------------------------
 
 
@@ -175,9 +203,10 @@ def _correction(
     if not rest:
         return Command(kind=CommandKind.ASK, ask=AskCode.WHICH_FIELD, text=clean)
     heard = extract(rest, record.reference_time, record.visit_type.value, roster, word_conf)
-    known = {flag.code for flag in record.danger_signs}
-    added = tuple(flag for flag in heard.danger_signs if flag.code not in known)
-    mentioned = sorted(_cue_fields(rest) | _spoken_fields(heard))
+    known = {flag.code: flag.level for flag in record.danger_signs}
+    added = tuple(flag for flag in heard.danger_signs if _is_news(flag, known))
+    spoken = _spoken_fields(heard) - ({"beneficiary"} if _passing_name(record, rest) else set())
+    mentioned = sorted(_cue_fields(rest) | spoken)
     if not mentioned:
         if added:
             return Command(kind=CommandKind.PATCH, added_flags=added, text=clean)
@@ -216,7 +245,7 @@ def interpret_reply(
     tokens = [t for t in tokenize(clean, word_conf) if t.fold not in _FILLERS]
     if not tokens:
         return Command(kind=CommandKind.ASK, ask=AskCode.REPEAT, text=clean)
-    if len(tokens) == 1 and tokens[0].fold == _STOP:
+    if _is_stop(tokens):
         return Command(kind=CommandKind.STOP_TTS, text=clean)
     if _is_confirm(tokens):
         return _confirm_command(tokens, clean, allow_confirm)

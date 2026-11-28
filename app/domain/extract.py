@@ -403,6 +403,9 @@ def _find_referral_to(u: _Utterance) -> Fld[Any]:
         if place is None or not any(abs(i - v) - 1 <= _REFERRAL_PLACE_REACH for v in verbs):
             continue
         return _spoken(place, u.quote(token.start, token.end))
+    if verbs:  # "रेफर किया" with no place: heard, not placed
+        verb = u.canon[verbs[0]]
+        return _unreadable(u.quote(verb.start, verb.end))
     return Fld()
 
 
