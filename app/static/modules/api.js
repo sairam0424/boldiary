@@ -71,6 +71,35 @@ export function createApi({
     const r = await tts(text);
     return { text, url: r ? r.url : null };
   };
+  // The text now, the clip later: the request starts here and runs on while the page shows the text.
+  // The promise never rejects (no clip means url null), so a draft that is dropped leaves nothing behind.
+  const spokenLater = (text) => ({
+    text,
+    clip: spoken(text).catch(() => ({ text, url: null })),
+  });
+  // The same call as `draft`, but it answers when the extract does; the clip is in readback.clip.
+  async function draftEarly({ text, beneficiaryId, visitType, wordConf }) {
+    const body = { text };
+    if (beneficiaryId) body.beneficiary_id = beneficiaryId;
+    if (visitType) body.visit_type = visitType;
+    const wc = toWordConf(wordConf);
+    if (wc) body.word_conf = wc;
+    const r = await post(ENDPOINTS.extract, body);
+    return {
+      record: r.record,
+      red: r.red,
+      missing: r.missing,
+      readback: spokenLater(r.readback_hi),
+    };
+  }
+  async function replyEarly({ text, record, state, wordConf }) {
+    // voice reply and typed edit use the same route
+    const body = { text, record, state }; // state is the C3 data-state name, verbatim (C4)
+    const wc = toWordConf(wordConf);
+    if (wc) body.word_conf = wc;
+    const r = await post(ENDPOINTS.reply, body);
+    return { ...r, speak: r.speak_text ? spokenLater(r.speak_text) : null };
+  }
   return Object.freeze({
     status: () => call("GET", ENDPOINTS.status),
     visits: () => call("GET", ENDPOINTS.visits),
@@ -81,27 +110,16 @@ export function createApi({
         (r) => r.is_demo && r.due_days !== null && r.due_days !== undefined,
       );
     },
-    async draft({ text, beneficiaryId, visitType, wordConf }) {
-      const body = { text };
-      if (beneficiaryId) body.beneficiary_id = beneficiaryId;
-      if (visitType) body.visit_type = visitType;
-      const wc = toWordConf(wordConf);
-      if (wc) body.word_conf = wc;
-      const r = await post(ENDPOINTS.extract, body);
-      return {
-        record: r.record,
-        red: r.red,
-        missing: r.missing,
-        readback: await spoken(r.readback_hi),
-      };
+    draftEarly,
+    replyEarly,
+    // The page uses the early calls. These two wait for the clip too, for a caller that wants it whole.
+    async draft(args) {
+      const early = await draftEarly(args);
+      return { ...early, readback: await early.readback.clip };
     },
-    async reply({ text, record, state, wordConf }) {
-      // voice reply and typed edit use the same route
-      const body = { text, record, state }; // state is the C3 data-state name, verbatim (C4)
-      const wc = toWordConf(wordConf);
-      if (wc) body.word_conf = wc;
-      const r = await post(ENDPOINTS.reply, body);
-      return { ...r, speak: r.speak_text ? await spoken(r.speak_text) : null };
+    async reply(args) {
+      const early = await replyEarly(args);
+      return { ...early, speak: early.speak ? await early.speak.clip : null };
     },
     confirm: ({ record, via, corrections }) =>
       post(ENDPOINTS.visits, {

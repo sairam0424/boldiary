@@ -307,7 +307,7 @@ async function makeDraft({ text, source, wordConf }) {
   const asked = model.selectedId;
   go("thinking");
   try {
-    const result = await api.draft({ text, beneficiaryId: asked, wordConf });
+    const result = await api.draftEarly({ text, beneficiaryId: asked, wordConf });
     if (seq !== draftSeq) return;
     const made = {
       record: result.record,
@@ -437,7 +437,7 @@ async function onTypedReply(text) {
   abandonTurn();
   const seq = draftSeq;
   try {
-    const reply = await api.reply({
+    const reply = await api.replyEarly({
       text,
       record: draft.record,
       state: sentWhile,
@@ -792,7 +792,7 @@ async function onReplyTurnEnd(event, mode) {
   const seq = draftSeq;
   const sentWhile = state;
   try {
-    const reply = await api.reply({
+    const reply = await api.replyEarly({
       text,
       record: draft.record,
       state: sentWhile,

@@ -1,6 +1,7 @@
 // Plays the spoken read-back: the server's clip when there is one, otherwise a LOCAL browser voice.
 // A patient's read-back holds a name and values, so it is never handed to a network voice.
 const AFTER_CLIP_MS = 1500;
+const CLIP_WAIT_MS = 4000; // a clip still being made after this long is left behind: the browser voice speaks
 const HINDI_LANG = /^hi/i;
 
 export class TtsUnavailable extends Error {
@@ -19,6 +20,7 @@ export class Player {
     setTimeoutImpl = setTimeout,
     clearTimeoutImpl = clearTimeout,
     voiceWaitMs = 1000,
+    clipWaitMs = CLIP_WAIT_MS,
   }) {
     this._hub = hub;
     this._fetch = fetchImpl;
@@ -27,6 +29,7 @@ export class Player {
     this._setTimeout = setTimeoutImpl;
     this._clearTimeout = clearTimeoutImpl;
     this._voiceWaitMs = voiceWaitMs;
+    this._clipWaitMs = clipWaitMs;
     this._muted = false;
     this._current = null;
   }
@@ -48,12 +51,14 @@ export class Player {
   }
 
   // Resolves "ended", "stopped", "timeout" or "muted"; rejects TtsUnavailable when no voice can speak.
-  play({ url, text }) {
+  // The item holds the text and either the clip's url or `clip`, a promise of {url} that is awaited
+  // here, at play time, so a stop that comes while the clip is still being made ends this run.
+  play({ url, text, clip }) {
     if (this._muted) return Promise.resolve("muted");
     this.stop();
     const run = this._newRun();
     this._current = run;
-    this._start(run, url, text).catch((error) => {
+    this._start(run, { url, text, clip }).catch((error) => {
       if (run.done) console.warn("read-back error after it was stopped", error);
       else run.fail(error);
     });
@@ -76,10 +81,29 @@ export class Player {
     return run;
   }
 
-  async _start(run, url, text) {
-    if (url && (await this._playClip(run, url))) return;
+  async _start(run, { url, text, clip }) {
+    const clipUrl = clip ? await this._clipUrl(run, clip) : url;
+    if (run.done) return;
+    if (clipUrl && (await this._playClip(run, clipUrl))) return;
     if (run.done) return;
     await this._speak(run, text);
+  }
+
+  // The url of a clip that is still being made: null when it fails, has none, or is too late.
+  _clipUrl(run, clip) {
+    return new Promise((resolve) => {
+      let timer = null;
+      const done = (url) => {
+        this._clearTimeout(timer);
+        resolve(url);
+      };
+      timer = this._setTimeout(() => done(null), this._clipWaitMs);
+      run.cleanups.push(() => done(null));
+      Promise.resolve(clip).then(
+        (spoken) => done((spoken && spoken.url) || null),
+        () => done(null),
+      );
+    });
   }
 
   // true when the clip is playing (or the run was stopped while loading); false to fall back to a voice
