@@ -24,7 +24,9 @@ def main() -> int:
         "app.main:app",
         host=settings.host,
         port=settings.port,
-        ws="websockets",
+        # The legacy implementation waits up to 10 s per step for a peer that does not answer the
+        # close handshake after an oversized frame, and holds a session slot meanwhile.
+        ws="websockets-sansio",
         ws_per_message_deflate=False,
         ws_max_size=65536,
         limit_concurrency=50,
