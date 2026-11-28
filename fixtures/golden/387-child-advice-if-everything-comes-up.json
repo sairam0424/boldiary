@@ -2,7 +2,7 @@
   "id": "387-child-advice-if-everything-comes-up",
   "mode": "report",
   "visit_type": "child",
-  "transcript": "अगर बच्चा जो भी पिए सब उलट दे तो अस्पताल ले जाना",
+  "transcript": "अगर बच्ची जो कुछ पिए सब उलट दे तो पीएचसी चलना",
   "gloss": "advice: if the child throws up all it drinks, go to hospital",
   "check": [
     "CH_VOMITS_EVERYTHING"
