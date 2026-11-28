@@ -1,0 +1,10 @@
+{
+  "id": "540-calendar-month-after-new-year",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "फॉलो अप 14 जनवरी",
+  "gloss": "follow-up on 14 January",
+  "expect": {
+    "follow_up_date": "2027-01-14"
+  }
+}

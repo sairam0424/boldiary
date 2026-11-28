@@ -1,0 +1,10 @@
+{
+  "id": "535-referral-control-other-clause-negated",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार नहीं है पीएचसी भेजा",
+  "gloss": "no fever, sent to the PHC",
+  "expect": {
+    "referral_to": "PHC"
+  }
+}

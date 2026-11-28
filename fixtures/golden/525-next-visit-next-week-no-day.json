@@ -1,0 +1,13 @@
+{
+  "id": "525-next-visit-next-week-no-day",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आने वाली विज़िट अगले हफ्ते रहेगी",
+  "gloss": "the coming visit will be next week, no day said",
+  "null": [
+    "follow_up_date"
+  ],
+  "uncertain": [
+    "follow_up_date"
+  ]
+}

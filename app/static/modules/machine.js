@@ -42,4 +42,6 @@ export const WS_ERROR_KEY = Object.freeze({
   stt_unavailable: "typed.stt_unavailable",
   bad_frame: "ws.lost",
   idle: "ws.lost",
+  // the page's own: a turn_end that the server never sent
+  stalled: "turn.stalled",
 });

@@ -1,0 +1,11 @@
+{
+  "id": "526-next-visit-control-visit-was-then-next",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कल विज़िट की थी अगली विज़िट परसों",
+  "gloss": "the visit was yesterday, the next visit the day after tomorrow",
+  "expect": {
+    "visit_date": "2026-11-27",
+    "follow_up_date": "2026-11-30"
+  }
+}

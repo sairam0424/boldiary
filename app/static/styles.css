@@ -306,6 +306,28 @@ button[aria-pressed="true"] .gloss {
   color: var(--amber-fg);
 }
 
+#record-rows .unsure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--amber-fg);
+}
+
+#record-rows .unsure-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+}
+
 #readback-text {
   font-size: 20px;
 }

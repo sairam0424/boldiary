@@ -1,0 +1,13 @@
+{
+  "id": "532-referral-negated-after-telling-anm",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "एएनएम को बताया रेफर नहीं किया",
+  "gloss": "told the ANM, did not refer",
+  "null": [
+    "referral_to"
+  ],
+  "uncertain": [
+    "referral_to"
+  ]
+}

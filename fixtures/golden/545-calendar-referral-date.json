@@ -1,0 +1,16 @@
+{
+  "id": "545-calendar-referral-date",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीएचसी भेजा 3 तारीख को",
+  "gloss": "sent to the PHC on the 3rd: no month is said, so the referral date is not placed",
+  "expect": {
+    "referral_to": "PHC"
+  },
+  "null": [
+    "referral_date"
+  ],
+  "uncertain": [
+    "referral_date"
+  ]
+}

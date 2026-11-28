@@ -1,0 +1,14 @@
+{
+  "id": "536-referral-reply-takes-back-and-names",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "पीएचसी भेजा",
+  "transcript": "पीएचसी नहीं सीएचसी भेजा",
+  "gloss": "reply: not the PHC, sent to the CHC",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "referral_to": "CHC"
+    }
+  }
+}

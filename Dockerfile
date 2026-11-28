@@ -18,12 +18,14 @@ RUN apt-get update \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin boldiary \
  && mkdir /data && chown 10001:10001 /data
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --require-hashes -r requirements.txt
+COPY requirements-build.txt requirements.txt ./
+RUN pip install --require-hashes -r requirements-build.txt \
+ && pip install --no-build-isolation --require-hashes -r requirements.txt \
+ && pip uninstall -y setuptools
 COPY --from=models /out /models
 
 FROM base AS test
-COPY requirements-dev.txt pyproject.toml .env.example docker-compose.yml Dockerfile ./
+COPY requirements-dev.txt pyproject.toml .env.example docker-compose.yml Dockerfile .gitignore .dockerignore ./
 RUN pip install -r requirements-dev.txt \
  && python -c "import vosk, onnxruntime, piper, flask"
 COPY models ./models

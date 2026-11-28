@@ -1,0 +1,13 @@
+{
+  "id": "533-referral-taken-back-later-place",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीएचसी नहीं सीएचसी भेजा",
+  "gloss": "not the PHC, sent to the CHC",
+  "expect": {
+    "referral_to": "CHC"
+  },
+  "uncertain": [
+    "referral_to"
+  ]
+}

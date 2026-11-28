@@ -1,0 +1,10 @@
+{
+  "id": "547-calendar-control-counted-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पाँच दिन बाद फॉलो अप",
+  "gloss": "follow-up after five days",
+  "expect": {
+    "follow_up_date": "2026-12-03"
+  }
+}

@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.domain.extract import extract
+from app.domain.extract import extract, follow_up_pair_len
 from app.domain.lexicon import canonicalize_english
 from app.domain.normalize import Token, WordConf, fold, normalize, tokenize
 from app.domain.schema import FIELD_NAMES, DangerFlag, Fld, RosterEntry, VisitRecord
@@ -110,7 +110,6 @@ _CUES: dict[str, str] = {
         )
     },
 }
-_CUE_PAIRS = ((_key("अगली"), _key("बार")), (_key("फिर"), _key("आना")))  # follow_up_date
 
 
 def _is_confirm(tokens: Sequence[Token]) -> bool:
@@ -142,12 +141,7 @@ def _cue_fields(clean: str) -> set[str]:
     tokens = canonicalize_english(tokenize(clean))
     keys = [t.key for t in tokens]
     found = {_CUES[key] for key in keys if key in _CUES}
-    found.update(
-        "follow_up_date"
-        for i, key in enumerate(keys)
-        for first, second in _CUE_PAIRS
-        if key == first and keys[i + 1 : i + 2] == [second]
-    )
+    found.update("follow_up_date" for i in range(len(keys)) if follow_up_pair_len(keys, i))
     if any(k in _GESTATION_CUES for k in keys) and any(k in _GESTATION_UNITS for k in keys):
         found.add("gestation_weeks")
     return found

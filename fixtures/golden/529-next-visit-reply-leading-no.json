@@ -1,0 +1,14 @@
+{
+  "id": "529-next-visit-reply-leading-no",
+  "mode": "reply",
+  "visit_type": "antenatal",
+  "prev_transcript": "फॉलो अप कल",
+  "transcript": "नहीं अगली विजिट शुक्रवार",
+  "gloss": "no, next visit Friday",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {
+      "follow_up_date": "2026-12-04"
+    }
+  }
+}

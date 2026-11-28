@@ -1,0 +1,10 @@
+{
+  "id": "538-calendar-next-visit-month-name",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगली विज़िट 5 दिसंबर को",
+  "gloss": "next visit on 5 December",
+  "expect": {
+    "follow_up_date": "2026-12-05"
+  }
+}

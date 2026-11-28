@@ -1,15 +1,18 @@
 """Render docs/EVAL.md from docs/eval-snapshot.json and keep the marked numbers in step with it.
 
 Usage: python scripts/eval_docs.py snapshot [--offline P] [--speech P] [--external P]
-           [--validation P] [--sealed P] [--baseline P] [--note KEY=K/N ...] [--created LABEL]
-           [--status draft|final] [--out P]
+           [--validation P] [--sealed P] [--sealed-set P [--pin P]] [--baseline P]
+           [--note KEY=K/N ...] [--created LABEL] [--status draft|final] [--out P]
        python scripts/eval_docs.py render [--snapshot P] [--out P]
        python scripts/eval_docs.py apply [--snapshot P] FILE...
 
 `snapshot` merges result documents (scripts/evalkit/results.py) into one committed file that holds
 metrics only: id, K, N, rate, interval, direction, suite, set and commit. It never copies a
 sentence, a case id or a per-sign row, so a sealed or validation run adds its aggregates and
-nothing else. `render` writes the page (scripts/evalkit/docs_page.py) from that file alone.
+nothing else. `--sealed-set P` is the sealed set file itself: it is checked against the committed
+pin (fixtures/eval/nlu-sealed.sha256, or `--pin`) before anything is written, and a file that is
+not the pinned one is refused. `render` writes the page (scripts/evalkit/docs_page.py) from that
+file alone.
 `apply` rewrites the text between `<!-- eval:KEY -->` and `<!-- /eval -->` (KEY is a metric id, a
 note or `status`). No number of the page is typed: every one comes from the snapshot. The module
 reads no clock and no repository (`--created` is a label the caller gives). Exit 0, or 2 on a bad
@@ -31,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.evalkit import results
 from scripts.evalkit.docs_page import STATUS_TEXT, cell, known_ids, render
+from scripts.evalkit.pin import PIN_FILE, check_set, read_pin
 from scripts.evalkit.stats import wilson
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -235,6 +239,8 @@ def _parser() -> argparse.ArgumentParser:
     snap = sub.add_parser("snapshot", help="merge result documents into the snapshot")
     for name in (*DOC_SOURCES, "baseline"):
         snap.add_argument(f"--{name}", type=Path, metavar="PATH")
+    snap.add_argument("--sealed-set", type=Path, metavar="PATH", help="check this file's pin")
+    snap.add_argument("--pin", type=Path, default=PIN_FILE, metavar="PATH")
     snap.add_argument("--note", action="append", default=[], metavar="KEY=K/N")
     snap.add_argument("--created", default="", help="a label such as a date; there is no clock")
     snap.add_argument("--status", choices=STATUSES, default="draft")
@@ -249,6 +255,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _snapshot(args: argparse.Namespace) -> None:
+    if args.sealed_set:  # a file that is not the pinned sealed set stops everything, unwritten
+        print(f"sealed set pin: {check_set(args.sealed_set, read_pin(args.pin))}")
     docs = {n: results.read_json(getattr(args, n)) for n in DOC_SOURCES if getattr(args, n)}
     base = results.read_json(args.baseline) if args.baseline else None
     snap = build(docs, base, args.note, status=args.status, created=args.created)

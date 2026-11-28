@@ -1,6 +1,7 @@
 """The regression gate: compare eval/results/latest.json with the committed eval/baseline.json.
 
-Usage: python scripts/eval_gate.py [--results PATH] [--baseline PATH] [--changed-only] [--accept]
+Usage: python scripts/eval_gate.py [--results PATH] [--baseline PATH] [--changed-only]
+                                   [--accept [--drop-suites]]
 
 Every metric carries a 95% interval. A metric is a `regression` only when its interval lies wholly
 on the worse side of the baseline interval (higher is better: new.high < base.low; lower is better:
@@ -14,7 +15,10 @@ or a partial results file; exit 2 when a file cannot be read or is not a valid r
 
 `--accept` rewrites the baseline from the results and prints what changed. It is a deliberate human
 act: the gate never accepts on its own, and it refuses when the results are partial (a requested
-suite failed). Nothing here edits a case, a lexicon or a threshold: the engine only measures.
+suite failed) and when the results hold no metric of a suite the old baseline has (a narrow run
+would silently shrink what the gate protects; `--drop-suites` says it is meant). It prints, per
+suite, what it kept, dropped and added. Nothing here edits a case, a lexicon or a threshold: the
+engine only measures.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -130,7 +134,62 @@ def _partial_reason(doc: Mapping[str, Any]) -> str:
     return f"the results are partial (failed suites: {failed})"
 
 
-def _accept(doc: Mapping[str, Any], base_path: Path) -> int:
+@dataclass(frozen=True)
+class SuiteChange:
+    """What a new baseline does to one suite (the first part of a metric id) of the old one."""
+
+    suite: str
+    kept: int
+    dropped: int
+    added: int
+
+    @property
+    def vanished(self) -> bool:
+        """The old baseline had metrics of this suite and the new results have none."""
+        return self.kept == 0 and self.dropped > 0
+
+    def line(self) -> str:
+        if self.vanished:
+            return f"suite {self.suite}: DROPPED, {_metrics(self.dropped)} of the old baseline"
+        if self.kept == 0 and self.dropped == 0:
+            return f"suite {self.suite}: NEW, {_metrics(self.added)}"
+        return f"suite {self.suite}: {self.kept} kept, {self.dropped} dropped, {self.added} new"
+
+
+def _metrics(count: int) -> str:
+    return f"{count} metric" + ("" if count == 1 else "s")
+
+
+def suite_changes(
+    old: Sequence[Mapping[str, Any]], new: Sequence[Mapping[str, Any]]
+) -> list[SuiteChange]:
+    """One change per suite of either side, in name order."""
+    before = {str(m["id"]) for m in old}
+    after = {str(m["id"]) for m in new}
+    suites = sorted({i.split(".", 1)[0] for i in before | after})
+    return [
+        SuiteChange(
+            suite,
+            kept=len({i for i in before & after if i.split(".", 1)[0] == suite}),
+            dropped=len({i for i in before - after if i.split(".", 1)[0] == suite}),
+            added=len({i for i in after - before if i.split(".", 1)[0] == suite}),
+        )
+        for suite in suites
+    ]
+
+
+def _refuse_dropped(changes: Sequence[SuiteChange], gone: Collection[str]) -> None:
+    word = "suite" if len(gone) == 1 else "suites"
+    print(
+        f"eval_gate: refusing --accept: the results hold no metric of the {word} "
+        f"{', '.join(sorted(gone))} that the old baseline holds; a narrow run would shrink what "
+        "the gate protects. Run the full suites, or add --drop-suites to drop them on purpose.",
+        file=sys.stderr,
+    )
+    print("\n".join(change.line() for change in changes), file=sys.stderr)
+
+
+def _accept(doc: Mapping[str, Any], base_path: Path, drop_suites: bool = False) -> int:
     if results.is_partial(doc):
         print(f"eval_gate: refusing --accept: {_partial_reason(doc)}", file=sys.stderr)
         return 2
@@ -139,10 +198,16 @@ def _accept(doc: Mapping[str, Any], base_path: Path) -> int:
     except (OSError, results.SchemaError) as error:
         print(f"eval_gate: cannot read the old baseline {base_path}: {error}", file=sys.stderr)
         return 2
+    changes = suite_changes(old, results.metrics_of(doc))
+    gone = [change.suite for change in changes if change.vanished]
+    if gone and not drop_suites:
+        _refuse_dropped(changes, gone)
+        return 2
     results.write_json(base_path, baseline_document(doc))
     rows = compare(old, results.metrics_of(doc))
     print(f"baseline written to {base_path}: {len(rows)} metrics; what changed:")
     print("\n".join(_report(rows, changed_only=True)))
+    print("\n".join(["", *(change.line() for change in changes)]))
     return 0
 
 
@@ -155,6 +220,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--changed-only", action="store_true", help="hide the same rows")
     parser.add_argument("--accept", action="store_true", help="rewrite the baseline (human act)")
+    parser.add_argument(
+        "--drop-suites",
+        action="store_true",
+        help="with --accept, allow a suite of the old baseline to be missing from the results",
+    )
     return parser
 
 
@@ -172,7 +242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if latest is None:
         return 2
     if args.accept:
-        return _accept(latest, args.baseline)
+        return _accept(latest, args.baseline, args.drop_suites)
     baseline = _read(args.baseline, "baseline (create it once with make eval-accept)")
     if baseline is None:
         return 2

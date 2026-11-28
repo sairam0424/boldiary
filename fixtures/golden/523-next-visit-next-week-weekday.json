@@ -1,0 +1,11 @@
+{
+  "id": "523-next-visit-next-week-weekday",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगली विज़िट अगले हफ्ते मंगलवार को",
+  "gloss": "next visit on Tuesday of next week",
+  "expect": {
+    "follow_up_date": "2026-12-01",
+    "visit_date": "2026-11-28"
+  }
+}

@@ -1,16 +1,19 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
-import { dangerBanner, dueChip, formatDate } from "./view-model.js";
+import { focusFallbacks } from "./focus-plan.js";
+import {
+  dangerBanner,
+  dangerTexts,
+  dueChip,
+  formatDate,
+} from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
 const WAVE_GAP_PX = 2;
 const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
-const MUTE_GLOSS = Object.freeze({
-  mute: "Mute the voice",
-  unmute: "Unmute the voice",
-});
+const UNSURE_GLYPH = "?";
 
 const byId = (id) => document.getElementById(id);
 
@@ -97,8 +100,21 @@ function rowText(row, t) {
   return row.valueKey ? t(row.valueKey) : "";
 }
 
+// The words that say a heard value is doubtful. The glyph is only a picture: a screen reader gets the
+// words, so the cue never rests on colour or on a symbol alone.
+function unsureNote(text) {
+  return node("dd", { attrs: { class: "unsure" } }, [
+    node("span", {
+      text: UNSURE_GLYPH,
+      attrs: { class: "unsure-glyph", "aria-hidden": "true" },
+    }),
+    node("span", { text }),
+  ]);
+}
+
 function recordRow(row, t) {
   const parts = [node("dd", { text: rowText(row, t) })];
+  if (row.markerKey) parts.push(unsureNote(t(row.markerKey)));
   if (row.quote) {
     parts.push(
       node("dd", {
@@ -137,10 +153,38 @@ export function focusRecord() {
   byId("record-heading").focus();
 }
 
+const isHidden = (element) => Boolean(element.closest("[hidden]"));
+const cannotTakeFocus = (element) =>
+  element.disabled === true || isHidden(element);
+
+// A control that has the focus and is then hidden or switched off would drop it to the page. `held` is
+// what had the focus before the change; if that cannot keep it now, the focus goes to the first of
+// `ids` (by default the usual places, see focus-plan.js) that can take it.
+function keepFocus(held, ids = null) {
+  if (!held || held === document.body || !cannotTakeFocus(held)) return;
+  const recordVisible = !byId("record-card").hidden;
+  for (const id of ids || focusFallbacks({ recordVisible })) {
+    const target = byId(id);
+    if (!target || cannotTakeFocus(target)) continue;
+    target.focus();
+    if (document.activeElement === target) return;
+  }
+}
+
 export function hideRecord() {
+  const held = document.activeElement;
   byId("record-card").hidden = true;
   byId("record-rows").replaceChildren();
   byId("readback-text").textContent = "";
+  keepFocus(held);
+}
+
+// The focus goes back to a household card after the list was drawn again (its buttons are new).
+export function focusHousehold(id) {
+  const card = Array.from(byId("household-list").querySelectorAll("li")).find(
+    (item) => item.dataset.id === id,
+  );
+  if (card) card.querySelector("button").focus();
 }
 
 export function renderDanger(flags, t) {
@@ -151,9 +195,13 @@ export function renderDanger(flags, t) {
     byId("danger-chips").replaceChildren();
     return;
   }
+  const texts = dangerTexts(model.level);
   banner.dataset.level = model.level;
-  banner.querySelector("strong").textContent = t(
-    model.level === "red" ? "danger.title" : "danger.check",
+  banner.setAttribute("aria-label", t(texts.label));
+  banner.querySelector("strong").textContent = t(texts.title);
+  banner.querySelector(".gloss").textContent = t(texts.gloss);
+  banner.querySelector('[data-i18n="danger.action"]').textContent = t(
+    texts.action,
   );
   byId("danger-chips").replaceChildren(
     ...model.chips.map((quote) => node("li", { text: quote })),
@@ -244,6 +292,32 @@ export function showError(text, tone = "error") {
   banner.hidden = !text;
 }
 
+// The typed box and its button, for the mode typedBoxView() chose.
+export function setTypedBox(view, t) {
+  const held = document.activeElement;
+  const label = document.querySelector('label[for="typed-input"]');
+  label.querySelector("span").textContent = t(view.labelKey);
+  label.querySelector(".gloss").textContent = t(view.labelGlossKey);
+  const submit = byId("typed-submit");
+  submit.querySelector("span").textContent = t(view.submitKey);
+  submit.querySelector(".gloss").textContent = t(view.submitGlossKey);
+  submit.disabled = view.disabled;
+  byId("typed-input").placeholder = view.placeholderKey
+    ? t(view.placeholderKey)
+    : "";
+  // the button she pressed is off while the request is out
+  keepFocus(held, ["typed-input"]);
+}
+
+export function clearTypedBox() {
+  byId("typed-input").value = "";
+}
+
+// Takes down a red message that an earlier failure left; a notice (tone "warn") stays.
+export function clearError() {
+  if (byId("error-banner").dataset.tone === "error") showError("");
+}
+
 // A correction is shown by briefly outlining the rows it changed (a static outline under reduced motion).
 export function flashRows(fields, setTimeoutImpl = setTimeout) {
   for (const field of fields) {
@@ -263,7 +337,18 @@ export function markRowsAmber(fields) {
 }
 
 // Which buttons the card shows right now; the page decides, this only toggles `hidden`.
-export function setControls({ play, stop, confirm, correct, sample, pill, hint }) {
+export function setControls({
+  play,
+  stop,
+  confirm,
+  correct,
+  sample,
+  sampleStart,
+  pill,
+  hint,
+}) {
+  const held = document.activeElement;
+  byId("sample-button").hidden = !sampleStart;
   byId("readback-play").hidden = !play;
   byId("stop-button").hidden = !stop;
   byId("confirm-button").hidden = !confirm;
@@ -274,6 +359,19 @@ export function setControls({ play, stop, confirm, correct, sample, pill, hint }
   const hintBox = byId("correct-hint");
   hintBox.textContent = hint || "";
   hintBox.hidden = !hint;
+  keepFocus(held);
+}
+
+// The Hindi label and its English gloss follow the same state, from the same dictionary.
+export function setMicButton(active, t) {
+  const button = byId("mic-button");
+  button.setAttribute("aria-pressed", String(active));
+  button.querySelector("span").textContent = t(
+    active ? "mic.stop" : "mic.start",
+  );
+  button.querySelector(".gloss").textContent = t(
+    active ? "mic.stop_gloss" : "mic.start_gloss",
+  );
 }
 
 export function setMuteToggle(muted, t) {
@@ -282,7 +380,7 @@ export function setMuteToggle(muted, t) {
   button.querySelector("span").textContent = muted
     ? t("mute.unmute")
     : t("mute.mute");
-  button.querySelector(".gloss").textContent = muted
-    ? MUTE_GLOSS.unmute
-    : MUTE_GLOSS.mute;
+  button.querySelector(".gloss").textContent = t(
+    muted ? "mute.unmute_gloss" : "mute.mute_gloss",
+  );
 }

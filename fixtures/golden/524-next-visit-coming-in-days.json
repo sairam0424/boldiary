@@ -1,0 +1,11 @@
+{
+  "id": "524-next-visit-coming-in-days",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आने वाली विज़िट तीन दिन बाद",
+  "gloss": "the coming visit after three days",
+  "expect": {
+    "follow_up_date": "2026-12-01",
+    "visit_date": "2026-11-28"
+  }
+}

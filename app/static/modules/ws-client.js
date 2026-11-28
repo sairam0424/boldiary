@@ -177,6 +177,8 @@ export class SttSession {
           break;
         }
         conn.lastError = msg.code;
+        // a fatal error ends the turn: the close that follows is then no second loss of it
+        if (msg.fatal) this._resetTurn();
         this._emit({
           t: "error",
           code: msg.code,

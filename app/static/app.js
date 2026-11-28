@@ -2,20 +2,31 @@
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
 import { ApiError, createApi } from "./modules/api.js";
+import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
-import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
+import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
+import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
+import { applyReply as runReply } from "./modules/reply-flow.js";
+import { statusKey } from "./modules/status-line.js";
+import { TurnGate } from "./modules/turn-gate.js";
+import { lostTurnKey } from "./modules/turn-loss.js";
+import { createTurnWatchdog } from "./modules/turn-watchdog.js";
+import { typedBoxView } from "./modules/typed-box.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
+  createSaveAlert,
+  createUnsavedGuard,
+} from "./modules/unsaved-draft.js";
+import {
   AUTO_READBACK_DELAY_MS,
   formatTimer,
-  mergeDanger,
   pushLevel,
-  replyAction,
   rowsFromRecord,
+  sampleControls,
   voiceTurnAllowed,
 } from "./modules/view-model.js";
 import { SttSession, wsUrl } from "./modules/ws-client.js";
@@ -30,11 +41,6 @@ const IST = "Asia/Kolkata";
 const SAMPLE_VISIT = "demo_visit_laxmi";
 const SAMPLE_CORRECTION = "demo_correction_followup";
 const SAMPLE_CONFIRM = "demo_confirm_haan";
-const SAMPLE_BUTTON_STATES = new Set([
-  "review",
-  "readback",
-  "awaiting-confirm",
-]);
 // Shown if the dictionary cannot be fetched, so the one line users wait for is never a bare key.
 const FALLBACK_DICT = Object.freeze({ "status.ready": "सब कुछ तैयार है" });
 
@@ -66,50 +72,97 @@ let model = Object.freeze({
   corrections: 0,
   timeouts: 0,
 });
+const unsavedGuard = createUnsavedGuard(window);
 const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
+  unsavedGuard.sync(model.draft !== null); // a draft that is not saved yet is never closed quietly
 };
+// A failed save stays in the alert region until the draft is edited, saved or dropped.
+const saveAlert = createSaveAlert({
+  show: () => ui.showError(model.t("save.failed")),
+  clear: () => {
+    if ($("error-banner").textContent === model.t("save.failed"))
+      ui.showError("");
+  },
+});
 
 let state = "booting";
+let statusNote = null;
 let micUsable = false;
 let capture = null;
 let session = null;
 let feeder = null;
 let turn = null; // {mode: "report"|"confirm"|"correct", sample: boolean} while a turn is open
-let turnToken = 0; // a turn that was abandoned while it was starting must not go on
+const gate = new TurnGate(); // a turn that was abandoned while it was starting must not go on
+// After the end of a turn the server's turn_end is awaited only for so long.
+const turnEndWatchdog = createTurnWatchdog({
+  ...timers,
+  onStall: () => onTurnStalled(),
+});
 let turnTimers = [];
 let sampleEndTimer = null;
 let readbackTimer = null;
 let speechRun = 0; // a newer read-back or an interrupt makes an older one stop acting
 let draftSeq = 0; // a reply that comes back after the draft changed is dropped
 let saving = false;
+let replyPending = false; // a typed change is on its way to the server
 let fixtureList = null;
 const clipCache = new Map();
 
 const todayIso = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: IST }).format(new Date());
 
-function go(name) {
+// `note` is the text key of an error that the page knows more about than "the engine did not start".
+function go(name, note = null) {
   state = name;
+  statusNote = note;
   setState(name);
-  $("status").textContent = model.t(STATE_TEXT_KEY[name]);
+  renderStatusLine();
   syncControls();
+}
+
+function renderStatusLine() {
+  $("status").textContent = model.t(
+    statusKey({
+      state,
+      note: statusNote,
+      turnMode: turn ? turn.mode : null,
+      turnEnded: Boolean(turn && turn.ended),
+      hasReadback: hasReadback(model.draft),
+      engine: engineReadiness(model.status),
+    }),
+  );
+}
+
+// An open turn changes what the status line may ask of her, so the line is drawn again.
+function setTurn(next) {
+  turn = next;
+  renderStatusLine();
 }
 
 function syncControls() {
   const { draft } = model;
   const showing = draft !== null && state !== "thinking";
+  const sample = sampleControls({ draft, state });
   ui.setControls({
-    play: showing,
+    play: showing && hasReadback(draft),
     stop: state === "readback",
     confirm: showing,
     correct: showing,
-    sample: draft !== null && SAMPLE_BUTTON_STATES.has(state),
+    sample: sample.reply,
+    sampleStart: sample.start,
     pill:
       Boolean(turn && turn.sample) ||
       Boolean(draft && draft.source === "sample"),
     hint: state === "correcting" ? model.t("correct.hint") : "",
   });
+  ui.setTypedBox(
+    typedBoxView({
+      hasDraft: draft !== null,
+      busy: state === "thinking" || replyPending,
+    }),
+    model.t,
+  );
 }
 
 function showTranscript() {
@@ -162,6 +215,7 @@ async function refreshLists() {
 function applyStatus(status) {
   update({ status });
   ui.renderEngine(status, model.t);
+  renderStatusLine();
   const enabled = engineReadiness(status) !== "loading";
   $("sample-button").disabled = !enabled;
   $("mic-button").disabled = !enabled || !micUsable;
@@ -181,13 +235,13 @@ async function refreshStatus() {
 
 async function pollWhileLoading(attempt = 0) {
   const status = await refreshStatus();
-  if (
-    status &&
-    engineReadiness(status) === "loading" &&
-    attempt < STATUS_POLL_MAX
-  ) {
+  if (!status || engineReadiness(status) !== "loading") return;
+  if (attempt < STATUS_POLL_MAX) {
     setTimeout(() => pollWhileLoading(attempt + 1), STATUS_POLL_MS);
+    return;
   }
+  // polling stops: say what to do instead of waiting
+  ui.showError(model.t("status.slow"), "warn");
 }
 
 const settledValue = (result, fallback) => {
@@ -262,53 +316,87 @@ const showNetwork = () => {
 function onSelectHousehold(id) {
   update({ selectedId: model.selectedId === id ? null : id });
   renderHouseholdList();
-  const pressed = document.querySelector(
-    '#household-list button[aria-pressed="true"]',
-  );
-  if (pressed) pressed.focus();
-  if (model.draft) {
-    const { transcript, source, wordConf } = model.draft;
-    makeDraft({ text: transcript, source, wordConf, redraft: true });
-  }
+  // the list is drawn again, so the card she pressed has a new button
+  ui.focusHousehold(id);
+  if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 
-// A new report starts a new draft. A re-draft (a household was picked) keeps the danger signs already
-// shown and the correction counters: voice can add a sign, never remove one.
-async function makeDraft({ text, source, wordConf, redraft = false }) {
+const selectedHousehold = () =>
+  model.households.find((row) => row.id === model.selectedId) || null;
+
+// A card picked or put down while a draft exists changes only who the visit is for. The report is not
+// read again, so the corrections and signs heard since stay in the record that will be saved. The old
+// read-back is not said again either (it names the earlier household): she confirms or corrects from
+// the card, which shows the new name.
+function applyHouseholdToDraft() {
+  const before = model.draft;
+  const next = afterHouseholdChange(
+    before,
+    draftWithHousehold(before, selectedHousehold()),
+  );
+  // the card changed nothing: a read-back or a turn goes on undisturbed
+  if (next === before) return;
+  interruptSpeech();
+  abandonTurn();
+  draftSeq += 1; // a reply sent before the pick still carries the old household
+  update({ draft: next });
+  saveAlert.clear();
+  renderDraft();
+  go("review");
+}
+
+// A new report starts a new draft, with the household that is picked when it is made.
+async function makeDraft({ text, source, wordConf }) {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
   const seq = draftSeq;
+  const asked = model.selectedId;
   go("thinking");
   try {
-    const result = await api.draft({
+    const result = await api.draftEarly({
       text,
-      beneficiaryId: model.selectedId,
+      beneficiaryId: asked,
       wordConf,
     });
     if (seq !== draftSeq) return;
-    const previous = redraft && model.draft ? model.draft.danger : [];
+    const made = {
+      record: result.record,
+      red: result.red,
+      missing: result.missing,
+      readback: result.readback,
+      transcript: text,
+      source,
+      wordConf,
+      danger: result.record.danger_signs,
+    };
     update({
-      draft: {
-        record: result.record,
-        red: result.red,
-        missing: result.missing,
-        readback: result.readback,
-        transcript: text,
-        source,
-        wordConf,
-        danger: mergeDanger(previous, result.record.danger_signs),
-      },
-      ...(redraft ? {} : { corrections: 0, timeouts: 0 }),
+      // a card tapped while the report was being made is applied to it now, and the sentence made for
+      // the household asked about then is dropped
+      draft:
+        model.selectedId === asked
+          ? made
+          : afterHouseholdChange(
+              made,
+              draftWithHousehold(made, selectedHousehold()),
+            ),
+      corrections: 0,
+      timeouts: 0,
     });
+    saveAlert.clear();
+    // a red message from an earlier failure is not true of this draft, and
+    // the report is a draft now: the box is for the next change
+    ui.clearError();
+    ui.clearTypedBox();
     renderDraft();
     ui.focusRecord();
     go("review");
-    readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
+    if (hasReadback(model.draft))
+      readbackTimer = setTimeout(runReadback, AUTO_READBACK_DELAY_MS);
   } catch (error) {
     if (seq !== draftSeq) return;
     console.warn("draft failed", error);
-    go("error");
+    go("error", "draft.fail");
     ui.showToast(model.t("draft.fail"));
   }
 }
@@ -340,7 +428,7 @@ async function speak(item) {
 async function runReadback() {
   clearTimeout(readbackTimer);
   const { draft } = model;
-  if (!draft) return;
+  if (!hasReadback(draft)) return;
   const seq = draftSeq;
   if ((await speak(draft.readback)) && seq === draftSeq) backToAwaiting();
 }
@@ -408,16 +496,20 @@ async function onTypedReply(text) {
   interruptSpeech();
   abandonTurn();
   const seq = draftSeq;
+  // the button is off while the reply is awaited, not while it is spoken
+  setReplyPending(true);
   try {
-    const reply = await api.reply({
+    const reply = await api.replyEarly({
       text,
       record: draft.record,
       state: sentWhile,
     });
+    setReplyPending(false);
     if (seq !== draftSeq) return;
-    $("typed-input").value = "";
+    ui.clearTypedBox();
     await applyReply(reply, "button");
   } catch (error) {
+    setReplyPending(false);
     if (seq !== draftSeq) return;
     console.warn("reply failed", error);
     ui.showToast(model.t("draft.fail"));
@@ -425,41 +517,33 @@ async function onTypedReply(text) {
   }
 }
 
+function setReplyPending(pending) {
+  replyPending = pending;
+  syncControls();
+}
+
 // ---- replies: voice, sample and typed all end here ----
 
-async function applyReply(reply, via) {
-  const { action, toastKey } = replyAction(reply.command);
-  if (action === "patch") {
-    await applyPatch(reply);
-    return;
-  }
-  if (action === "confirm") {
-    await saveVisit(via);
-    return;
-  }
-  if (toastKey) ui.showToast(model.t(toastKey));
-  if (action === "stop") player.stop();
-  backToAwaiting();
-}
-
-async function applyPatch(reply) {
-  const { draft } = model;
-  const seq = draftSeq;
-  update({
-    draft: {
-      ...draft,
-      record: reply.record,
-      red: reply.red,
-      missing: reply.missing,
-      danger: mergeDanger(draft.danger, reply.record.danger_signs),
-    },
-    corrections: model.corrections + 1,
-  });
-  renderDraft();
-  ui.flashRows(reply.changed);
-  if (reply.speak && (!(await speak(reply.speak)) || seq !== draftSeq)) return;
-  backToAwaiting();
-}
+// What each step of a reply does to the page; the order of the steps lives in modules/reply-flow.js.
+const replyIo = {
+  getDraft: () => model.draft,
+  seq: () => draftSeq,
+  adopt(draft, { counted }) {
+    update({
+      draft,
+      ...(counted ? { corrections: model.corrections + 1 } : {}),
+    });
+    saveAlert.clear(); // an edit: this is no longer the draft that failed to save
+    renderDraft();
+  },
+  flash: (fields) => ui.flashRows(fields),
+  speak,
+  toast: (key) => ui.showToast(model.t(key)),
+  stopSpeech: () => player.stop(),
+  save: (via) => saveVisit(via),
+  backToAwaiting,
+};
+const applyReply = (reply, via) => runReply(reply, via, replyIo);
 
 async function saveVisit(via) {
   const { draft } = model;
@@ -490,12 +574,13 @@ function failSave(error) {
     backToAwaiting();
     return;
   }
-  ui.showToast(model.t("save.failed"));
+  saveAlert.fail(); // a toast fades while the draft exists only on this screen
   go("review");
 }
 
 function finishSave() {
   draftSeq += 1;
+  saveAlert.clear();
   if (session) session.close();
   session = null;
   update({
@@ -510,6 +595,7 @@ function finishSave() {
   showTranscript();
   ui.hideRecord();
   ui.renderDanger([], model.t);
+  ui.clearTypedBox();
   go("saved");
   ui.showToast(model.t("save.done"));
   refreshLists();
@@ -534,6 +620,7 @@ function onCancelDraft() {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
+  saveAlert.clear();
   if (session) session.close();
   session = null;
   update({
@@ -547,18 +634,11 @@ function onCancelDraft() {
   showTranscript();
   ui.hideRecord();
   ui.renderDanger([], model.t);
+  ui.clearTypedBox();
   go("idle");
 }
 
 // ---- turns: one at a time, over the live microphone or a sample clip ----
-
-function setMicActive(active) {
-  const button = $("mic-button");
-  button.setAttribute("aria-pressed", String(active));
-  button.querySelector("span").textContent = model.t(
-    active ? "mic.stop" : "mic.start",
-  );
-}
 
 function startTurnTimers(maxTurnS) {
   const startedAt = Date.now();
@@ -595,38 +675,66 @@ function showLevel(rms) {
   ui.drawWaveform($("waveform"), model.levels);
 }
 
-// Asks the server to end the turn and releases the microphone at once; turn_end follows.
+// Asks the server to end the turn and releases the microphone at once; turn_end follows. Until it does
+// the page says it is working (a report is "thinking"; a reply keeps the state it is sent in), and
+// gives the turn up if the server never answers.
 function endTurn() {
   clearTurnTimers();
   if (capture) capture.stop();
   if (session) session.endTurn();
   update({ listening: false });
-  setMicActive(false);
+  ui.setMicButton(false, model.t);
+  if (!turn) return;
+  setTurn({ ...turn, ended: true });
+  if (turn.mode === "report") go("thinking");
+  turnEndWatchdog.arm();
+}
+
+// No turn_end came: the turn is dropped, with its socket, and she is told what to do.
+function onTurnStalled() {
+  if (!turn) return;
+  const { mode } = turn;
+  abandonTurn();
+  lostTurn(mode, "stalled");
 }
 
 // The turn is over (or never got going): nothing keeps listening or feeding.
 function finishTurn() {
   clearTurnTimers();
+  turnEndWatchdog.disarm();
+  gate.finish();
   if (feeder) feeder.abort();
   feeder = null;
   if (capture) capture.stop();
   capture = null;
-  turn = null;
+  setTurn(null);
   update({ listening: false });
-  setMicActive(false);
+  ui.setMicButton(false, model.t);
 }
 
 // Drops a turn that is still open, together with its socket, so the server frees the slot.
 function abandonTurn() {
-  turnToken += 1;
+  gate.abandon();
   const wasOpen = turn !== null;
   finishTurn();
   if (wasOpen && session) session.close();
 }
 
+// A press before the turn has opened (the permission prompt, the socket) cancels it: the microphone
+// is released as soon as it is granted and nothing starts behind a button that says idle.
+function cancelStartingTurn() {
+  abandonTurn();
+  go(model.draft ? "awaiting-confirm" : "idle");
+}
+
 async function onMicClick() {
   hub.ensure();
-  if (model.listening) {
+  const press = gate.pressAction(model.listening);
+  if (press === "abandon") {
+    cancelStartingTurn();
+    return;
+  }
+  if (press === "end") {
     endTurn();
     return;
   }
@@ -640,17 +748,16 @@ async function onMicClick() {
 }
 
 async function openLiveTurn(mode) {
-  turnToken += 1;
-  const token = turnToken;
-  turn = { mode, sample: false };
+  const token = gate.begin();
+  setTurn({ mode, sample: false });
   update({ listening: true });
-  setMicActive(true);
+  ui.setMicButton(true, model.t);
   const mine = new MicCapture({ hub, raw: rawAudio, onFrame });
   capture = mine;
   try {
     await mine.start();
     const info = await ensureSession().connect();
-    if (token !== turnToken) {
+    if (!gate.opened(token)) {
       mine.stop();
       return;
     }
@@ -658,7 +765,7 @@ async function openLiveTurn(mode) {
     startTurnTimers(info.max_turn_s);
   } catch (error) {
     mine.stop();
-    if (token !== turnToken) return;
+    if (!gate.isCurrent(token)) return;
     failTurnStart(mode, error);
   }
 }
@@ -667,8 +774,9 @@ function failTurnStart(mode, error) {
   console.warn("voice turn could not start", error);
   abandonTurn();
   if (error && typeof error.code === "string") {
-    ui.showError(model.t(WS_ERROR_KEY[error.code] || "ws.lost"));
-    if (mode === "report") go("error");
+    const key = lostTurnKey(mode, error.code);
+    ui.showError(model.t(key));
+    if (mode === "report") go("error", key);
     if (error.code === "stt_unavailable") $("typed-input").focus();
     return;
   }
@@ -707,10 +815,10 @@ function onTranscriptEvent(event) {
 }
 
 function lostTurn(mode, code) {
-  const key = WS_ERROR_KEY[code] || "ws.lost";
+  const key = lostTurnKey(mode, code);
   if (mode === "report") {
     ui.showError(model.t(key));
-    go("error");
+    go("error", key);
     return;
   }
   ui.showToast(model.t(key));
@@ -730,8 +838,9 @@ function onSttError(event) {
 
 // No retry: a dropped socket is reported and the user taps the microphone again.
 function onSttClosed(event) {
-  if (event.expected || !event.midTurn) return;
-  const mode = turn ? turn.mode : "report";
+  // with no open turn an error has already said it
+  if (event.expected || !event.midTurn || !turn) return;
+  const { mode } = turn;
   finishTurn();
   lostTurn(mode, "closed");
 }
@@ -771,7 +880,7 @@ async function onReplyTurnEnd(event, mode) {
   const seq = draftSeq;
   const sentWhile = state;
   try {
-    const reply = await api.reply({
+    const reply = await api.replyEarly({
       text,
       record: draft.record,
       state: sentWhile,
@@ -850,13 +959,12 @@ function sendClipFrame(pcm) {
 }
 
 async function startClipTurn(clipId) {
-  turnToken += 1;
-  const token = turnToken;
+  const token = gate.begin();
   try {
     const clip = await loadClip(clipId);
     const info = await ensureSession().connect();
-    if (token !== turnToken) return;
-    turn = { mode: clip.mode, sample: true };
+    if (!gate.opened(token)) return;
+    setTurn({ mode: clip.mode, sample: true });
     update({ levels: [] });
     syncControls();
     session.startTurn(clip.mode);
@@ -868,7 +976,7 @@ async function startClipTurn(clipId) {
       sampleEndTimer = setTimeout(endTurn, SAMPLE_END_MS);
     });
   } catch (error) {
-    if (token !== turnToken) return;
+    if (!gate.isCurrent(token)) return;
     console.warn("sample clip could not be played", error);
     abandonTurn();
     if (error && error.code === "stt_unavailable") {

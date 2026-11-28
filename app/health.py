@@ -11,6 +11,8 @@ from typing import Literal
 
 ComponentState = Literal["loading", "ready", "degraded", "unavailable", "off"]
 
+# The probe routes answer HEAD like GET, so `curl -I` and `wget --spider` see the same status.
+PROBE_METHODS = ("GET", "HEAD")
 BYTES_PER_MB = 1024 * 1024
 STATM_PATH = Path("/proc/self/statm")
 RESIDENT_PAGES_FIELD = 1

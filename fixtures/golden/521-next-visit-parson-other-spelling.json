@@ -1,0 +1,11 @@
+{
+  "id": "521-next-visit-parson-other-spelling",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगली विजिट परसों",
+  "gloss": "next visit the day after tomorrow, the other spelling of visit",
+  "expect": {
+    "follow_up_date": "2026-11-30",
+    "visit_date": "2026-11-28"
+  }
+}

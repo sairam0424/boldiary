@@ -17,6 +17,10 @@ export const ROW_ORDER = Object.freeze([
 
 const MAX_LEVELS = 48;
 const REQUIRED_KEYS = new Set(["beneficiary", "visit_type"]);
+// A value that was heard but is doubtful says so in words as well as in colour (WCAG 1.4.1).
+const UNSURE_VALUE_KEY = "field.unsure_value";
+const unsureMarker = (isDoubtful) =>
+  isDoubtful ? { markerKey: UNSURE_VALUE_KEY } : {};
 const DAY_MS = 86400000;
 const WEEKDAYS = Object.freeze(["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"]);
 const MONTHS = Object.freeze([
@@ -80,6 +84,27 @@ export function dangerBanner(flags) {
     chips: [...red, ...check].map((f) => f.source_quote),
   };
 }
+
+// The words of the banner by level: its title, the English gloss, the accessible name and the line
+// that says what to do. A yellow "check" is a doubt, so it never carries the red level's "at once".
+// An unknown level is shown as red: the banner may over-warn, it must not under-warn.
+const DANGER_TEXT_KEYS = Object.freeze({
+  red: Object.freeze({
+    title: "danger.title",
+    gloss: "danger.gloss",
+    label: "danger.label",
+    action: "danger.action",
+  }),
+  check: Object.freeze({
+    title: "danger.check",
+    gloss: "danger.check_gloss",
+    label: "danger.check_label",
+    action: "danger.check_action",
+  }),
+});
+
+export const dangerTexts = (level) =>
+  DANGER_TEXT_KEYS[level] || DANGER_TEXT_KEYS.red;
 
 // Voice can add a sign or raise it from check to red; nothing here ever removes one.
 export function mergeDanger(prev = [], next = []) {
@@ -174,6 +199,7 @@ function fieldRow(key, fld, ctx) {
     valueKey: shown.valueKey ?? null,
     sourceKey: sourceKeyFor(key, fld.origin, ctx.draftSource),
     dataValue: shown.dataValue,
+    ...unsureMarker(Boolean(fld.uncertain)),
   };
 }
 
@@ -183,16 +209,18 @@ function symptomsRow(record, t) {
   const parts = items.map((s) =>
     s.negated ? t("symptom.negated", { q: s.source_quote }) : s.source_quote,
   );
+  const doubtful = items.some((s) => s.uncertain);
   return {
     key: "symptoms",
     labelKey: "field.symptoms",
-    status: items.some((s) => s.uncertain) ? "amber" : "ok",
+    status: doubtful ? "amber" : "ok",
     valueText: parts.join(", "),
     valueKey: null,
     quote: null,
     sourceKey: null,
     required: false,
     dataValue: items.map((s) => `${s.negated ? "no:" : ""}${s.id}`).join(","),
+    ...unsureMarker(doubtful),
   };
 }
 
@@ -215,12 +243,14 @@ function dangerRow(record) {
       dataValue: "",
     };
   }
+  const doubtful = flags.some((f) => f.level !== "red");
   return {
     ...base,
-    status: flags.some((f) => f.level !== "red") ? "amber" : "ok",
+    status: doubtful ? "amber" : "ok",
     valueText: flags.map((f) => f.source_quote).join(", "),
     valueKey: null,
     dataValue: flags.map((f) => f.code).join(","),
+    ...unsureMarker(doubtful),
   };
 }
 
@@ -268,4 +298,16 @@ export function replyAction(command) {
 // After 3 corrections or 2 silent turns the spoken loop stops and the buttons take over.
 export function voiceTurnAllowed({ corrections, timeouts }) {
   return corrections < MAX_VOICE_CORRECTIONS && timeouts < MAX_VOICE_TIMEOUTS;
+}
+
+const SAMPLE_REPLY_STATES = new Set(["review", "readback", "awaiting-confirm"]);
+
+// The sample buttons are for the demo: a spoken or typed report never shows them, so a recorded clip
+// can neither replace it nor answer for it. The start button stays while there is no draft at all.
+export function sampleControls({ draft, state }) {
+  const isSample = draft !== null && draft.source === "sample";
+  return {
+    start: draft === null || isSample,
+    reply: isSample && SAMPLE_REPLY_STATES.has(state),
+  };
 }

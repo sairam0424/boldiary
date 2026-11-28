@@ -1,6 +1,6 @@
 # BolDiary · बोल डायरी
 
-She speaks the visit in Hindi. BolDiary turns it into a draft record that she reviews and corrects, highlights the danger-sign words she said, and reads the record back. Runs with no internet and no keys on a local machine. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
+She speaks the visit in Hindi. BolDiary turns it into a draft record that she reviews and corrects, highlights the danger-sign words she said, and reads the record back. Once its image is built, it runs with no internet and no keys on a local machine; the first build needs the internet. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
 
 ## Run it
 
@@ -10,6 +10,19 @@ cd boldiary && docker compose up --build
 ```
 
 Then open `http://localhost:3000`. No `.env` file and no key is needed: the first start shows the real main screen, and the speech models are already in the repository. `.env.example` lists every setting with its default; copy it to `.env` only to change one.
+
+The first build needs the internet: it downloads the base image, a system package and the Python libraries. Once the image is built, it runs with no internet and no keys.
+
+**Try it in about a minute.** With `docker compose up` running:
+
+1. Open `http://localhost:3000`.
+2. No microphone? Press the sample-voice button, `नमूना आवाज़ चलाइए` ("Play a sample voice"). It plays a recorded sample visit through the same speech pipeline as a live voice: the Hindi transcript appears, the draft record fills in, and the danger-sign words she said are highlighted in a red banner. It then reads the record back in Hindi. Press `सही है, सेव कीजिए` ("Correct, save") to save it.
+3. With a microphone: use Chrome on `localhost` (the microphone needs `localhost` or HTTPS) and allow the microphone when asked. Tap the mic button, `बोलकर बताइए` ("Tell the visit by speaking"), and say this sample sentence:
+
+   > लक्ष्मी देवी की आज एएनसी जाँच की, बीपी एक सौ पचास बटा सौ, तेज़ सिरदर्द है और धुंधला दिखता है, पीएचसी भेजा, फॉलो अप कल
+
+   Listen to the Hindi read-back, then say `हाँ, सही है` to save the visit, or correct one field by voice, for example `नहीं, फॉलो अप परसों`.
+4. All names and data are fictional. A saved visit stays in a SQLite file on this machine.
 
 - The microphone works on `localhost` only (a browser rule). Without one, use the sample-voice button (`नमूना आवाज़ चलाइए`, "Play a sample voice") or type the visit.
 - Needs a laptop or mini-PC with Docker. A phone needs HTTPS or `adb reverse tcp:3000 tcp:3000` (not tested here). Browser-only offline use is not built.
@@ -22,9 +35,9 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 - A structured visit record where every spoken field keeps the words it came from (the golden corpus in `fixtures/golden/` checks this).
 - A red banner that highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. A sign said to be absent ("बुखार नहीं है") is meant not to raise it, but on held-out test sentences that deny a sign it was raised anyway in <!-- eval:nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> (lower is better; the set and its limits are in [docs/EVAL.md](docs/EVAL.md)).
 - A spoken read-back in Hindi, confirm by voice or by button, and a one-field voice correction (visit-flow tests).
-- Saves the confirmed visit to SQLite on this machine with no keys. Offline proof: `make image`, then `sh scripts/prove_offline.sh`.
+- Saves the confirmed visit to SQLite on this machine with no keys. Offline proof, once the image is built: `make image` (needs the internet), then `sh scripts/prove_offline.sh` (runs the image with no network).
 
-**हिंदी में:** आशा कार्यकर्ता बोलकर घर-दौरे का रिकॉर्ड बनाएँ (ASHA worker makes a home-visit record by speaking)। बिना इंटरनेट, बिना API key (no internet, no API key)। ख़तरे के संकेत (the danger-sign words she said, highlighted for her to review)।
+**हिंदी में:** आशा कार्यकर्ता बोलकर घर-दौरे का रिकॉर्ड बनाएँ (ASHA worker makes a home-visit record by speaking)। इमेज बनने के बाद बिना इंटरनेट, बिना API key (once the image is built: no internet, no API key); पहली बार बनाने के लिए इंटरनेट चाहिए (the first build needs the internet)। ख़तरे के संकेत (the danger-sign words she said, highlighted for her to review)।
 
 **खोज शब्द:** आशा वर्कर, आशा डायरी, गृह भेंट, हिंदी वॉइस ऐप, गर्भवती महिला, बीपी, पीएचसी, एएनएम
 
@@ -43,6 +56,8 @@ Then open `http://localhost:3000`. No `.env` file and no key is needed: the firs
 - A record and its transcript are stored only after you confirm, in a SQLite file in the `boldiary-data` volume (mounted at `/data`).
 - The spoken read-back is synthesised on the device and kept in memory only; it is never written to disk. Only the fixed prompts (for example the save confirmation) are cached as WAV files in `/data/tts-cache`.
 - `docker compose down -v` deletes the volume, and with it both.
+- No transcript text is written to the server logs, whatever `BOLDIARY_LOG_LEVEL` is set to, `DEBUG` included.
+- There is no sign-in. The app is meant for one machine on a trusted network: `docker-compose.yml` publishes port 3000 on every network interface of the host, so anyone who can reach port 3000 can read the saved visits. To keep it to this one machine, change the `ports` line in `docker-compose.yml` to `"127.0.0.1:3000:3000"` (the microphone only works on `localhost` anyway).
 - No analytics, no CDN, no calls out at run time. No claim is made about the DPDP Act 2023.
 
 ## Limits

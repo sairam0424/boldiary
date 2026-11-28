@@ -1,7 +1,7 @@
 """Report the held-out danger-sign set against the real extractor (report-only).
 
 Usage: python scripts/eval_nlu.py [--set PATH] [--family maternal|newborn|child] [--quiet-failures]
-                                  [--json PATH]
+                                  [--json PATH] [--allow-validation-detail]
 
 No server and no Docker: each case goes through `app.domain.extract.extract` at the fixed test
 clock, with the case's visit type, exactly as the golden runner does for a report case. The tables
@@ -9,6 +9,13 @@ count what the set expects (see scripts/evalkit/nlu.py) and then every miss, fal
 unexpected outcome is printed with its Hindi text. Exit 0 whatever the numbers (a miss is a
 finding); exit 2 when the set cannot be read. `--json PATH` also writes the run in the shared
 result schema (scripts/evalkit/results.py) and changes nothing that is printed.
+
+A sealed set (scripts/evalkit/nlu_export.py `is_sealed_set`) is reported at the aggregate level
+only: the failures are never listed, the per-sign tables 5 and 6 are left out, and neither the path,
+a case id, a sentence nor a sign code is printed (also in an error message); for rates alone use
+`scripts/eval.py --sealed`. A file with the pinned sealed name is refused unless it is the pinned
+file (scripts/evalkit/pin.py). A validation set is written to `--json` at the same aggregate level
+unless `--allow-validation-detail` says otherwise; what is printed does not change.
 """
 
 from __future__ import annotations
@@ -47,7 +54,8 @@ from scripts.evalkit.nlu import (
     sign_grid,
     sign_levels,
 )
-from scripts.evalkit.nlu_export import Scored, run_document
+from scripts.evalkit.nlu_export import Scored, is_sealed_set, run_document
+from scripts.evalkit.pin import PIN_FILE, SealedPinError, check_if_pinned
 from scripts.evalkit.results import write_json
 from scripts.evalkit.stats import format_rate, zero_miss_lower_bound
 from tests.support.clock import NOW
@@ -180,11 +188,13 @@ def bound_lines(results: Sequence[CaseResult], families: Sequence[str]) -> list[
     return [*lines, ""]
 
 
-def failure_lines(results: Sequence[CaseResult], quiet: bool) -> list[str]:
+def failure_lines(
+    results: Sequence[CaseResult], quiet: bool, reason: str = "--quiet-failures"
+) -> list[str]:
     found = findings(results)
     title = "Misses, false alarms and unexpected outcomes"
     if quiet:
-        return [title, f"{len(found)} entries, not listed (--quiet-failures)"]
+        return [title, f"{len(found)} entries, not listed ({reason})"]
     per_kind = Counter(f.kind for f in found)
     lines = [title, f"{len(found)} entries, every one listed below"]
     lines += [f"  {kind}: {per_kind[kind]}" for kind in FINDING_KINDS if per_kind[kind]]
@@ -195,7 +205,7 @@ def failure_lines(results: Sequence[CaseResult], quiet: bool) -> list[str]:
 
 
 def header_lines(
-    path: Path, version: object, scored: int, total: int, family: str | None
+    path: Path | str, version: object, scored: int, total: int, family: str | None
 ) -> list[str]:
     scope = f"family: {family}" if family else "all families"
     return [
@@ -222,11 +232,19 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--json", metavar="PATH", help="also write the machine-readable run document here"
     )
+    parser.add_argument(
+        "--allow-validation-detail",
+        action="store_true",
+        help="with --json, give a validation set the detail of an ordinary set (ids, signs, paths)",
+    )
     return parser
 
 
 def load_set(path: Path) -> tuple[dict[str, Any], list[Case], dict[str, str]]:
-    """The parsed set file, its cases and the sign levels; raises on an unusable set."""
+    """The parsed set file, its cases and the sign levels; raises on an unusable set.
+
+    A file with the pinned sealed name must be the pinned file (`SealedPinError` otherwise)."""
+    check_if_pinned(path, PIN_FILE)
     data = json.loads(path.read_text(encoding="utf-8"))
     cases = parse_cases(data)
     levels = sign_levels(json.loads(SIGNS_FILE.read_text(encoding="utf-8")))
@@ -247,32 +265,72 @@ def score_loaded(cases: Sequence[Case], levels: Mapping[str, str], family: str |
     return Scored(chosen, results, families, codes)
 
 
+def _looks_sealed(path: Path) -> bool:
+    """Sealed by place, name or marker, judged without trusting the file to be a valid set."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    return is_sealed_set(path, data if isinstance(data, dict) else {})
+
+
+def _unreadable(path: Path, error: Exception) -> str:
+    """The message for a set that cannot be read; for a sealed one it names no case and no sign."""
+    if _looks_sealed(path):
+        return f"eval_nlu: cannot read the sealed set ({type(error).__name__})"
+    return f"eval_nlu: cannot read {path}: {error!r}"
+
+
+def _sealed_notes(pin_note: str | None) -> list[str]:
+    notes = [
+        "sealed set: aggregate tables only; the failures, the per-sign tables 5 and 6, the path "
+        "and every id and sentence are not printed (scripts/eval.py --sealed prints rates only)"
+    ]
+    return [*notes, f"pin: {pin_note}"] if pin_note else notes
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     path = Path(args.set)
     try:
         data, cases, levels = load_set(path)
-    except (OSError, ValueError, KeyError) as error:
-        print(f"eval_nlu: cannot read {path}: {error!r}", file=sys.stderr)
+    except SealedPinError as error:
+        print(f"eval_nlu: refusing to score {path.name}: {error}", file=sys.stderr)
         return 2
+    except (OSError, ValueError, KeyError) as error:
+        print(_unreadable(path, error), file=sys.stderr)
+        return 2
+    sealed = is_sealed_set(path, data)
     scored = score_loaded(cases, levels, args.family)
     chosen, results, families, codes = scored
     shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
-    lines = header_lines(shown, data.get("version", "?"), len(chosen), len(cases), args.family)
-    for table in (
+    lines = header_lines(
+        "sealed set (path not shown)" if sealed else shown,
+        data.get("version", "?"),
+        len(chosen),
+        len(cases),
+        args.family,
+    )
+    if sealed:
+        lines = [*lines[:-1], *_sealed_notes(check_if_pinned(path, PIN_FILE)), ""]
+    tables = [
         table_families(results, families),
         table_levels(results),
         table_statuses(results),
         table_false_alarms(results),
-        table_flips(results, codes),
-        table_grid(results, codes),
+        *([] if sealed else [table_flips(results, codes), table_grid(results, codes)]),
         bound_lines(results, families),
-    ):
+    ]
+    for table in tables:
         lines += table
-    print("\n".join([*lines, *failure_lines(results, args.quiet_failures)]))
+    quiet, reason = (True, "sealed set") if sealed else (args.quiet_failures, "--quiet-failures")
+    print("\n".join([*lines, *failure_lines(results, quiet, reason)]))
     try:
         if args.json:
-            write_json(Path(args.json), run_document(scored, path, data, args.family))
+            document = run_document(
+                scored, path, data, args.family, validation_detail=args.allow_validation_detail
+            )
+            write_json(Path(args.json), document)
     except OSError as error:
         print(f"eval_nlu: cannot write {args.json}: {error!r}", file=sys.stderr)
         return 2

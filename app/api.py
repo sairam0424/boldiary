@@ -8,13 +8,16 @@ echoes the input, because the input is a health record.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse, Response
+from pydantic import AfterValidator, BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.domain.confirm import allows_confirm, interpret_reply
 from app.domain.correct import apply_command, missing_required
@@ -22,13 +25,22 @@ from app.domain.dates import today_ist
 from app.domain.extract import extract
 from app.domain.normalize import WordConf
 from app.domain.readback import build_readback, reply_speech
-from app.domain.schema import VisitRecord, VisitType
+from app.domain.schema import DangerFlag, Symptom, VisitRecord, VisitType
+from app.health import PROBE_METHODS
+from app.security import API_PREFIX
 from app.selftest import UnknownFixture, run_selftest
 from app.store import SavedVisit, Store, StoreError
 
 log = logging.getLogger(__name__)
 
 MAX_TEXT_CHARS = 2000
+# What a record that comes in over HTTP may hold. A real visit is far below each limit; together
+# with the cap on the request body they bound what one request can store. One spoken turn is at most
+# MAX_TEXT_CHARS characters, and a first report plus the three corrections a visit may carry is one
+# turn each, so 10,000 characters leave room for all of them.
+MAX_TRANSCRIPT_CHARS = 10_000
+MAX_SYMPTOMS = 60  # four times the 15 terms of the symptom list
+MAX_DANGER_SIGNS = 50  # twice the 25 signs of the danger-sign list
 MAX_WORDS = 500
 MAX_CORRECTIONS = 3
 MAX_LIST_LIMIT = 200
@@ -37,6 +49,8 @@ MODELS_TOTAL = 2
 NOT_REGISTERED = "unavailable"
 USABLE = ("ready", "degraded")
 SAVE_FAILED_HI = "सहेजा नहीं जा सका"
+HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
+GENERIC_HTTP_ERROR = "http_error"
 
 
 class ApiError(Exception):
@@ -49,8 +63,10 @@ class ApiError(Exception):
         self.extra = extra
 
 
-def _error_response(status: int, code: str, **extra: Any) -> JSONResponse:
-    return JSONResponse({"error": {"code": code, **extra}}, status_code=status)
+def _error_response(
+    status: int, code: str, *, headers: Mapping[str, str] | None = None, **extra: Any
+) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, **extra}}, status_code=status, headers=headers)
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -62,14 +78,44 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _invalid(_: Request, __: RequestValidationError) -> JSONResponse:
         return _error_response(422, "invalid_request")
 
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, error: StarletteHTTPException) -> Response:
+        # Routing errors (an unknown path, a wrong method) come from Starlette, not from a route.
+        # Under /api/ they take the same envelope as every other API error; elsewhere (static files,
+        # /tts/, the root) the framework's own answer is kept as it was.
+        if not request.url.path.startswith(API_PREFIX):
+            return await http_exception_handler(request, error)
+        code = HTTP_ERROR_CODES.get(error.status_code, GENERIC_HTTP_ERROR)
+        return _error_response(error.status_code, code, headers=error.headers)
+
 
 class WordConfIn(BaseModel):
     w: str = Field(max_length=100)
     c: float = Field(ge=0, le=1)
 
 
-Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
+def _not_blank(text: str) -> str:
+    """Refuse text that is only whitespace. The text itself is passed on unchanged."""
+    if not text.strip():
+        raise ValueError("text is blank")
+    return text
+
+
+Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValidator(_not_blank)]
 WordConfs = Annotated[list[WordConfIn], Field(max_length=MAX_WORDS)]
+
+
+class BoundedVisitRecord(VisitRecord):
+    """A visit record as the API accepts it, with the limits above.
+
+    The limits are here and not on `VisitRecord` because only what arrives over HTTP is untrusted:
+    the extractor builds records from text of any length. A string with a length limit is also
+    refused when it holds a lone surrogate, which no database can store.
+    """
+
+    transcript: Annotated[str, Field(max_length=MAX_TRANSCRIPT_CHARS)]
+    symptoms: Annotated[tuple[Symptom, ...], Field(max_length=MAX_SYMPTOMS)] = ()
+    danger_signs: Annotated[tuple[DangerFlag, ...], Field(max_length=MAX_DANGER_SIGNS)] = ()
 
 
 class ExtractIn(BaseModel):
@@ -81,13 +127,13 @@ class ExtractIn(BaseModel):
 
 class ReplyIn(BaseModel):
     text: Text
-    record: VisitRecord
+    record: BoundedVisitRecord
     state: Annotated[str, Field(pattern=r"^[a-z-]{1,20}$")]
     word_conf: WordConfs | None = None
 
 
 class VisitIn(BaseModel):
-    record: VisitRecord
+    record: BoundedVisitRecord
     confirmed_via: Literal["voice", "button"]
     corrections: Annotated[int, Field(ge=0, le=MAX_CORRECTIONS)]
 
@@ -126,7 +172,7 @@ def _component(request: Request, name: str) -> dict[str, str]:
 api_router = APIRouter(prefix="/api")
 
 
-@api_router.get("/status")
+@api_router.api_route("/status", methods=list(PROBE_METHODS), include_in_schema=False)
 def status(request: Request) -> dict[str, Any]:
     state = request.app.state
     settings = state.settings
@@ -195,8 +241,15 @@ def extract_route(body: ExtractIn, request: Request) -> dict[str, Any]:
     }
 
 
+def _require_zoned_time(record: VisitRecord) -> None:
+    """A reference time with no zone cannot be placed on the calendar: an invalid request."""
+    if record.reference_time.utcoffset() is None:
+        raise ApiError(422, "invalid_request")
+
+
 @api_router.post("/reply")
 def reply_route(body: ReplyIn, request: Request) -> dict[str, Any]:
+    _require_zoned_time(body.record)
     now = _now(request)
     command = interpret_reply(
         body.text,
@@ -228,6 +281,9 @@ def save_visit(body: VisitIn, request: Request) -> dict[str, Any]:
             corrections=body.corrections,
             now=_now(request),
         )
+    except UnicodeEncodeError as error:
+        # A string the database cannot encode (a lone surrogate) is a bad request, not a bad disk.
+        raise ApiError(422, "invalid_request") from error
     except StoreError as error:
         log.exception("saving a visit failed")
         raise ApiError(503, "save_failed", msg_hi=SAVE_FAILED_HI) from error

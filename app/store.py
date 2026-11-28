@@ -12,7 +12,7 @@ import json
 import sqlite3
 import threading
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +24,10 @@ from app.domain.schema import RosterEntry, VisitRecord
 DB_FILE = "boldiary.db"
 BUSY_TIMEOUT_MS = 5000
 DEFAULT_LIST_LIMIT = 50
+# The list the page loads must stay small however the rows came to be: it stops once the stored
+# text of the rows (transcript, record and danger signs) passes this many bytes. A real visit is
+# about 10 KB, so 50 of them use a quarter of it.
+LIST_BYTE_BUDGET = 2 * 1024 * 1024
 ID_HEX_CHARS = 12
 
 ConfirmedVia = Literal["voice", "button"]
@@ -53,6 +57,13 @@ _SELECT_VISIT = (
 
 class StoreError(RuntimeError):
     """The database could not be opened, read or written."""
+
+
+def _rollback_if_open(conn: sqlite3.Connection) -> None:
+    """End a transaction a failure left open. The one connection is shared by every request, so a
+    transaction left behind would make every later write fail until the process restarts."""
+    if conn.in_transaction:
+        conn.execute("ROLLBACK")
 
 
 @dataclass(frozen=True)
@@ -98,6 +109,17 @@ def _saved_visit(row: sqlite3.Row | tuple[Any, ...]) -> SavedVisit:
     )
 
 
+def _rows_within_budget(rows: Iterable[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
+    kept: list[tuple[Any, ...]] = []
+    used = 0
+    for row in rows:
+        used += sum(len(text.encode("utf-8")) for text in (row[4], row[5], row[6]))
+        if kept and used > LIST_BYTE_BUDGET:
+            break
+        kept.append(row)
+    return kept
+
+
 class Store:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn: sqlite3.Connection | None = conn
@@ -137,8 +159,8 @@ class Store:
                     ),
                 )
             conn.execute("COMMIT")
-        except sqlite3.Error:
-            conn.execute("ROLLBACK")
+        except BaseException:
+            _rollback_if_open(conn)
             raise
 
     def _need(self) -> sqlite3.Connection:
@@ -206,8 +228,10 @@ class Store:
                 try:
                     visit_id = self._insert(conn, record, confirmed_via, corrections, now)
                     conn.execute("COMMIT")
-                except sqlite3.Error:
-                    conn.execute("ROLLBACK")
+                except BaseException:
+                    # Not only sqlite3.Error: any failure, such as a string the database cannot
+                    # encode, must end the transaction before it leaves this method.
+                    _rollback_if_open(conn)
                     raise
             except (sqlite3.Error, OSError) as error:
                 raise StoreError(f"cannot save the visit: {error}") from error
@@ -222,15 +246,17 @@ class Store:
         return _saved_visit(row) if row is not None else None
 
     def list_visits(self, limit: int = DEFAULT_LIST_LIMIT) -> list[SavedVisit]:
+        """The newest visits first: at most `limit`, and at most LIST_BYTE_BUDGET bytes of stored
+        text. The newest visit is always listed, however large."""
         with self._lock:
             try:
-                rows = (
-                    self._need()
-                    .execute(
-                        _SELECT_VISIT + " ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-                    )
-                    .fetchall()
+                cursor = self._need().execute(
+                    _SELECT_VISIT + " ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
                 )
+                try:
+                    rows = _rows_within_budget(cursor)
+                finally:
+                    cursor.close()
             except sqlite3.Error as error:
                 raise StoreError(str(error)) from error
         return [_saved_visit(r) for r in rows]

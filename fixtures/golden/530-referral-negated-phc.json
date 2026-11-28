@@ -1,0 +1,13 @@
+{
+  "id": "530-referral-negated-phc",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीएचसी रेफर नहीं किया",
+  "gloss": "did not refer to the PHC",
+  "null": [
+    "referral_to"
+  ],
+  "uncertain": [
+    "referral_to"
+  ]
+}
