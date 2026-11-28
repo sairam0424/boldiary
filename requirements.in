@@ -1,0 +1,8 @@
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+websockets==17.4
+pydantic==2.14.4
+vosk==0.3.45; sys_platform == "linux"
+piper-tts[http]==1.8.0; sys_platform == "linux"
+onnxruntime==1.32.0; sys_platform == "linux"
