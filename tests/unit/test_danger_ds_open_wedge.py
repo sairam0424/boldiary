@@ -79,7 +79,7 @@ def test_more_unknown_words_than_the_budget_stay_silent():
     assert flags_of(f"खून {words} आ रहा है", "antenatal") == {}
 
 
-CHILD_DIGESTED = "आज घर जाकर देखा तो जेठानी की बिटिया ने जो पिया सब पचा लिया उल्टी एक बार भी नहीं हुई"
+CHILD_DIGESTED = "कल रात चाचा की बेटी ने जो खाया सब पचा लिया उल्टी एक बार भी नहीं हुई"
 
 STOP_ROWS = [  # a stop in the wedge or beside it: another sentence, nothing is raised
     ("खून की रिपोर्ट आ गई है", "antenatal"),  # a genitive and a test
