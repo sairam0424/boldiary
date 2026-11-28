@@ -274,6 +274,7 @@ def test_stop_ends_readback(open_ui, base_url, require_stt, spy_audio_js, how):
     ui = open_sample(open_ui, base_url, spy_audio_js)
     play_sample(ui.page)
     expect(state(ui.page)).to_have_attribute("data-state", "readback", timeout=SAMPLE_WAIT_MS)
+    wait_for_starts(ui.page, 1)  # the clip is fetched and decoded: a stop now reaches the audio
     if how == "button":
         ui.page.locator("#stop-button").click()
     else:
