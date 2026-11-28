@@ -1,6 +1,7 @@
 """Run the number and date exactness grid on the real extractor: no server, no Docker.
 
-Usage: python -m scripts.eval_numbers [--family bp,hb] [--limit N] [--jobs N]   (make eval-numbers)
+Usage: python -m scripts.eval_numbers [--family bp,hb] [--limit N] [--jobs N] [--json PATH]
+                                                                          (make eval-numbers)
 
 It builds spoken Hindi sentences whose value is known by construction
 (`scripts.evalkit.numbers_grid`), runs `app.domain.extract.extract` on each at the fixed clock of
@@ -8,7 +9,8 @@ the tests, and prints one row per family (K of N exact, with a 95% Wilson interv
 the negative controls (a number word that is not the vital must leave the field empty), what the
 grid leaves out by design, and up to 15 sample failures per group. The grid only reports: it
 fixes nothing. Exit 0 whatever the numbers (a grid with failures is a finding, not a crash); exit 2
-for a bad option.
+for a bad option. `--json PATH` also writes the run in the shared result schema and changes nothing
+that is printed.
 """
 
 from __future__ import annotations
@@ -23,12 +25,15 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 from app.domain.beneficiaries import load_roster
 from app.domain.extract import extract
 from scripts.evalkit.numbers_controls import control_cases
+from scripts.evalkit.numbers_export import run_document as export_document
 from scripts.evalkit.numbers_grid import FAMILIES, NOT_COVERED, Case, positive_cases, sample
+from scripts.evalkit.results import write_json
 from scripts.evalkit.stats import format_rate
 from tests.support.clock import NOW
 from tests.support.golden import plain
@@ -60,6 +65,7 @@ class Options:
     families: tuple[str, ...]
     limit: int | None
     jobs: int | None
+    json_path: str | None = None
 
 
 # --- running and comparing -----------------------------------------------------------------------
@@ -227,6 +233,7 @@ def _parse(argv: Sequence[str] | None) -> Options:
         "--limit", type=int, help="at most this many cases per group, evenly spread"
     )
     parser.add_argument("--jobs", type=int, help="worker processes (default: automatic)")
+    parser.add_argument("--json", metavar="PATH", help="also write the run document here")
     args = parser.parse_args(argv)
     families = tuple(name for name in args.family.split(",") if name)
     unknown = [name for name in families if name not in FAMILIES]
@@ -238,15 +245,15 @@ def _parse(argv: Sequence[str] | None) -> Options:
         parser.error("--limit must be at least 1")
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs must be at least 1")
-    return Options(families, args.limit, args.jobs)
+    return Options(families, args.limit, args.jobs, args.json)
 
 
 def _default_jobs(total: int) -> int:
     return 1 if total < PARALLEL_MIN_CASES else max(1, min(MAX_JOBS, os.cpu_count() or 1))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    options = _parse(argv)
+def run_groups(options: Options) -> tuple[int, dict[str, GroupResult], dict[str, GroupResult]]:
+    """Run the wanted grid; the worker count used, the positive and the control results."""
     today = NOW.date()
     groups: dict[str, list[Case]] = {}
     for family in options.families:
@@ -260,7 +267,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"done in {time.monotonic() - started:.1f} s", file=sys.stderr, flush=True)
     positives = {family: results[f"pos:{family}"] for family in options.families}
     controls = {family: results[f"neg:{family}"] for family in options.families}
+    return jobs, positives, controls
+
+
+def run_document(options: Options, created: str = "") -> dict[str, Any]:
+    """Run the grid and return its run document (the orchestrator's entry point)."""
+    _, positives, controls = run_groups(options)
+    return export_document(positives, controls, options.limit, created)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    options = _parse(argv)
+    jobs, positives, controls = run_groups(options)
     print(render(options, jobs, positives, controls))
+    if options.json_path:
+        try:
+            write_json(Path(options.json_path), export_document(positives, controls, options.limit))
+        except OSError as error:
+            print(f"eval_numbers: cannot write {options.json_path}: {error!r}", file=sys.stderr)
+            return 2
     return 0
 
 

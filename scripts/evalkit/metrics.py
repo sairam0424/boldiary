@@ -123,6 +123,8 @@ class Summary:
     false_alarms: int
     no_red_total: int
     empty_heard: int
+    cer_low: float = 0.0  # seeded bootstrap interval of the CER, like the WER one
+    cer_high: float = 0.0
 
 
 def summarise(outcomes: Sequence[Outcome], seed: int) -> Summary:
@@ -135,6 +137,7 @@ def summarise(outcomes: Sequence[Outcome], seed: int) -> Summary:
     positives = [o for o in outcomes if o.expected_red]
     negatives = [o for o in outcomes if not o.expected_red]
     low, high = bootstrap_interval(words, seed)
+    cer_low, cer_high = bootstrap_interval(chars, seed)
     return Summary(
         n=len(outcomes),
         wer=corpus_rate(words),
@@ -155,6 +158,8 @@ def summarise(outcomes: Sequence[Outcome], seed: int) -> Summary:
         false_alarms=sum(bool(o.got_red) for o in negatives),
         no_red_total=len(negatives),
         empty_heard=sum(not o.heard.strip() for o in outcomes),
+        cer_low=cer_low,
+        cer_high=cer_high,
     )
 
 

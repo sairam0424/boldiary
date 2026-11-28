@@ -1,13 +1,14 @@
 """Speech in, record out: measure the running stack with scripted synthetic speech and controls.
 
-Usage: python scripts/eval_speech.py [--url URL] [--seed N] [--only A,B] [--limit N]
+Usage: python scripts/eval_speech.py [--url URL] [--seed N] [--only A,B] [--limit N] [--json PATH]
 
 For each scripted utterance and condition the app's own voice says the script (``POST /api/tts``),
 the audio is degraded, streamed through ``/ws/stt`` and the transcript goes to
 ``POST /api/extract``. Two controls bracket the table: ``text-only`` (no audio, the extractor's
 ceiling) and ``silence`` (the floor, which must fail). Exit 0 whatever the numbers; exit 1 when the
 corpus is invalid; exit 2 when the server cannot be reached or is not ready. Only the running
-stack is spoken to: nothing is started, stopped or rebuilt.
+stack is spoken to: nothing is started, stopped or rebuilt. `--json PATH` also writes the run in
+the shared result schema and changes nothing that is printed.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ from scripts.evalkit.corpus import (
 )
 from scripts.evalkit.metrics import Outcome, Summary, summarise
 from scripts.evalkit.report import real_voice_line, render_report
+from scripts.evalkit.results import write_json
+from scripts.evalkit.speech_export import run_document
 from scripts.evalkit.stack import extract_fields, readyz, speak, transcribe, transcribe_file
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,6 +177,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--only", type=_conditions, default=None, metavar="CONDITION[,..]")
     parser.add_argument("--limit", type=_positive, default=None, metavar="N")
+    parser.add_argument("--json", default=None, metavar="PATH", help="also write the run document")
     return parser.parse_args(argv)
 
 
@@ -185,8 +189,18 @@ def _run(
     return run_condition(bench, name, used)
 
 
-def run_benchmark(base: str, args: argparse.Namespace, corpus: Sequence[Utterance]) -> str:
-    """Every wanted condition in table order, rendered as the report text."""
+@dataclass(frozen=True)
+class BenchmarkRun:
+    """The tallies of one benchmark run, before they are rendered or exported."""
+
+    rows: list[tuple[str, Summary]]
+    stream_errors: int
+    corpus_size: int
+    real_line: str
+
+
+def run_rows(base: str, args: argparse.Namespace, corpus: Sequence[Utterance]) -> BenchmarkRun:
+    """Every wanted condition in table order, tallied."""
     manifest = json.loads((ROOT / "fixtures" / "real" / "manifest.json").read_text("utf-8"))
     clips, total, skipped = real_voice_clips(manifest["clips"], ROOT)
     chosen = [name for name in CONDITIONS if args.only is None or name in args.only]
@@ -195,14 +209,55 @@ def run_benchmark(base: str, args: argparse.Namespace, corpus: Sequence[Utteranc
     with tempfile.TemporaryDirectory(prefix="bd-eval-") as workdir:
         bench = Bench(base, args.seed, corpus, Path(workdir))
         results = [(name, *_run(bench, name, used, clips)) for name in wanted]
+    return BenchmarkRun(
+        rows=[(name, summary) for name, summary, _ in results],
+        stream_errors=sum(failed for _, _, failed in results),
+        corpus_size=len(used),
+        real_line=real_voice_line(len(clips), total, skipped),
+    )
+
+
+def render_run(args: argparse.Namespace, run: BenchmarkRun) -> str:
+    """The report text of a tallied run."""
     return render_report(
         url=args.url,
         seed=args.seed,
-        corpus_size=len(used),
-        rows=[(name, summary) for name, summary, _ in results],
-        real_line=real_voice_line(len(clips), total, skipped),
-        stream_errors=sum(failed for _, _, failed in results),
+        corpus_size=run.corpus_size,
+        rows=run.rows,
+        real_line=run.real_line,
+        stream_errors=run.stream_errors,
     )
+
+
+def run_benchmark(base: str, args: argparse.Namespace, corpus: Sequence[Utterance]) -> str:
+    """Every wanted condition in table order, rendered as the report text."""
+    return render_run(args, run_rows(base, args, corpus))
+
+
+def export_document(run: BenchmarkRun, seed: int, created: str = "") -> dict[str, Any]:
+    """The run document of a tallied run (see scripts/evalkit/speech_export.py)."""
+    return run_document(
+        run.rows,
+        corpus_size=run.corpus_size,
+        seed=seed,
+        stream_errors=run.stream_errors,
+        created=created,
+    )
+
+
+def speech_document(
+    url: str, created: str = "", *, seed: int = DEFAULT_SEED, corpus_path: Path = CORPUS_PATH
+) -> dict[str, Any]:
+    """Run the whole benchmark against `url` and return its run document (the orchestrator's
+    entry point); raises when the corpus is invalid or the server cannot be reached or is not
+    ready."""
+    corpus = load_corpus(corpus_path)
+    base = url.rstrip("/")
+    ready, detail = readyz(base)
+    if not ready:
+        raise RuntimeError(f"server not ready: {detail}")
+    args = argparse.Namespace(url=url, seed=seed, only=None, limit=None)
+    return export_document(run_rows(base, args, corpus), seed, created)
 
 
 def main(argv: Sequence[str], *, corpus_path: Path = CORPUS_PATH) -> int:
@@ -218,10 +273,17 @@ def main(argv: Sequence[str], *, corpus_path: Path = CORPUS_PATH) -> int:
         if not ready:
             print(f"server not ready: {detail}", file=sys.stderr)
             return 2
-        print(run_benchmark(base, args, corpus))
+        run = run_rows(base, args, corpus)
+        print(render_run(args, run))
     except OSError as exc:
         print(f"cannot reach {args.url}: {exc}", file=sys.stderr)
         return 2
+    if args.json:
+        try:
+            write_json(Path(args.json), export_document(run, args.seed))
+        except OSError as exc:
+            print(f"cannot write {args.json}: {exc}", file=sys.stderr)
+            return 2
     return 0
 
 

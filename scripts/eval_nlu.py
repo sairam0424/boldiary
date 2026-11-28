@@ -1,12 +1,14 @@
 """Report the held-out danger-sign set against the real extractor (report-only).
 
 Usage: python scripts/eval_nlu.py [--set PATH] [--family maternal|newborn|child] [--quiet-failures]
+                                  [--json PATH]
 
 No server and no Docker: each case goes through `app.domain.extract.extract` at the fixed test
 clock, with the case's visit type, exactly as the golden runner does for a report case. The tables
 count what the set expects (see scripts/evalkit/nlu.py) and then every miss, false alarm and
 unexpected outcome is printed with its Hindi text. Exit 0 whatever the numbers (a miss is a
-finding); exit 2 when the set cannot be read.
+finding); exit 2 when the set cannot be read. `--json PATH` also writes the run in the shared
+result schema (scripts/evalkit/results.py) and changes nothing that is printed.
 """
 
 from __future__ import annotations
@@ -15,8 +17,9 @@ import argparse
 import json
 import sys
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -44,6 +47,8 @@ from scripts.evalkit.nlu import (
     sign_grid,
     sign_levels,
 )
+from scripts.evalkit.nlu_export import Scored, run_document
+from scripts.evalkit.results import write_json
 from scripts.evalkit.stats import format_rate, zero_miss_lower_bound
 from tests.support.clock import NOW
 
@@ -214,10 +219,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--quiet-failures", action="store_true", help="count the failures, do not list them"
     )
+    parser.add_argument(
+        "--json", metavar="PATH", help="also write the machine-readable run document here"
+    )
     return parser
 
 
-def _load(path: Path) -> tuple[object, list[Case], dict[str, str]]:
+def load_set(path: Path) -> tuple[dict[str, Any], list[Case], dict[str, str]]:
+    """The parsed set file, its cases and the sign levels; raises on an unusable set."""
     data = json.loads(path.read_text(encoding="utf-8"))
     cases = parse_cases(data)
     levels = sign_levels(json.loads(SIGNS_FILE.read_text(encoding="utf-8")))
@@ -226,24 +235,30 @@ def _load(path: Path) -> tuple[object, list[Case], dict[str, str]]:
         raise ValueError(f"sign codes not in the sign table: {', '.join(unknown)}")
     if len({c.id for c in cases}) != len(cases):
         raise ValueError("case ids are not unique")
-    return data.get("version", "?"), cases, levels
+    return data, cases, levels
+
+
+def score_loaded(cases: Sequence[Case], levels: Mapping[str, str], family: str | None) -> Scored:
+    """Run the real extractor on the chosen cases and score them against the set."""
+    chosen = [c for c in cases if family is None or in_family(c, family)]
+    results = score_cases(chosen, {c.id: extract_flags(c, load_roster()) for c in chosen}, levels)
+    families = (family,) if family else FAMILIES
+    codes = [code for code in levels if family is None or family_of(code) == family]
+    return Scored(chosen, results, families, codes)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     path = Path(args.set)
     try:
-        version, cases, levels = _load(path)
+        data, cases, levels = load_set(path)
     except (OSError, ValueError, KeyError) as error:
         print(f"eval_nlu: cannot read {path}: {error!r}", file=sys.stderr)
         return 2
-    chosen = [c for c in cases if args.family is None or in_family(c, args.family)]
-    roster = load_roster()
-    results = score_cases(chosen, {c.id: extract_flags(c, roster) for c in chosen}, levels)
-    families = (args.family,) if args.family else FAMILIES
-    codes = [code for code in levels if args.family is None or family_of(code) == args.family]
+    scored = score_loaded(cases, levels, args.family)
+    chosen, results, families, codes = scored
     shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
-    lines = header_lines(shown, version, len(chosen), len(cases), args.family)
+    lines = header_lines(shown, data.get("version", "?"), len(chosen), len(cases), args.family)
     for table in (
         table_families(results, families),
         table_levels(results),
@@ -255,6 +270,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         lines += table
     print("\n".join([*lines, *failure_lines(results, args.quiet_failures)]))
+    try:
+        if args.json:
+            write_json(Path(args.json), run_document(scored, path, data, args.family))
+    except OSError as error:
+        print(f"eval_nlu: cannot write {args.json}: {error!r}", file=sys.stderr)
+        return 2
     return 0
 
 
