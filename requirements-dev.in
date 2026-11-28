@@ -4,3 +4,5 @@ pytest-asyncio
 httpx==0.29.0
 ruff==0.17.6
 mypy
+# starlette 1.10 warns when its TestClient falls back to httpx; the tests treat warnings as errors
+httpx2

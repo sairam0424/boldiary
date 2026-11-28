@@ -4,6 +4,7 @@ anyio==4.16.0
     # via
     #   -c requirements.txt
     #   httpx
+    #   httpx2
 ast-serialize==0.13.1
     # via mypy
 certifi==2026.11.20
@@ -17,15 +18,23 @@ h11==0.16.0
     # via
     #   -c requirements.txt
     #   httpcore
+    #   httpcore2
 httpcore==1.0.9
     # via httpx
+httpcore2==2.16.2 ; sys_platform != 'emscripten'
+    # via httpx2
 httpx==0.29.0
     # via -r requirements-dev.in
+httpx2==2.16.2
+    # via -r requirements-dev.in
+httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
+    # via httpx2
 idna==3.20
     # via
     #   -c requirements.txt
     #   anyio
     #   httpx
+    #   httpx2
 iniconfig==2.3.1
     # via pytest
 librt==0.17.0 ; platform_python_implementation != 'PyPy'
@@ -57,9 +66,14 @@ pytest-timeout==2.4.0
     # via -r requirements-dev.in
 ruff==0.17.6
     # via -r requirements-dev.in
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   httpcore2
+    #   httpx2
 typing-extensions==4.16.0
     # via
     #   -c requirements.txt
     #   anyio
+    #   httpx2
     #   mypy
     #   pytest-asyncio
