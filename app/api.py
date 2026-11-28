@@ -8,13 +8,16 @@ echoes the input, because the input is a health record.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import AfterValidator, BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.domain.confirm import allows_confirm, interpret_reply
 from app.domain.correct import apply_command, missing_required
@@ -24,6 +27,7 @@ from app.domain.normalize import WordConf
 from app.domain.readback import build_readback, reply_speech
 from app.domain.schema import VisitRecord, VisitType
 from app.health import PROBE_METHODS
+from app.security import API_PREFIX
 from app.selftest import UnknownFixture, run_selftest
 from app.store import SavedVisit, Store, StoreError
 
@@ -38,6 +42,8 @@ MODELS_TOTAL = 2
 NOT_REGISTERED = "unavailable"
 USABLE = ("ready", "degraded")
 SAVE_FAILED_HI = "सहेजा नहीं जा सका"
+HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
+GENERIC_HTTP_ERROR = "http_error"
 
 
 class ApiError(Exception):
@@ -50,8 +56,10 @@ class ApiError(Exception):
         self.extra = extra
 
 
-def _error_response(status: int, code: str, **extra: Any) -> JSONResponse:
-    return JSONResponse({"error": {"code": code, **extra}}, status_code=status)
+def _error_response(
+    status: int, code: str, *, headers: Mapping[str, str] | None = None, **extra: Any
+) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, **extra}}, status_code=status, headers=headers)
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -62,6 +70,16 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _invalid(_: Request, __: RequestValidationError) -> JSONResponse:
         return _error_response(422, "invalid_request")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, error: StarletteHTTPException) -> Response:
+        # Routing errors (an unknown path, a wrong method) come from Starlette, not from a route.
+        # Under /api/ they take the same envelope as every other API error; elsewhere (static files,
+        # /tts/, the root) the framework's own answer is kept as it was.
+        if not request.url.path.startswith(API_PREFIX):
+            return await http_exception_handler(request, error)
+        code = HTTP_ERROR_CODES.get(error.status_code, GENERIC_HTTP_ERROR)
+        return _error_response(error.status_code, code, headers=error.headers)
 
 
 class WordConfIn(BaseModel):
