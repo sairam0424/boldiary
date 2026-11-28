@@ -27,6 +27,8 @@ from app.security import install_security
 from app.store import DB_FILE, Store, StoreError
 from app.voice.fixtures import fixtures_router, load_manifest
 from app.voice.stt import VoskProvider
+from app.voice.tts import TtsService
+from app.voice.tts_api import tts_router
 from app.voice.ws import router as ws_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -63,6 +65,16 @@ async def _load_stt(app: FastAPI) -> None:
     app.state.readiness.set_state("stt", stt.state)
 
 
+async def _start_tts(app: FastAPI) -> None:
+    """Start Piper in the background. The main screen is up whatever the outcome."""
+    tts: TtsService = app.state.tts
+    await tts.start()
+    app.state.reasons["tts"] = tts.reason
+    app.state.readiness.set_state("tts", tts.state)
+    if tts.state == "ready":
+        await tts.warm()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.roster = load_roster()
@@ -72,6 +84,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     _open_store(app)
     app.state.readiness.register("stt", required=True)
     app.state.background.append(asyncio.create_task(_load_stt(app)))
+    app.state.readiness.register("tts", required=False)
+    app.state.background.append(asyncio.create_task(_start_tts(app)))
     try:
         yield
     finally:
@@ -79,6 +93,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await app.state.tts.stop()
         app.state.stt.close()
         store: Store | None = app.state.store
         if store is not None:
@@ -103,11 +118,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.reasons = {}
     app.state.fixtures = load_manifest(app.state.settings.fixtures_dir)
     app.state.stt = VoskProvider(app.state.settings)
+    app.state.tts = TtsService(app.state.settings)
     install_security(app)
     install_error_handlers(app)
     app.include_router(api_router)
     app.include_router(fixtures_router)
     app.include_router(ws_router)
+    app.include_router(tts_router)
 
     @app.get("/", include_in_schema=False)
     async def main_screen() -> FileResponse:

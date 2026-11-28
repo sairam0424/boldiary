@@ -25,9 +25,12 @@ from app.store import StoreError
 from app.voice.fixtures import AUDIO_SUBDIR, FixtureClip
 from app.voice.pcm import wav_to_pcm16k
 from app.voice.stt import process_audio
+from app.voice.tts import wav_seconds
 
 CHECK_TIMEOUT_S = 30
 STT_TIMEOUT_S = 90
+TTS_TEXT = "बी पी एक सौ चालीस बटा नब्बे"
+MIN_TTS_SECONDS = 0.5
 MIN_TRANSCRIPT_CHARS = 9
 MS_PER_S = 1000
 RATIO_DIGITS = 3
@@ -117,6 +120,23 @@ async def _check_stt(app: FastAPI, clip: FixtureClip, report: Report) -> None:
     }
 
 
+async def _check_tts(app: FastAPI, report: Report) -> None:
+    """Say a fixed phrase with the real voice (never from the cache) and check the audio."""
+    started = time.monotonic()
+    result = await app.state.tts.speak(TTS_TEXT, use_cache=False)
+    elapsed_ms = round((time.monotonic() - started) * MS_PER_S)
+    seconds = wav_seconds(result.wav)
+    if seconds <= MIN_TTS_SECONDS:
+        raise ValueError(f"the speech is only {seconds:.2f} s long")
+    report["tts"] = {
+        "wav_ok": True,
+        "bytes": len(result.wav),
+        "ms": elapsed_ms,
+        "engine": result.engine,
+        "cached": False,
+    }
+
+
 async def run_selftest(app: FastAPI, fixture_id: str = "danger_bp") -> Report:
     """Run every check once, one run at a time. ``fixture_id`` names the audio fixture for the
     speech check; an unknown one raises ``UnknownFixture`` before anything runs."""
@@ -126,6 +146,8 @@ async def run_selftest(app: FastAPI, fixture_id: str = "danger_bp") -> Report:
         await _step(report, "store", lambda: _check_store(app))
         await _step(report, "domain", lambda: _check_domain(app))
         await _step(report, "stt", lambda: _check_stt(app, clip, report), timeout=STT_TIMEOUT_S)
+        if app.state.settings.tts_engine != "off":
+            await _step(report, "tts", lambda: _check_tts(app, report))
         report["ok"] = all(check["ok"] for check in report["checks"])
         return report
 

@@ -1,0 +1,412 @@
+"""Text to speech: Piper runs as a separate child process, never imported (canonical contract C9).
+
+``PiperSupervisor`` starts ``python -m piper.http_server`` on a free loopback port, probes it with a
+first synthesis, and restarts it (at most three times a minute) when it dies. ``TtsService`` turns
+display text into Hindi words (``pronounce.to_spoken``), asks the supervisor for a WAV and keeps the
+result in a ``WavStore``. Only the fixed app phrases (``WARM_PHRASES``) are written to disk; a
+patient read-back stays in a bounded memory cache so audio about a person is never persisted.
+Every failure ends as ``TtsUnavailable``: the app then falls back to browser speech, then to text.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hashlib
+import http.client
+import io
+import json
+import logging
+import os
+import re
+import shutil
+import socket
+import sys
+import tempfile
+import time
+import wave
+from collections import OrderedDict, deque
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from app.config import Settings
+from app.domain.readback import FIXED_PHRASES
+from app.health import ComponentState
+from app.voice.pronounce import PRONOUNCE_VERSION, to_spoken
+
+log = logging.getLogger(__name__)
+
+PIPER_PATH = "/synthesize"
+LENGTH_SCALE = 1.1
+WARM_PHRASES: tuple[str, ...] = tuple(dict.fromkeys(FIXED_PHRASES.values()))
+
+PIPER_HOST = "127.0.0.1"
+PROBE_TEXT = "नमस्ते"
+START_DEADLINE_S = 20.0
+PROBE_TIMEOUT_S = 5.0
+PROBE_PAUSE_S = 0.5
+SYNTH_TIMEOUT_S = 10.0
+STOP_WAIT_S = 5.0
+MAX_RESTARTS = 3
+RESTART_WINDOW_S = 60.0
+MEMORY_ITEMS = 32
+KEY_HEX_CHARS = 32
+SHA_PREFIX_CHARS = 8
+HASH_CHUNK = 1024 * 1024
+WAV_MAGIC = b"RIFF"
+CHILD_ENV_KEEP = ("PATH", "LANG", "LC_ALL", "TMPDIR")
+HOME_PREFIX = "boldiary-piper-"
+CACHE_DIR_NAME = "tts-cache"
+
+_KEY = re.compile(r"[0-9a-f]{32}")
+
+Engine = Literal["piper", "cache"]
+
+
+class TtsUnavailable(Exception):
+    """Speech could not be produced. The caller falls back to the browser voice, then to text."""
+
+
+def cache_key(
+    spoken: str,
+    *,
+    voice: str,
+    onnx_sha8: str,
+    length_scale: float,
+    version: int = PRONOUNCE_VERSION,
+) -> str:
+    """Name of the audio for ``spoken``: changes with the voice file, the speed and the table."""
+    material = f"{voice}|{onnx_sha8}|{length_scale}|{version}|{spoken}"
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:KEY_HEX_CHARS]
+
+
+def child_env(environ: Mapping[str, str]) -> dict[str, str]:
+    """The environment Piper gets: no keys, a fresh empty HOME."""
+    env = {name: environ[name] for name in CHILD_ENV_KEEP if name in environ}
+    env["HOME"] = tempfile.mkdtemp(prefix=HOME_PREFIX)
+    return env
+
+
+class WavStore:
+    """Audio by key. Persistent entries live on disk; the rest only in a bounded memory cache."""
+
+    def __init__(self, disk_dir: Path, *, memory_items: int = MEMORY_ITEMS) -> None:
+        self._disk_dir = disk_dir
+        self._memory_items = memory_items
+        self._memory: OrderedDict[str, tuple[bytes, bool]] = OrderedDict()
+
+    def get(self, key: str) -> tuple[bytes, bool] | None:
+        if _KEY.fullmatch(key) is None:
+            return None
+        entry = self._memory.get(key)
+        if entry is not None:
+            self._memory.move_to_end(key)
+            return entry
+        try:
+            wav = (self._disk_dir / f"{key}.wav").read_bytes()
+        except OSError:
+            return None
+        self._remember(key, wav, True)
+        return wav, True
+
+    def put(self, key: str, wav: bytes, *, persist: bool) -> None:
+        if _KEY.fullmatch(key) is None:
+            raise ValueError("a cache key is 32 lowercase hex characters")
+        persisted = persist and self._write(key, wav)
+        self._remember(key, wav, persisted)
+
+    def _write(self, key: str, wav: bytes) -> bool:
+        target = self._disk_dir / f"{key}.wav"
+        temporary = self._disk_dir / f"{key}.wav.tmp"
+        try:
+            self._disk_dir.mkdir(parents=True, exist_ok=True)
+            temporary.write_bytes(wav)
+            os.replace(temporary, target)
+        except OSError:
+            log.warning("could not write %s to the audio cache; keeping it in memory", key)
+            return False
+        return True
+
+    def _remember(self, key: str, wav: bytes, persistent: bool) -> None:
+        self._memory[key] = (wav, persistent)
+        self._memory.move_to_end(key)
+        while len(self._memory) > self._memory_items:
+            self._memory.popitem(last=False)
+
+
+async def _stop_process(proc: asyncio.subprocess.Process) -> None:
+    """Ask the child to exit, kill it after ``STOP_WAIT_S``, and reap it either way."""
+    with contextlib.suppress(ProcessLookupError):
+        proc.terminate()
+    try:
+        await asyncio.wait_for(proc.wait(), STOP_WAIT_S)
+    except TimeoutError:
+        with contextlib.suppress(ProcessLookupError):
+            proc.kill()
+        await proc.wait()
+
+
+def _free_port() -> int:
+    """A free loopback port. Never 5000: macOS AirPlay listens there."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind((PIPER_HOST, 0))
+        return int(probe.getsockname()[1])
+
+
+def _post(port: int, spoken: str, timeout: float) -> bytes:
+    """One synthesis request to the child. Anything but a 200 with a WAV is ``TtsUnavailable``."""
+    body = json.dumps({"text": spoken, "length_scale": LENGTH_SCALE}).encode("utf-8")
+    connection = http.client.HTTPConnection(PIPER_HOST, port, timeout=timeout)
+    try:
+        connection.request("POST", PIPER_PATH, body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        data = response.read()
+    except (OSError, http.client.HTTPException) as error:
+        raise TtsUnavailable(f"piper request failed: {type(error).__name__}") from error
+    finally:
+        connection.close()
+    if response.status != http.HTTPStatus.OK or not data.startswith(WAV_MAGIC):
+        raise TtsUnavailable(f"piper answered {response.status}")
+    return data
+
+
+class PiperSupervisor:
+    """Owns the Piper child process: start, probe, restart, stop."""
+
+    def __init__(self, model_dir: Path, voice: str, *, argv: Sequence[str] | None = None) -> None:
+        self._voice_dir = model_dir / "piper"
+        self._voice_path = self._voice_dir / f"{voice}.onnx"
+        self._argv = argv
+        self._proc: asyncio.subprocess.Process | None = None
+        self._home: str | None = None
+        self._port: int | None = None
+        self._spawns: deque[float] = deque()
+        self.state: ComponentState = "loading"
+        self.reason = ""
+
+    @property
+    def pid(self) -> int | None:
+        return None if self._proc is None else self._proc.pid
+
+    @property
+    def port(self) -> int | None:
+        return self._port
+
+    @property
+    def voice_path(self) -> Path:
+        return self._voice_path
+
+    def _fail(self, reason: str) -> None:
+        self.state = "unavailable"
+        self.reason = reason
+
+    async def start(self) -> None:
+        if not self._voice_path.is_file():
+            self._fail("voice_missing")
+            return
+        await self._spawn()
+
+    def _command(self, port: int) -> list[str]:
+        if self._argv is not None:
+            return [part.format(port=port) for part in self._argv]
+        return [
+            sys.executable,
+            "-m",
+            "piper.http_server",
+            "-m",
+            str(self._voice_path),
+            "--data-dir",
+            str(self._voice_dir),
+            "--host",
+            PIPER_HOST,
+            "--port",
+            str(port),
+        ]
+
+    async def _spawn(self) -> None:
+        await self._terminate()
+        self.state = "loading"
+        self.reason = ""
+        port = _free_port()
+        env = child_env(os.environ)
+        self._home = env["HOME"]
+        try:
+            self._proc = await asyncio.create_subprocess_exec(
+                *self._command(port),
+                env=env,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+        except OSError:
+            log.exception("piper could not be started")
+            self._fail("piper_did_not_start")
+            return
+        self._port = port
+        if await self._wait_until_answering(self._proc, port):
+            self.state = "ready"
+        else:
+            await self._terminate()
+            self._fail("piper_did_not_start")
+
+    async def _wait_until_answering(self, proc: asyncio.subprocess.Process, port: int) -> bool:
+        """The first synthesis is the probe: the server is up only once it can speak."""
+        deadline = time.monotonic() + START_DEADLINE_S
+        while proc.returncode is None and time.monotonic() < deadline:
+            try:
+                await asyncio.to_thread(_post, port, PROBE_TEXT, PROBE_TIMEOUT_S)
+            except TtsUnavailable:
+                await asyncio.sleep(PROBE_PAUSE_S)
+            else:
+                return True
+        return False
+
+    async def _terminate(self) -> None:
+        proc, self._proc = self._proc, None
+        if proc is not None and proc.returncode is None:
+            await _stop_process(proc)
+        if self._home is not None:
+            shutil.rmtree(self._home, ignore_errors=True)
+            self._home = None
+        self._port = None
+
+    async def stop(self) -> None:
+        await self._terminate()
+        self._fail("stopped")
+
+    async def restart(self) -> bool:
+        """Start a fresh child. At most ``MAX_RESTARTS`` per ``RESTART_WINDOW_S``, then give up."""
+        now = time.monotonic()
+        while self._spawns and now - self._spawns[0] > RESTART_WINDOW_S:
+            self._spawns.popleft()
+        if len(self._spawns) >= MAX_RESTARTS:
+            await self._terminate()
+            self._fail("restart_limit")
+            return False
+        self._spawns.append(now)
+        await self._spawn()
+        return self.state == "ready"
+
+    async def synth(self, spoken: str, timeout: float = SYNTH_TIMEOUT_S) -> bytes:
+        if self.state != "ready" or self._port is None:
+            raise TtsUnavailable(self.reason or self.state)
+        return await asyncio.to_thread(_post, self._port, spoken, timeout)
+
+
+@dataclass(frozen=True, slots=True)
+class TtsResult:
+    key: str
+    url: str
+    cached: bool
+    engine: Engine
+    wav: bytes
+
+
+class TtsService:
+    """Speech for the app: pronounce, synthesise once, cache by key."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._supervisor = PiperSupervisor(settings.model_dir, settings.piper_voice)
+        self._lock = asyncio.Lock()
+        self._onnx_sha8 = ""
+        self._failure = ""
+        self.store = WavStore(settings.data_dir / CACHE_DIR_NAME)
+        self.synth_calls = 0
+
+    @property
+    def state(self) -> ComponentState:
+        if self._settings.tts_engine == "off":
+            return "off"
+        if self._failure:
+            return "unavailable"
+        state = self._supervisor.state
+        return "loading" if state == "ready" and not self._onnx_sha8 else state
+
+    @property
+    def reason(self) -> str:
+        if self._settings.tts_engine == "off":
+            return "engine_off"
+        return self._failure or self._supervisor.reason
+
+    @property
+    def pid(self) -> int | None:
+        return self._supervisor.pid
+
+    async def start(self) -> None:
+        if self._settings.tts_engine == "off":
+            return
+        try:
+            await self._supervisor.start()
+            if self._supervisor.state == "ready":
+                self._onnx_sha8 = await asyncio.to_thread(_file_sha8, self._supervisor.voice_path)
+        except Exception:
+            log.exception("text to speech could not start")
+            self._failure = "tts_start_failed"
+
+    async def stop(self) -> None:
+        await self._supervisor.stop()
+
+    def _key(self, spoken: str) -> str:
+        return cache_key(
+            spoken,
+            voice=self._settings.piper_voice,
+            onnx_sha8=self._onnx_sha8,
+            length_scale=LENGTH_SCALE,
+        )
+
+    @staticmethod
+    def _result(key: str, wav: bytes, *, cached: bool) -> TtsResult:
+        return TtsResult(key, f"/tts/{key}.wav", cached, "cache" if cached else "piper", wav)
+
+    async def speak(self, text: str, *, persist: bool = False, use_cache: bool = True) -> TtsResult:
+        if self.state != "ready":
+            raise TtsUnavailable(self.reason or self.state)
+        spoken = to_spoken(text)
+        if not spoken:
+            raise TtsUnavailable("nothing_to_say")
+        key = self._key(spoken)
+        if use_cache and (hit := self.store.get(key)) is not None:
+            return self._result(key, hit[0], cached=True)
+        async with self._lock:
+            if use_cache and (hit := self.store.get(key)) is not None:
+                return self._result(key, hit[0], cached=True)
+            wav = await self._synth_with_one_restart(spoken)
+            self.synth_calls += 1
+        if use_cache:
+            self.store.put(key, wav, persist=persist)
+        return self._result(key, wav, cached=False)
+
+    async def _synth_with_one_restart(self, spoken: str) -> bytes:
+        try:
+            return await self._supervisor.synth(spoken)
+        except TtsUnavailable:
+            log.warning("piper failed; restarting it once")
+        if not await self._supervisor.restart():
+            raise TtsUnavailable(self._supervisor.reason)
+        return await self._supervisor.synth(spoken)
+
+    async def warm(self) -> None:
+        """Synthesise the fixed phrases once so later requests are served from disk."""
+        for phrase in WARM_PHRASES:
+            try:
+                await self.speak(phrase, persist=True)
+            except TtsUnavailable:
+                log.warning("the fixed phrases were not cached: text to speech is unavailable")
+                return
+
+
+def _file_sha8(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(HASH_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()[:SHA_PREFIX_CHARS]
+
+
+def wav_seconds(wav: bytes) -> float:
+    """Duration of a WAV. Raises ``wave.Error`` or ``EOFError`` when the bytes are not a WAV."""
+    with wave.open(io.BytesIO(wav), "rb") as reader:
+        return reader.getnframes() / reader.getframerate()
