@@ -13,7 +13,8 @@ result schema (scripts/evalkit/results.py) and changes nothing that is printed.
 A sealed set (scripts/evalkit/nlu_export.py `is_sealed_set`) is reported at the aggregate level
 only: the failures are never listed, the per-sign tables 5 and 6 are left out, and neither the path,
 a case id, a sentence nor a sign code is printed (also in an error message); for rates alone use
-`scripts/eval.py --sealed`. A validation set is written to `--json` at the same aggregate level
+`scripts/eval.py --sealed`. A file with the pinned sealed name is refused unless it is the pinned
+file (scripts/evalkit/pin.py). A validation set is written to `--json` at the same aggregate level
 unless `--allow-validation-detail` says otherwise; what is printed does not change.
 """
 
@@ -54,6 +55,7 @@ from scripts.evalkit.nlu import (
     sign_levels,
 )
 from scripts.evalkit.nlu_export import Scored, is_sealed_set, run_document
+from scripts.evalkit.pin import PIN_FILE, SealedPinError, check_if_pinned
 from scripts.evalkit.results import write_json
 from scripts.evalkit.stats import format_rate, zero_miss_lower_bound
 from tests.support.clock import NOW
@@ -239,7 +241,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def load_set(path: Path) -> tuple[dict[str, Any], list[Case], dict[str, str]]:
-    """The parsed set file, its cases and the sign levels; raises on an unusable set."""
+    """The parsed set file, its cases and the sign levels; raises on an unusable set.
+
+    A file with the pinned sealed name must be the pinned file (`SealedPinError` otherwise)."""
+    check_if_pinned(path, PIN_FILE)
     data = json.loads(path.read_text(encoding="utf-8"))
     cases = parse_cases(data)
     levels = sign_levels(json.loads(SIGNS_FILE.read_text(encoding="utf-8")))
@@ -276,11 +281,12 @@ def _unreadable(path: Path, error: Exception) -> str:
     return f"eval_nlu: cannot read {path}: {error!r}"
 
 
-def _sealed_notes() -> list[str]:
-    return [
+def _sealed_notes(pin_note: str | None) -> list[str]:
+    notes = [
         "sealed set: aggregate tables only; the failures, the per-sign tables 5 and 6, the path "
         "and every id and sentence are not printed (scripts/eval.py --sealed prints rates only)"
     ]
+    return [*notes, f"pin: {pin_note}"] if pin_note else notes
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -288,6 +294,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     path = Path(args.set)
     try:
         data, cases, levels = load_set(path)
+    except SealedPinError as error:
+        print(f"eval_nlu: refusing to score {path.name}: {error}", file=sys.stderr)
+        return 2
     except (OSError, ValueError, KeyError) as error:
         print(_unreadable(path, error), file=sys.stderr)
         return 2
@@ -303,7 +312,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.family,
     )
     if sealed:
-        lines = [*lines[:-1], *_sealed_notes(), ""]
+        lines = [*lines[:-1], *_sealed_notes(check_if_pinned(path, PIN_FILE)), ""]
     tables = [
         table_families(results, families),
         table_levels(results),
