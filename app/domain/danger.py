@@ -29,6 +29,7 @@ from app.domain.lexicon import (
 from app.domain.normalize import Token, fold
 from app.domain.scope import (
     correlative_seconds,
+    ends_in_verbal_noun,
     ends_with_verb,
     has_persistence_neighbour,
     is_dialect_negator,
@@ -303,6 +304,7 @@ class _Spans:
     own: frozenset[int]  # every token inside a hit
     noun_ends: frozenset[int]  # last word of a one-word hit: "बुखार ना" is still a "no"
     verb_ends: frozenset[int]  # last word of a hit that ends in a verb: "झटका आया ना" is a tag
+    finished_ends: frozenset[int]  # verb_ends without the verbal nouns ("खून आना"): no adverb bridge
 
 
 def _spans(tokens: Sequence[Token], hits: Sequence[_Hit]) -> _Spans:
@@ -316,6 +318,11 @@ def _spans(tokens: Sequence[Token], hits: Sequence[_Hit]) -> _Spans:
             hit.last_tok for hit in hits if hit.is_single_word and not verb_ended(hit)
         ),
         verb_ends=frozenset(hit.last_tok for hit in hits if verb_ended(hit)),
+        finished_ends=frozenset(
+            hit.last_tok
+            for hit in hits
+            if verb_ended(hit) and not ends_in_verbal_noun(tokens[hit.last_tok])
+        ),
     )
 
 
@@ -352,7 +359,7 @@ def _negated_hits(
     adjacency between two symptom words ("बुखार खांसी नहीं है"). A chain never runs through a
     verb or through a sign that is not a symptom word ("दौरा खांसी नहीं है"): such a link is
     cut, or, after और or या, kept but unclear."""
-    end = reach_back(tokens, n, by_last, NEGATOR_REACH, spans.verb_ends)
+    end = reach_back(tokens, n, by_last, NEGATOR_REACH, spans.finished_ends)
     if end is None or is_leading_particle(tokens, n, spans.starts, pair_seconds):
         return set(), set()
     clean: set[int] = set(by_last[end])

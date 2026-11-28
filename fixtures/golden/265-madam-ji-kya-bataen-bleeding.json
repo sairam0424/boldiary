@@ -1,0 +1,10 @@
+{
+  "id": "265-madam-ji-kya-bataen-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "मैडम जी क्या बताएं खून आ रहा है",
+  "gloss": "madam, what should I tell, bleeding is coming",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

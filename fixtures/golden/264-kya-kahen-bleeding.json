@@ -1,0 +1,10 @@
+{
+  "id": "264-kya-kahen-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "क्या कहें खून आ रहा है",
+  "gloss": "what shall we say, bleeding is coming",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

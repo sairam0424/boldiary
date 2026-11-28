@@ -1,0 +1,10 @@
+{
+  "id": "261-kya-baat-hai-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "क्या बात है खून आ रहा है",
+  "gloss": "what is the matter, bleeding is coming",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

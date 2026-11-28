@@ -1,0 +1,10 @@
+{
+  "id": "257-bleeding-ongoing-zyada-nahin-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है ज़्यादा नहीं है",
+  "gloss": "bleeding is coming, not much (a finished predicate: stays red)",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

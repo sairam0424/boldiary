@@ -106,6 +106,12 @@ def ends_with_verb(token: Token) -> bool:
     return token.fold in _VERB_ENDS
 
 
+def ends_in_verbal_noun(token: Token) -> bool:
+    """A sign phrase that ends in a verbal noun ("खून आना", "साँस फूलना") is no finished predicate:
+    like a sign noun, it still takes an adverb before its negator ("खून आना अब नहीं है")."""
+    return len(token.fold) > len(_NA) and token.fold.endswith(_NA)
+
+
 def _is_persistence(token: Token) -> bool:
     return token.fold in _PERSISTENCE_WORDS or token.fold.startswith(_PERSISTENCE_STEMS)
 
@@ -357,8 +363,7 @@ def is_past(
 
 _CONDITION_WORDS = _folds(("अगर", "यदि"))
 _QUESTION_WORD = fold("क्या")
-# "क्या करूँ बच्चे को झटके आ रहे हैं": a क्या that asks what to do is no question about the sign.
-_ASK_WORDS = _folds(("करूँ", "करूं", "बताऊँ", "बताऊं", "करें", "करना", "दूँ", "दूं", "दें"))
+_DATIVE = fold("को")
 _SUBJUNCTIVE = _folds(
     (
         "आए", "आये", "आएँ", "आएं", "हो", "हों", "फूले", "निकले", "टूटे", "रिसे", "पड़े", "लगे",
@@ -371,17 +376,31 @@ _THEN_REACH = 3
 _CONDITION_REACH = 5
 
 
-def _opens_condition(tokens: Sequence[Token], k: int) -> bool:
-    """अगर and यदि, and a क्या that asks about the sign. "क्या करूँ", "क्या बताऊँ" ask what to do."""
-    word = tokens[k].fold
-    if word in _CONDITION_WORDS:
+def _asks_about(tokens: Sequence[Token], k: int, start: int) -> bool:
+    """The क्या at `k` asks a yes/no question about the sign phrase that starts at `start`: it
+    stands directly in front of it, or in front of the phrase's subject, a noun with को or a
+    pronoun like आपको ("क्या बच्चे को झटके आ रहे हैं"). Any other word group between them is an
+    exclamation or a request for advice ("क्या बताएं", "क्या हो गया", "क्या दवा दूँ")."""
+    gap = start - (k + 1)
+    if gap == 0:
         return True
-    return word == _QUESTION_WORD and not (k + 1 < len(tokens) and tokens[k + 1].fold in _ASK_WORDS)
+    before = tokens[start - 1].fold
+    if gap == 1:
+        return len(before) > len(_DATIVE) and before.endswith(_DATIVE)
+    return gap == 2 and before == _DATIVE
+
+
+def _opens_condition(tokens: Sequence[Token], k: int, start: int) -> bool:
+    """अगर and यदि open a condition; क्या only when it asks about this sign phrase."""
+    word = tokens[k].fold
+    return word in _CONDITION_WORDS or (word == _QUESTION_WORD and _asks_about(tokens, k, start))
 
 
 def is_hypothetical(tokens: Sequence[Token], start: int, end: int, verb_ended: bool) -> bool:
     """A condition, advice or a question: "अगर बुखार आए तो", "खून आने पर", "क्या खून आ रहा है"."""
-    if any(_opens_condition(tokens, k) for k in range(max(0, start - _CONDITION_REACH), start)):
+    if any(
+        _opens_condition(tokens, k, start) for k in range(max(0, start - _CONDITION_REACH), start)
+    ):
         return True
     for i in range(end, min(len(tokens), end + _THEN_REACH)):
         if tokens[i].fold == _TO and (

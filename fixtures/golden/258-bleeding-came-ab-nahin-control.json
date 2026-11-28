@@ -1,0 +1,10 @@
+{
+  "id": "258-bleeding-came-ab-nahin-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आया अब नहीं है",
+  "gloss": "blood came, now not (a finished verb: stays red)",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

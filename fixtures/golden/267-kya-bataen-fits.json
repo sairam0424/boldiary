@@ -1,0 +1,10 @@
+{
+  "id": "267-kya-bataen-fits",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "क्या बताएं झटके आ रहे हैं",
+  "gloss": "what should I tell, fits are coming",
+  "red": [
+    "ANC_FITS"
+  ]
+}

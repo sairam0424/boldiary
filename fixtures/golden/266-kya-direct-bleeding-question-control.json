@@ -1,0 +1,10 @@
+{
+  "id": "266-kya-direct-bleeding-question-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "मैडम जी क्या खून आ रहा है",
+  "gloss": "madam, is there bleeding (a yes or no question: yellow)",
+  "check": [
+    "ANC_BLEEDING"
+  ]
+}

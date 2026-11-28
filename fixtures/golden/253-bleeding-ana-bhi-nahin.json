@@ -1,0 +1,10 @@
+{
+  "id": "253-bleeding-ana-bhi-nahin",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आना भी नहीं है",
+  "gloss": "not even bleeding",
+  "negated": [
+    "bleeding"
+  ]
+}

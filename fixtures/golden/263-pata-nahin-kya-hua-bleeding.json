@@ -1,0 +1,10 @@
+{
+  "id": "263-pata-nahin-kya-hua-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पता नहीं क्या हुआ खून आ रहा है",
+  "gloss": "I do not know what happened, bleeding is coming",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}
