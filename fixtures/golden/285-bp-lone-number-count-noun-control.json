@@ -1,0 +1,10 @@
+{
+  "id": "285-bp-lone-number-count-noun-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी ली, 5 गोली",
+  "gloss": "BP taken, then five tablets: the five is a tablet count, never a reading",
+  "null": [
+    "bp"
+  ]
+}

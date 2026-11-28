@@ -1,0 +1,10 @@
+{
+  "id": "294-bp-comma-quantity-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी ठीक है। रकम 160,110 रुपये",
+  "gloss": "BP fine; an amount of rupees with a comma is one number, never a pressure",
+  "null": [
+    "bp"
+  ]
+}

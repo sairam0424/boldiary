@@ -1,0 +1,19 @@
+{
+  "id": "283-bp-misheard-connector-count-noun",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 बता 95 गोली दी",
+  "gloss": "BP 130 95 with the connector heard as bata, then a tablet clause: still an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      130,
+      95
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

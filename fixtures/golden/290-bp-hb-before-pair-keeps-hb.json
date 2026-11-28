@@ -1,0 +1,20 @@
+{
+  "id": "290-bp-hb-before-pair-keeps-hb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "हीमोग्लोबिन 10 130 बता 90 बीपी है",
+  "gloss": "haemoglobin 10 then a pair said before its cue: the 10 stays the haemoglobin and the pair is the BP",
+  "expect": {
+    "hb_g_dl": 10.0,
+    "bp": [
+      130,
+      90
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "299-bp-cueless-pair-before-weight-heard-only",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "160 बटा 110 वज़न 60 किलो",
+  "gloss": "a high pair with no cue right before the weight cue: only heard, no value, but the check stays",
+  "expect": {
+    "weight_kg": 60.0
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "null": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

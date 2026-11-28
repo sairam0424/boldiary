@@ -44,6 +44,20 @@ _CONNECTOR_MAX_LEN = 6
 _FUNCTION_WORDS = _keys(
     "और", "फिर", "में", "से", "तक", "का", "की", "के", "को", "पर", "या", "तो", "भी", "ही", "नहीं", "है"
 )
+# Hesitation words an ASHA says around a number or a misheard connector ("130 जी बता 100"). Skipped
+# between the two numbers when exactly one other word stands there to be the connector; a gap of
+# fillers alone is no connector (assumption: needs clinician review of the list).
+_FILLERS = _keys("अं", "जी", "हाँ", "मतलब", "देखिए", "तो", "है", "और", "भी", "अभी", "ठीक")
+_FILLER_REACH = 2  # fillers allowed on each side of the connector
+# The spellings of a misheard "बटा" a pair with NO cue may still be joined by (a closed list: with a
+# cue any word that starts like one is taken, with none only these are).
+_MISHEARD_CONNECTORS = _keys("बता", "बटे", "बट", "बट्टा", "बाटा", "बाटे", "बाय", "बटी", "बाटी")
+_CUELESS_CONNECTORS = _CONNECTORS | _MISHEARD_CONNECTORS
+# A pair followed by a month name is a date, not a pressure (assumption: needs a native check).
+_MONTHS = _keys(
+    "जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "सितम्बर",
+    "अक्टूबर", "अक्तूबर", "नवंबर", "नवम्बर", "दिसंबर", "दिसम्बर",
+)  # fmt: skip
 _UPPER, _LOWER = fold(normalize("ऊपर")), fold(normalize("नीचे"))  # "ऊपर" is also a connector
 _LABEL_SUFFIXES = _keys("का", "वाला", "वाली", "की")
 _NEGATORS = _keys("नहीं", "न", "ना", "बिना")
@@ -53,16 +67,17 @@ _HIGH_WORDS = _keys("हाई", "high", "ज्यादा", "ज़्या�
 # The words of other fields: a number after one of them is not a blood pressure.
 _OTHER_CUES = _keys("वजन", "तापमान", "गर्भ", "गर्भावस्था")
 _OTHER_CANON = frozenset({"Hb", "deg", "kg", "g", "IFA", "follow-up"})
+# A cue of another field owns the number said right after it ("हीमोग्लोबिन 10", "वजन 65"); a unit
+# does not own the one that follows it.
+_OWNER_CANON = frozenset({"Hb", "IFA", "follow-up"})
 _UNIT_CANON = frozenset({"kg", "g", "deg"})
 # A number followed by one of these is a duration, a schedule or a count of something ("सात दिन
 # बाद", "5 तारीख", "आठ गोली", "छह बजे"), never a reading.
-SCHEDULE_WORDS = (
-    _keys(
-        "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच",
-        "तक", "बार",
-    )
-    | COUNT_NOUNS
+_DURATION_WORDS = _keys(
+    "दिन", "हफ्ते", "हफ्ता", "सप्ताह", "महीने", "महीना", "साल", "बाद", "पहले", "में", "जाँच", "तक",
+    "बार",
 )  # fmt: skip
+SCHEDULE_WORDS = _DURATION_WORDS | COUNT_NOUNS
 
 _KNOWN_WORDS = (
     _FUNCTION_WORDS | _NEGATORS | _OTHER_CUES | _HIGH_WORDS | SCHEDULE_WORDS | _LABEL_SUFFIXES
@@ -75,6 +90,7 @@ _IMPLICIT_REACH = 8  # ... and in which two numbers with no connector are looked
 _LONE_REACH = 3  # a lone number must start within this many tokens of the cue
 _BEFORE_REACH = 8  # tokens before the cue in which a reading said ahead of its cue is looked for
 _BEFORE_GAP = 2  # ... and the words allowed between that reading and the cue ("160 बटा 110 है बीपी")
+_OWNED_REACH = 2  # a number starting this close after an owning cue belongs to that cue
 _HIGH_REACH = 3  # "हाई" must follow the cue this closely
 _DENIAL_REACH = 2  # tokens after "हाई" in which a "नहीं" still denies it
 
@@ -185,12 +201,23 @@ def _first_stop(u: Parsed, lo: int, hi: int) -> int:
     return next((i for i in range(lo, hi) if _is_stop(u, i)), hi)
 
 
-def _is_measure(u: Parsed, number: NumberSpan) -> bool:
-    """A unit or a schedule word follows the number: it counts something else."""
+def _is_measure(u: Parsed, number: NumberSpan, *, ends_pair: bool = False) -> bool:
+    """A unit or a schedule word follows the number: it counts something else. A count noun after
+    the second number of a plausible pair (`ends_pair`) is the next clause ("130 95 टीका लगवाया"),
+    so only a unit or a duration cancels there."""
     if number.end_tok >= len(u.canon):
         return False
     after = u.canon[number.end_tok]
-    return after.key in SCHEDULE_WORDS or after.canon in _UNIT_CANON
+    words = _DURATION_WORDS if ends_pair else SCHEDULE_WORDS
+    return after.key in words or after.canon in _UNIT_CANON
+
+
+def _second_is_measure(u: Parsed, first: int, second: int) -> bool:
+    """The second number counts something else: a unit or a duration follows it, or a count noun
+    follows a number that does not end a plausible pair."""
+    return _is_measure(
+        u, u.numbers[second], ends_pair=_plausible(u.numbers[first].value, u.numbers[second].value)
+    )
 
 
 def _free_before(u: Parsed, at: int, lo: int, claimed: set[int]) -> int | None:
@@ -243,26 +270,60 @@ def _labelled(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     return found
 
 
+def _skip_fillers(u: Parsed, at: int, step: int) -> int:
+    """`at` moved over at most `_FILLER_REACH` filler words in the direction `step` (-1 looks at the
+    token before `at`, +1 at the token `at`), so a number beside them is found."""
+    for _ in range(_FILLER_REACH):
+        look = at - 1 if step < 0 else at
+        if not 0 <= look < len(u.canon) or u.canon[look].fold not in _FILLERS:
+            break
+        at += step
+    return at
+
+
 def _joined(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
-    """Readings with a connector between the numbers; a missing number leaves a half reading."""
+    """Readings with a connector between the numbers; a missing number leaves a half reading. A
+    filler between a number and the connector ("150 अं बटा 100") is skipped, and the reading is
+    then uncertain."""
     found: list[_Reading] = []
     for t in range(lo, hi):
         key = u.canon[t].key
         left, right = _free_before(u, t, lo, claimed), _free_at(u, t + 1, claimed)
         if key in _CONNECTORS or (key == _UPPER and left is not None and right is not None):
+            exact = left is not None and right is not None
+            if key in _CONNECTORS and not exact:
+                left = (
+                    left
+                    if left is not None
+                    else _free_before(u, _skip_fillers(u, t, -1), lo, claimed)
+                )
+                right = (
+                    right if right is not None else _free_at(u, _skip_fillers(u, t + 1, 1), claimed)
+                )
             claimed.update(i for i in (left, right) if i is not None)
             span = (u.canon[t].start, u.canon[t].end)
-            found.append(_Reading(left, right, True, t, span))
+            found.append(_Reading(left, right, exact, t, span))
     return found
 
 
+def _connector_word(u: Parsed, first: int, second: int) -> Token | None:
+    """The one word that may be a misheard connector between the numbers: the only word that is not
+    a filler, with at most `_FILLER_REACH` fillers on each side; None when there is none or more."""
+    start, end = u.numbers[first].end_tok, u.numbers[second].start_tok
+    if not 1 <= end - start <= 1 + 2 * _FILLER_REACH:
+        return None
+    words = [token for token in u.canon[start:end] if token.fold not in _FILLERS]
+    if len(words) == 1:
+        return words[0]
+    return u.canon[start] if end - start == 1 else None
+
+
 def _heard_as_connector(u: Parsed, first: int, second: int) -> bool:
-    """One token stands between the two numbers and could be a misheard "बटा": it starts like one
-    ("बाद" is what the engine wrote for it too), or it is no known word of this module and the pair
-    is a plausible reading. A real function word or a "no" never is."""
-    gap = u.numbers[second].start_tok - u.numbers[first].end_tok
-    token = u.canon[u.numbers[first].end_tok]
-    if gap != 1 or token.canon is not None or token.key in _FUNCTION_WORDS | _NEGATORS:
+    """One word stands between the two numbers (fillers aside) and could be a misheard "बटा": it
+    starts like one ("बाद" is what the engine wrote for it too), or it is no known word of this
+    module and the pair is a plausible reading. A real function word or a "no" never is."""
+    token = _connector_word(u, first, second)
+    if token is None or token.canon is not None or token.key in _FUNCTION_WORDS | _NEGATORS:
         return False
     if token.text.startswith(_CONNECTOR_STARTS) and len(token.text) <= _CONNECTOR_MAX_LEN:
         return True
@@ -282,7 +343,7 @@ def _implicit(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     free = [i for t in range(lo, stop) if (i := _free_at(u, t, claimed)) is not None]
     indexes = [i for i in free if not _is_measure(u, u.numbers[i])]
     for first, second in zip(free, free[1:], strict=False):
-        if _is_measure(u, u.numbers[second]):
+        if _second_is_measure(u, first, second):
             continue
         gap = u.numbers[second].start_tok - u.numbers[first].end_tok
         # the word after the first number may be the misheard connector ("एक सौ तीस बाद सौ")
@@ -295,23 +356,42 @@ def _implicit(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
     return []
 
 
+def _owned_end(u: Parsed, stop: int, cue: int) -> int:
+    """First token after the number that the cue of another field at token `stop` owns (the one
+    starting within `_OWNED_REACH` tokens after it), or `stop + 1` when it owns none."""
+    token = u.canon[stop]
+    if token.key not in _OTHER_CUES and token.canon not in _OWNER_CANON:
+        return stop + 1
+    for t in range(stop + 1, min(cue, stop + 1 + _OWNED_REACH)):
+        index = u.by_start.get(t)
+        if index is not None:
+            return min(u.numbers[index].end_tok, cue)
+    return stop + 1
+
+
 def _before_start(u: Parsed, cue: int) -> int:
     """First token of the stretch before `cue` that may hold its reading: it stops at a "no", at
-    the cue of another field and at another blood pressure cue."""
+    the cue of another field (past the number that cue owns) and at another blood pressure cue."""
     lo = max(0, cue - _BEFORE_REACH)
     for t in range(cue - 1, lo - 1, -1):
-        if _is_stop(u, t) or u.canon[t].canon == _BP_CUE:
+        if u.canon[t].canon == _BP_CUE:
             return t + 1
+        if _is_stop(u, t):
+            return _owned_end(u, t, cue)
     return lo
 
 
 def _adjacent_pair(u: Parsed, lo: int, hi: int, claimed: set[int]) -> list[_Reading]:
-    """The last two numbers said one right after the other in tokens `lo:hi`."""
+    """The last two numbers in tokens `lo:hi` said one right after the other, or with a misheard
+    connector between them when they are a plausible reading."""
     free = [i for t in range(lo, hi) if (i := _free_at(u, t, claimed)) is not None]
     free = [i for i in free if not _is_measure(u, u.numbers[i])]
     for first, second in reversed(list(zip(free, free[1:], strict=False))):
-        if u.numbers[second].start_tok == u.numbers[first].end_tok:
-            return [_Reading(first, second, False, u.numbers[first].start_tok, (0, 0))]
+        left, right = u.numbers[first], u.numbers[second]
+        if right.start_tok == left.end_tok or (
+            _plausible(left.value, right.value) and _heard_as_connector(u, first, second)
+        ):
+            return [_Reading(first, second, False, left.start_tok, (0, 0))]
     return []
 
 
@@ -329,6 +409,65 @@ def _before_cue(u: Parsed, cue: int, claimed: set[int]) -> list[_Reading]:
         return []
     claimed.update(i for i in (near[-1].left, near[-1].right) if i is not None)
     return near[-1:]
+
+
+def _is_date_or_count(u: Parsed, left: int, right: int) -> bool:
+    """A pair that is no pressure: a unit, a schedule word or a month follows it, or the number
+    before it belongs to the cue of another field ("वजन 65 बटा 40")."""
+    first, second = u.numbers[left], u.numbers[right]
+    if _is_measure(u, second):
+        return True
+    if second.end_tok < len(u.canon) and u.canon[second.end_tok].key in _MONTHS:
+        return True
+    before = first.start_tok - 1
+    if before < 0:
+        return False
+    token = u.canon[before]
+    return token.key in _OTHER_CUES or token.canon in _OWNER_CANON
+
+
+def _is_high(sys_value: float, dia_value: float) -> bool:
+    """The pair reaches the high-pressure rule of the sign table, whatever the visit type."""
+    sys_int, dia_int = _heard_int(sys_value), _heard_int(dia_value)
+    return (
+        sys_int is not None
+        and dia_int is not None
+        and bp_flag(sys_int, dia_int, "", None) is not None
+    )
+
+
+def _starts_other_field(u: Parsed, number: NumberSpan) -> bool:
+    """The word right after the number is the cue of another field: a list of measurements."""
+    if number.end_tok >= len(u.canon):
+        return False
+    token = u.canon[number.end_tok]
+    return token.key in _OTHER_CUES or token.canon in _OTHER_CANON
+
+
+def _cueless(u: Parsed, claimed: set[int]) -> tuple[list[_Reading], list[Heard]]:
+    """A high pair joined by a connector with no cue ("बीबी 160 बटा 110", "160/110"): the cue may
+    have been misheard or left out, and a high pressure must not vanish, so it stays an uncertain
+    reading. Only a high pair is taken (a normal one has no check to lose, and no reading is
+    invented from bare numbers); a date, a count or a pair that belongs to another field is not
+    one; a pair right before another field's cue is only heard, with no value."""
+    readings: list[_Reading] = []
+    heard: list[Heard] = []
+    for t, token in enumerate(u.canon):
+        if token.key not in _CUELESS_CONNECTORS:
+            continue
+        left, right = _free_before(u, t, 0, claimed), _free_at(u, t + 1, claimed)
+        if left is None or right is None or _is_date_or_count(u, left, right):
+            continue
+        first, second = u.numbers[left], u.numbers[right]
+        if not (_plausible(first.value, second.value) and _is_high(first.value, second.value)):
+            continue
+        claimed.update((left, right))
+        if _starts_other_field(u, second):
+            quote = u.quote(first.start, second.end)
+            heard.append(Heard(quote, _heard_int(first.value), _heard_int(second.value), True))
+        else:
+            readings.append(_Reading(left, right, False, first.start_tok, (0, 0)))
+    return readings, heard
 
 
 def _said_high(u: Parsed, cue: int, hi: int) -> Heard | None:
@@ -352,11 +491,12 @@ def _cue_regions(u: Parsed) -> list[tuple[int, int, int]]:
     return [(c, c + 1, min(e, c + 1 + _READING_REACH)) for c, e in zip(cues, ends, strict=False)]
 
 
-def _current(evaluated: Sequence[tuple[Fld[BP], Heard]], said: Sequence[Heard]) -> Fld[BP]:
+def _current(evaluated: Sequence[tuple[Fld[BP], Heard]], unread: Sequence[Heard]) -> Fld[BP]:
     """The last readable reading (uncertain when several were said); else an empty uncertain
-    field with the words of the last one; else the "high" words; else nothing."""
+    field with the words of the last one; else what was heard with no value ("बीपी हाई है", a pair
+    with no place); else nothing."""
     if not evaluated:
-        return Fld(value=None, source_quote=said[0].quote, uncertain=True) if said else Fld()
+        return Fld(value=None, source_quote=unread[0].quote, uncertain=True) if unread else Fld()
     readable = [fld for fld, _ in evaluated if fld.value is not None]
     if readable:
         last = readable[-1]
@@ -369,18 +509,21 @@ def find_bp(u: Parsed, used: set[int]) -> BpResult:
     `used` so no other field takes them."""
     claimed: set[int] = set()
     readings: list[_Reading] = []
-    said: list[Heard] = []
+    unread: list[Heard] = []
     for cue, lo, hi in _cue_regions(u):
         found = [*_labelled(u, lo, hi, claimed), *_joined(u, lo, hi, claimed)]
         found = found or _implicit(u, lo, hi, claimed) or _before_cue(u, cue, claimed)
         readings.extend(found)
         if not found and (heard := _said_high(u, lo - 1, hi)) is not None:
-            said.append(heard)
+            unread.append(heard)
+    loose, unplaced = _cueless(u, claimed)
+    readings.extend(loose)
+    unread.extend(unplaced)
     numbered = [r for r in readings if r.left is not None or r.right is not None]
     ordered = sorted(numbered or readings[:1], key=lambda r: r.at)
     evaluated = [_evaluate(u, reading) for reading in ordered]
     used.update(claimed)
-    return BpResult(_current(evaluated, said), (*(h for _, h in evaluated), *said))
+    return BpResult(_current(evaluated, unread), (*(h for _, h in evaluated), *unread))
 
 
 def bp_check(
@@ -400,7 +543,10 @@ def _flag_of(item: Heard, visit_type: str | None, also_types: Sequence[str]) -> 
     if item.sys is not None and item.dia is not None:
         if item.complete:
             return bp_flag(item.sys, item.dia, item.quote, visit_type, also_types)
-        return bp_heard_high_flag(max(item.sys, item.dia), item.quote, visit_type, also_types)
+        # an equal or swapped pair: its larger number may be the systolic, its smaller the diastolic
+        return bp_heard_high_flag(
+            max(item.sys, item.dia), item.quote, visit_type, also_types
+        ) or bp_flag(0, min(item.sys, item.dia), item.quote, visit_type, also_types)
     if item.sys is not None:
         return bp_flag(item.sys, 0, item.quote, visit_type, also_types)
     if item.dia is not None:

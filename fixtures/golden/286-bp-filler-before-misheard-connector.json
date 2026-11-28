@@ -1,0 +1,19 @@
+{
+  "id": "286-bp-filler-before-misheard-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 जी बता 100",
+  "gloss": "BP 130 then the hesitation ji, the connector heard as bata, then 100: an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      130,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

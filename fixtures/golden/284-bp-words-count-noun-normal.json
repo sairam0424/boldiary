@@ -1,0 +1,16 @@
+{
+  "id": "284-bp-words-count-noun-normal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस अस्सी टीका लगवाया",
+  "gloss": "BP one twenty eighty in words then a vaccine clause: a normal uncertain reading, no check",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

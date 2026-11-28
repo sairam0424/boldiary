@@ -1,0 +1,19 @@
+{
+  "id": "292-bp-comma-cue-far-before",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी की रीडिंग आज 160,110 है",
+  "gloss": "BP 160,110 typed with a comma and the cue three words before: a reading with the check",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "291-bp-temperature-before-pair-keeps-temperature",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "तापमान 38 130 बता 90 बीपी",
+  "gloss": "temperature 38 then a pair said before its cue: the 38 stays the temperature and the pair is the BP",
+  "expect": {
+    "temperature": [
+      38.0,
+      "C"
+    ],
+    "bp": [
+      130,
+      90
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

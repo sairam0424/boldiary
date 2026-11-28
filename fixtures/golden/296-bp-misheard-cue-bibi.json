@@ -1,0 +1,19 @@
+{
+  "id": "296-bp-misheard-cue-bibi",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "लक्ष्मी देवी की आज एएनसी जाँच की बीबी एक सौ साठ बटा सौ दस",
+  "gloss": "the cue heard as bibi before a clear 160 over 110: an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

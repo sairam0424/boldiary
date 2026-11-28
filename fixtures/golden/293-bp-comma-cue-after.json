@@ -1,0 +1,19 @@
+{
+  "id": "293-bp-comma-cue-after",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "160,110 बीपी है",
+  "gloss": "160,110 typed with a comma and the cue after the numbers: a reading with the check",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

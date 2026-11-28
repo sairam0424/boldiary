@@ -1,0 +1,22 @@
+{
+  "id": "282-bp-comma-count-noun-bleeding",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 128, 96 गोली दी खून निकल रहा है",
+  "gloss": "BP 128, 96 then a tablet clause and bleeding: the reading and the check stay beside the bleeding sign",
+  "expect": {
+    "bp": [
+      128,
+      96
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

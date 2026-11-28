@@ -1,0 +1,10 @@
+{
+  "id": "297-bp-cueless-date-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "10/12 को आना",
+  "gloss": "a day and month with a slash is a date, never a pressure",
+  "null": [
+    "bp"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "288-bp-filler-demo-sentence",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ पचास देखिए बता सौ तेज सिरदर्द है",
+  "gloss": "the demo BP with a spoken dekhiye before the misheard connector, then a severe headache",
+  "expect": {
+    "bp": [
+      150,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "295-bp-cueless-slash",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "160/110",
+  "gloss": "a bare 160/110 with no cue at all: kept as an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      160,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

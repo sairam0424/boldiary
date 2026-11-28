@@ -1,0 +1,19 @@
+{
+  "id": "281-bp-count-noun-after-pair",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 95 टीका लगवाया",
+  "gloss": "BP 130 over 95 said as two numbers, then a vaccine clause: the pair stays an uncertain reading and the high-BP check is kept",
+  "expect": {
+    "bp": [
+      130,
+      95
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

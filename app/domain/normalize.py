@@ -52,13 +52,18 @@ _WORD = re.compile(r"\S+")
 # and one or two digits (3,5) is a decimal comma. Anything else (120,80) stays two numbers.
 _THOUSANDS = re.compile(r"(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?!\d)")
 _DECIMAL_COMMA = re.compile(r"(?<![\d,])(\d),(\d{1,2})(?![\d,])")
-# Two three-digit numbers joined by a comma right after a blood pressure cue are a reading
-# (160,110), not the grouped number 160110, unless a weight or count unit follows (a quantity).
+# Two three-digit numbers joined by a comma (160,110) are a reading, not the grouped number 160110,
+# when a blood pressure cue stands in the same short sentence or no word of a quantity follows; a
+# weight, money or count unit after the pair keeps it one number.
 _COMMA_PAIR = re.compile(r"(?<![\d,])(\d{3}),(\d{3})(?![\d,])")
+_LETTERS = "A-Za-z\u0900-\u097f"
 _PAIR_CUE = re.compile(
-    r"(?:बीपी|बी पी|bp|ब्लड ?प्र[ेै][शस]र|blood pressure|रक्त ?चाप)(?:\s+[^\d\s,]{1,6}){0,2}\s*$"
-)  # the cue, then at most two short words ("बीपी आज 160,110"), directly before the numbers
+    rf"(?<![{_LETTERS}])(?:बीपी|बी पी|bp|ब्लड ?प्र[ेै][शस]र|blood pressure|रक्त ?चाप)(?![{_LETTERS}])"
+)
+_SENTENCE_END = re.compile(r"[।?!\n]|\.(?:\s|$)")
+_CUE_REACH_WORDS = 8  # the cue may stand this many words before or after the pair
 _QUANTITY_UNIT = re.compile(r"\s*(?:ग्राम|gram|g\b|किलो|kg|रुपय|रु\b|₹|टैबलेट|गोली)")
+_QUANTITY_WORD = re.compile(r"(?:₹|रुपये|रुपए|रकम|कीमत|खर्च|वज़न|वजन|weight)\s*$")  # before the pair
 _SYS_BOUNDS, _DIA_BOUNDS = (60, 260), (30, 160)
 
 
@@ -120,19 +125,31 @@ def _spaced(text: str) -> str:
     return "".join(out)
 
 
+def _cue_near(before: str, after: str) -> bool:
+    """A blood pressure cue stands in the pair's sentence, within `_CUE_REACH_WORDS` words of it."""
+    near_before = _SENTENCE_END.split(before)[-1].split()[-_CUE_REACH_WORDS:]
+    near_after = _SENTENCE_END.split(after)[0].split()[:_CUE_REACH_WORDS]
+    return _PAIR_CUE.search(" ".join(near_before)) is not None or (
+        _PAIR_CUE.search(" ".join(near_after)) is not None
+    )
+
+
 def _pressure_pair(match: re.Match[str]) -> str:
-    """`160,110` after a blood pressure cue becomes `160 110`; any other 3,3 group is left for the
-    thousands rule. A systolic over a smaller diastolic in the plausible ranges is a pair."""
+    """`160,110` near a blood pressure cue becomes `160 110`, and with no cue and no quantity unit
+    `160 / 110` (an uncertain reading); any other 3,3 group is left for the thousands rule. A
+    systolic over a smaller diastolic in the plausible ranges is a pair."""
     sys_value, dia_value = int(match.group(1)), int(match.group(2))
     before, after = match.string[: match.start()], match.string[match.end() :]
     is_pair = (
         _SYS_BOUNDS[0] <= sys_value <= _SYS_BOUNDS[1]
         and _DIA_BOUNDS[0] <= dia_value <= _DIA_BOUNDS[1]
         and sys_value > dia_value
-        and _PAIR_CUE.search(before) is not None
         and _QUANTITY_UNIT.match(after) is None
+        and _QUANTITY_WORD.search(before) is None
     )
-    return f"{sys_value} {dia_value}" if is_pair else match.group()
+    if not is_pair:
+        return match.group()
+    return f"{sys_value} {dia_value}" if _cue_near(before, after) else f"{sys_value} / {dia_value}"
 
 
 def normalize(text: str) -> str:

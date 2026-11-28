@@ -1,0 +1,19 @@
+{
+  "id": "287-bp-filler-after-misheard-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 130 बट अं 100",
+  "gloss": "BP 130, the connector heard as bat, a hesitation um, then 100: an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      130,
+      100
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}
