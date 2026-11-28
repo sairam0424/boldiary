@@ -26,7 +26,7 @@ import tempfile
 import time
 import wave
 from collections import OrderedDict, deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -54,6 +54,9 @@ MAX_SPOKEN_CHARS = 1000  # a full read-back is about 400; longer text is not a r
 STOP_WAIT_S = 5.0
 MAX_RESTARTS = 3
 RESTART_WINDOW_S = 60.0
+START_RETRY_DELAYS_S: tuple[float, ...] = (5.0, 10.0, 20.0, 30.0)  # four tries over a minute
+RECOVERY_COOLDOWN_S = 30.0  # a request may start a new round of tries this long after the last
+RETRYABLE_REASONS = frozenset({"piper_did_not_start", "restart_limit"})
 MEMORY_ITEMS = 32
 STDERR_TAIL_LINES = 20
 STDERR_LINE_CHARS = 200
@@ -197,10 +200,18 @@ def _post(port: int, spoken: str, timeout: float) -> bytes:
 class PiperSupervisor:
     """Owns the Piper child process: start, probe, restart, stop."""
 
-    def __init__(self, model_dir: Path, voice: str, *, argv: Sequence[str] | None = None) -> None:
+    def __init__(
+        self,
+        model_dir: Path,
+        voice: str,
+        *,
+        argv: Sequence[str] | None = None,
+        on_change: Callable[[], None] | None = None,
+    ) -> None:
         self._voice_dir = model_dir / "piper"
         self._voice_path = self._voice_dir / f"{voice}.onnx"
         self._argv = argv
+        self._on_change = on_change
         self._proc: asyncio.subprocess.Process | None = None
         self._home: str | None = None
         self._port: int | None = None
@@ -227,9 +238,15 @@ class PiperSupervisor:
         """The last lines the current child printed (at most ``STDERR_TAIL_LINES``)."""
         return list(self._stderr_tail)
 
-    def _fail(self, reason: str) -> None:
-        self.state = "unavailable"
+    def _set(self, state: ComponentState, reason: str = "") -> None:
+        """Change the state and tell the owner, so the readiness state follows the real one."""
+        self.state = state
         self.reason = reason
+        if self._on_change is not None:
+            self._on_change()
+
+    def _fail(self, reason: str) -> None:
+        self._set("unavailable", reason)
 
     async def start(self) -> None:
         if not self._voice_path.is_file():
@@ -257,8 +274,7 @@ class PiperSupervisor:
 
     async def _spawn(self) -> None:
         await self._terminate()
-        self.state = "loading"
-        self.reason = ""
+        self._set("loading")
         port = _free_port()
         env = child_env(os.environ)
         self._home = env["HOME"]
@@ -279,7 +295,7 @@ class PiperSupervisor:
         if self._proc.stderr is not None:
             self._drain = asyncio.create_task(self._read_stderr(self._proc.stderr))
         if await self._wait_until_answering(self._proc, port):
-            self.state = "ready"
+            self._set("ready")
         else:
             await self._log_start_failure(self._proc)
             await self._terminate()
@@ -394,12 +410,24 @@ class TtsResult:
 class TtsService:
     """Speech for the app: pronounce, synthesise once, cache by key."""
 
-    def __init__(self, settings: Settings, *, argv: Sequence[str] | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        argv: Sequence[str] | None = None,
+        retry_delays: Sequence[float] = START_RETRY_DELAYS_S,
+    ) -> None:
         self._settings = settings
-        self._supervisor = PiperSupervisor(settings.model_dir, settings.piper_voice, argv=argv)
+        self._supervisor = PiperSupervisor(
+            settings.model_dir, settings.piper_voice, argv=argv, on_change=self._publish
+        )
         self._lock = asyncio.Lock()
         self._onnx_sha8 = ""
         self._failure = ""
+        self._retry_delays = tuple(retry_delays)
+        self._recovery: asyncio.Task[None] | None = None
+        self._recovery_ended = float("-inf")
+        self._listener: Callable[[], None] | None = None
         self.store = WavStore(settings.data_dir / CACHE_DIR_NAME)
         self.synth_calls = 0
 
@@ -422,19 +450,84 @@ class TtsService:
     def pid(self) -> int | None:
         return self._supervisor.pid
 
+    def subscribe(self, listener: Callable[[], None]) -> None:
+        """Call ``listener`` whenever ``state`` or ``reason`` may have changed (one listener)."""
+        self._listener = listener
+
+    def _publish(self) -> None:
+        if self._listener is None:
+            return
+        try:
+            self._listener()
+        except Exception:
+            log.exception("a text to speech state listener failed")
+
     async def start(self) -> None:
+        """Start Piper once. A failure that can pass (it did not answer, or it was restarted too
+        often) goes on with a few more tries in the background, so this never waits for them."""
         if self._settings.tts_engine == "off":
             return
         try:
             await self._supervisor.start()
-            if self._supervisor.state == "ready":
-                self._onnx_sha8 = await asyncio.to_thread(_file_sha8, self._supervisor.voice_path)
+            await self._learn_voice_hash()
         except Exception:
             log.exception("text to speech could not start")
             self._failure = "tts_start_failed"
+        self._publish()
+        if self._can_recover():
+            self._schedule_recovery()
 
     async def stop(self) -> None:
+        recovery, self._recovery = self._recovery, None
+        if recovery is not None:
+            recovery.cancel()
+            await asyncio.gather(recovery, return_exceptions=True)
         await self._supervisor.stop()
+
+    async def _learn_voice_hash(self) -> None:
+        if self._supervisor.state == "ready" and not self._onnx_sha8:
+            self._onnx_sha8 = await asyncio.to_thread(_file_sha8, self._supervisor.voice_path)
+
+    def _can_recover(self) -> bool:
+        supervisor = self._supervisor
+        return (
+            not self._failure
+            and supervisor.state == "unavailable"
+            and supervisor.reason in RETRYABLE_REASONS
+        )
+
+    def _schedule_recovery(self) -> None:
+        if self._recovery is None or self._recovery.done():
+            self._recovery = asyncio.create_task(self._recover(self._retry_delays))
+
+    def _revive_when_idle(self) -> None:
+        """A request that finds Piper down starts a new round of tries, once per cool-down."""
+        if self._can_recover() and time.monotonic() - self._recovery_ended >= RECOVERY_COOLDOWN_S:
+            self._schedule_recovery()
+
+    async def _recover(self, delays: Sequence[float]) -> None:
+        """Bring Piper back: one restart after each pause. The restart limit still applies, so a
+        round that starts inside the limit's window simply waits it out."""
+        try:
+            for attempt, delay in enumerate(delays, start=1):
+                await asyncio.sleep(delay)
+                async with self._lock:
+                    if not self._can_recover():
+                        return
+                    log.info("trying to bring piper back (try %d of %d)", attempt, len(delays))
+                    restored = await self._supervisor.restart()
+                    await self._learn_voice_hash()
+                if restored:
+                    self._publish()
+                    log.info("piper is back")
+                    await self.warm()
+                    return
+        except Exception:
+            log.exception("bringing piper back failed")
+            self._failure = "tts_start_failed"
+            self._publish()
+        finally:
+            self._recovery_ended = time.monotonic()
 
     def _key(self, spoken: str) -> str:
         return cache_key(
@@ -450,6 +543,7 @@ class TtsService:
 
     async def speak(self, text: str, *, persist: bool = False, use_cache: bool = True) -> TtsResult:
         if self.state != "ready":
+            self._revive_when_idle()
             raise TtsUnavailable(self.reason or self.state)
         spoken = to_spoken(text)
         if not any(char.isalnum() for char in spoken):
@@ -479,6 +573,7 @@ class TtsService:
         except TtsUnavailable as failure:
             log.warning("piper failed (%s); restarting it", failure)
             if not await self._supervisor.restart():
+                self._revive_when_idle()
                 raise TtsUnavailable(self._supervisor.reason) from failure
             if isinstance(failure, PiperTimeout):
                 raise

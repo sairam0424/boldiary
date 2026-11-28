@@ -11,6 +11,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -65,12 +66,21 @@ async def _load_stt(app: FastAPI) -> None:
     app.state.readiness.set_state("stt", stt.state)
 
 
-async def _start_tts(app: FastAPI) -> None:
-    """Start Piper in the background. The main screen is up whatever the outcome."""
+def _publish_tts(app: FastAPI) -> None:
+    """Copy the live state of text to speech into the readiness registry and the reasons that
+    /api/status shows, so a late failure or a recovery is visible, not only the start-up state."""
     tts: TtsService = app.state.tts
-    await tts.start()
     app.state.reasons["tts"] = tts.reason
     app.state.readiness.set_state("tts", tts.state)
+
+
+async def _start_tts(app: FastAPI) -> None:
+    """Start Piper in the background. The main screen is up whatever the outcome; a failure that
+    can pass is retried by the service itself, and every state change reaches the registry."""
+    tts: TtsService = app.state.tts
+    await tts.start()
+    _publish_tts(app)
+    log.info("text to speech is %s (%s)", tts.state, tts.reason or "no reason given")
     if tts.state == "ready":
         await tts.warm()
 
@@ -85,6 +95,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.readiness.register("stt", required=True)
     app.state.background.append(asyncio.create_task(_load_stt(app)))
     app.state.readiness.register("tts", required=False)
+    app.state.tts.subscribe(partial(_publish_tts, app))
     app.state.background.append(asyncio.create_task(_start_tts(app)))
     try:
         yield
