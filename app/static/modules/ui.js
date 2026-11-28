@@ -1,5 +1,6 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
+import { focusFallbacks } from "./focus-plan.js";
 import { dangerBanner, dangerTexts, dueChip, formatDate } from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
@@ -147,10 +148,37 @@ export function focusRecord() {
   byId("record-heading").focus();
 }
 
+const isHidden = (element) => Boolean(element.closest("[hidden]"));
+const cannotTakeFocus = (element) => element.disabled === true || isHidden(element);
+
+// A control that has the focus and is then hidden or switched off would drop it to the page. `held` is
+// what had the focus before the change; if that cannot keep it now, the focus goes to the first of
+// `ids` (by default the usual places, see focus-plan.js) that can take it.
+function keepFocus(held, ids = null) {
+  if (!held || held === document.body || !cannotTakeFocus(held)) return;
+  const recordVisible = !byId("record-card").hidden;
+  for (const id of ids || focusFallbacks({ recordVisible })) {
+    const target = byId(id);
+    if (!target || cannotTakeFocus(target)) continue;
+    target.focus();
+    if (document.activeElement === target) return;
+  }
+}
+
 export function hideRecord() {
+  const held = document.activeElement;
   byId("record-card").hidden = true;
   byId("record-rows").replaceChildren();
   byId("readback-text").textContent = "";
+  keepFocus(held);
+}
+
+// The focus goes back to a household card after the list was drawn again (its buttons are new).
+export function focusHousehold(id) {
+  const card = Array.from(byId("household-list").querySelectorAll("li")).find(
+    (item) => item.dataset.id === id,
+  );
+  if (card) card.querySelector("button").focus();
 }
 
 export function renderDanger(flags, t) {
@@ -260,6 +288,7 @@ export function showError(text, tone = "error") {
 
 // The typed box and its button, for the mode typedBoxView() chose.
 export function setTypedBox(view, t) {
+  const held = document.activeElement;
   const label = document.querySelector('label[for="typed-input"]');
   label.querySelector("span").textContent = t(view.labelKey);
   label.querySelector(".gloss").textContent = t(view.labelGlossKey);
@@ -270,6 +299,7 @@ export function setTypedBox(view, t) {
   byId("typed-input").placeholder = view.placeholderKey
     ? t(view.placeholderKey)
     : "";
+  keepFocus(held, ["typed-input"]); // the button she pressed is off while the request is out
 }
 
 export function clearTypedBox() {
@@ -310,6 +340,7 @@ export function setControls({
   pill,
   hint,
 }) {
+  const held = document.activeElement;
   byId("sample-button").hidden = !sampleStart;
   byId("readback-play").hidden = !play;
   byId("stop-button").hidden = !stop;
@@ -321,6 +352,7 @@ export function setControls({
   const hintBox = byId("correct-hint");
   hintBox.textContent = hint || "";
   hintBox.hidden = !hint;
+  keepFocus(held);
 }
 
 // The Hindi label and its English gloss follow the same state, from the same dictionary.

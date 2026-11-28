@@ -315,10 +315,7 @@ const showNetwork = () => {
 function onSelectHousehold(id) {
   update({ selectedId: model.selectedId === id ? null : id });
   renderHouseholdList();
-  const pressed = document.querySelector(
-    '#household-list button[aria-pressed="true"]',
-  );
-  if (pressed) pressed.focus();
+  ui.focusHousehold(id); // the list is drawn again, so the card she pressed has a new button
   if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 

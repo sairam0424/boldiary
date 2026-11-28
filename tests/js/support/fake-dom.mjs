@@ -180,9 +180,11 @@ export class FakeElement {
     return false;
   }
 
-  // Hidden itself or inside something hidden, or disabled: the browser will not give it focus.
+  // Hidden itself or inside something hidden, disabled, or taken out of the page: the browser will not
+  // give it focus, and an element that has it loses it.
   get isGone() {
     if (this.disabled) return true;
+    if (!this.ownerDocument.body.contains(this)) return true;
     for (let up = this; up && up.nodeType === 1; up = up.parentNode) if (up.hidden) return true;
     return false;
   }
