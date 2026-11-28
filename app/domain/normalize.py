@@ -1,0 +1,157 @@
+"""Hindi text normalisation, match keys and tokens.
+
+Pure functions over strings (standard library only). `normalize` cleans what a speech engine or a
+typist produced; `fold` turns a word into a spelling-insensitive match key; `tokenize` cuts clean
+text into tokens that remember where they came from.
+
+Combining marks are written as escapes below so that no source line hides a character.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+_ZERO_WIDTH = str.maketrans("", "", "\u200d\u200c")  # joiner and non-joiner are deleted
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+_SPACE = " "
+_DIGIT = "D"
+_LETTER = "L"
+
+_HALANT = "्"
+_NUKTA = "़"
+_ANUSVARA = "ं"
+
+# fold(): each spelling variant on the left is the same word as the one on the right.
+_FOLD_MAP = str.maketrans(
+    {
+        ord(_NUKTA): None,
+        # NFC joins a base letter and a nukta for these three, so deleting the nukta is not enough.
+        0x0929: "न",  # nnna to na
+        0x0931: "र",  # rra to ra
+        0x0934: "ळ",  # llla to lla
+        0x0901: _ANUSVARA,  # chandrabindu to anusvara
+        0x0911: "आ",  # candra O letter to AA letter
+        0x0949: "ा",  # candra O sign to AA sign
+        0x093F: "ी",  # short i sign to long
+        0x0941: "ू",  # short u sign to long
+        0x0948: "े",  # ai sign to e sign
+        0x094C: "ो",  # au sign to o sign
+        0x0907: "ई",  # short I letter to long
+        0x0909: "ऊ",  # short U letter to long
+    }
+)
+# A nasal consonant plus halant before another consonant is only a spelling of the anusvara.
+_NASAL_CLUSTER = re.compile(f"[ङञणनम]{_HALANT}(?=[क-ह])")
+_FINAL_ANUSVARA = re.compile(f"{_ANUSVARA}+(?=\\s|$)")
+_WORD = re.compile(r"\S+")
+
+
+@dataclass(frozen=True)
+class WordConf:
+    """One recognised word with the engine's confidence in it (0 to 1)."""
+
+    w: str
+    c: float
+
+
+@dataclass(frozen=True)
+class Token:
+    """A word of clean text. `clean[start:end] == text`; `key` is what lookups compare."""
+
+    text: str
+    fold: str
+    start: int
+    end: int
+    conf: float | None = None
+    canon: str | None = None
+
+    @property
+    def key(self) -> str:
+        return self.canon or self.fold
+
+
+def _is_digit(ch: str) -> bool:
+    return unicodedata.category(ch) == "Nd"
+
+
+def _spaced(text: str) -> str:
+    """Keep letters, marks and digits; split letters from digits and put `/` on its own."""
+    out: list[str] = []
+    prev = _SPACE
+    last = len(text) - 1
+    for i, ch in enumerate(text):
+        category = unicodedata.category(ch)
+        if category == "Nd":
+            kind = _DIGIT
+        elif category[0] == "L":
+            kind = _LETTER
+        elif category[0] == "M":
+            kind = _LETTER if prev == _SPACE else prev  # a mark stays with what it follows
+        elif ch == "." and 0 < i < last and _is_digit(text[i - 1]) and _is_digit(text[i + 1]):
+            kind = _DIGIT
+        elif ch == "/":
+            out.append(" / ")
+            prev = _SPACE
+            continue
+        else:
+            out.append(_SPACE)
+            prev = _SPACE
+            continue
+        if prev not in (_SPACE, kind):
+            out.append(_SPACE)
+        out.append(ch)
+        prev = kind
+    return "".join(out)
+
+
+def normalize(text: str) -> str:
+    """Clean text: joiners gone, NFC, ASCII digits, lower-case Latin, words split by one space.
+
+    Letters, marks and digits survive; `/` becomes a token of its own and `.` survives only between
+    two digits; a letter and a digit that touch are split. Total and idempotent.
+    """
+    cleaned = text.translate(_ZERO_WIDTH).translate(_DEVANAGARI_DIGITS).lower()
+    cleaned = unicodedata.normalize("NFC", cleaned)
+    return " ".join(_spaced(cleaned).split())
+
+
+def fold(text: str) -> str:
+    """Match key: spelling variants of one Hindi word fold to the same string. Total, idempotent."""
+    folded = unicodedata.normalize("NFC", text).translate(_FOLD_MAP)
+    folded = _NASAL_CLUSTER.sub(_ANUSVARA, folded)
+    return _FINAL_ANUSVARA.sub("", folded)
+
+
+def _take_confidence(
+    key: str, words: Sequence[WordConf], keys: Sequence[str], start: int
+) -> tuple[int, float] | None:
+    """Index and confidence of the first recognised word from `start` on whose fold equals or
+    starts with `key`, or `None`."""
+    if not key:
+        return None
+    for j in range(start, len(words)):
+        if keys[j].startswith(key):
+            return j, words[j].c
+    return None
+
+
+def tokenize(clean: str, word_conf: Sequence[WordConf] | None = None) -> list[Token]:
+    """Cut clean text into tokens. Each token takes the confidence of the next unconsumed
+    recognised word whose fold equals or starts with its own; otherwise `None`."""
+    words = tuple(word_conf or ())
+    keys = [fold(normalize(word.w)) for word in words]
+    next_unused = 0
+    tokens: list[Token] = []
+    for match in _WORD.finditer(clean):
+        text = match.group()
+        key = fold(text)
+        found = _take_confidence(key, words, keys, next_unused)
+        conf: float | None = None
+        if found is not None:
+            next_unused, conf = found[0] + 1, found[1]
+        tokens.append(Token(text, key, match.start(), match.end(), conf))
+    return tokens
