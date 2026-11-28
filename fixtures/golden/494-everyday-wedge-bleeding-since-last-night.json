@@ -1,0 +1,13 @@
+{
+  "id": "494-everyday-wedge-bleeding-since-last-night",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून बीती रात से आ रहा है",
+  "gloss": "the blood has been coming since last night: बीती is no blood pressure cue here, a yellow check and a chip, never silence",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

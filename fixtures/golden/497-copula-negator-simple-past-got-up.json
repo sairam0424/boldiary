@@ -1,0 +1,13 @@
+{
+  "id": "497-copula-negator-simple-past-got-up",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बुखार है नहीं उठा",
+  "gloss": "the fever is there and she did not get up: the negator belongs to the simple past after it, not a clean denial",
+  "check": [
+    "ANC_FEVER"
+  ],
+  "symptoms_uncertain": [
+    "fever"
+  ]
+}

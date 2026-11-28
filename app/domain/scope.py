@@ -375,6 +375,9 @@ def _denial_ends_clause(tokens: Sequence[Token], n: int) -> bool:
 # What may follow a negator without being a verb of its own: a particle or an adverb ("बुखार है नहीं
 # तो ..."), "कुछ" or "कोई", a form of address, another negator. [assumption: needs clinician review]
 _NOT_A_VERB = _ADVERBS | _ANY_OF | _ADDRESS | NEGATORS
+# A finished verb of the sign's own kind ("उठा", "आया", "लगी"): straight after "है नहीं" it is the
+# speaker's verb, not a denial that ends the clause. The clause words of `_OCCURRED_FORMS` are not.
+_FINISHED_OCCURRENCE = _OCCURRED_FORMS - _CLAUSE_LINKS - _folds(("बस", "सब"))
 
 
 def starts_own_verb(tokens: Sequence[Token], n: int) -> bool:
@@ -384,7 +387,10 @@ def starts_own_verb(tokens: Sequence[Token], n: int) -> bool:
     the denial ends the clause ("बुखार है नहीं", "बुखार है नहीं तो ...") it is no such verb."""
     if n == 0 or n + 1 >= len(tokens) or tokens[n - 1].fold not in _AUX:
         return False
-    return tokens[n + 1].fold not in _NOT_A_VERB and not _denial_ends_clause(tokens, n)
+    after = tokens[n + 1].fold
+    return after not in _NOT_A_VERB and (
+        after in _FINISHED_OCCURRENCE or not _denial_ends_clause(tokens, n)
+    )
 
 
 def _is_occurrence_infinitive(word: str) -> bool:

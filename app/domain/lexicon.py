@@ -301,6 +301,57 @@ def _longest_in_coverage(hits: list[PhraseHit], size: int) -> list[PhraseHit]:
     return kept
 
 
+# The vocabulary of a split sign phrase (`danger._split_hits`): at most MAX_SPLIT_WORDS words may be
+# wedged into a phrase. A word that says when, how long, how often, how much, how it looks or where
+# from (SPLIT_WEDGE) and a number cost nothing; a word that no list knows costs one, and a wedge may
+# hold MAX_UNKNOWN_WEDGE of them. [assumption: needs clinician review]
+MAX_SPLIT_WORDS = 6
+MAX_UNKNOWN_WEDGE = 1
+SPLIT_WEDGE = frozenset(
+    fold(word)
+    for word in (
+        # when, how long, how often
+        "दिन", "दिनों", "रात", "रातों", "सुबह", "शाम", "दोपहर", "सवेरे", "हफ्ते", "हफ्ता", "महीने",
+        "घंटे", "घंटा", "मिनट", "कल", "आज", "परसों", "पिछले", "पिछली", "पहले", "बाद", "तक", "से",
+        "में", "अब", "अभी", "तब", "सारा", "सारी", "सारे", "पूरा", "पूरी", "पूरे", "भर",
+        "लगातार", "कभी", "हमेशा", "हर", "रोज़", "रोज", "बार", "बीच", "एक", "दो", "तीन", "चार",
+        "पाँच", "छह", "सात", "आठ", "नौ", "दस", "कई", "आधा", "आधी", "ठीक", "तरह", "ढंग", "सही",
+        "अचानक", "दोबारा", "दुबारा", "दूसरे", "दूसरी", "तीसरे", "तीसरी", "अगले", "अगली", "अक्सर",
+        "लगभग", "करीब", "तकरीबन", "वापस", "बारी", "रह",
+        # how much, how
+        "भी", "ही", "तो", "थोड़ा", "थोड़ी", "सा", "सी", "कम", "ज़्यादा", "बहुत", "बिल्कुल", "बिलकुल",
+        "काफ़ी", "ज़रा", "जल्दी", "धीरे", "तेज़", "खूब", "बेहद", "घणा", "घणी", "घणे", "ज़ोर", "जोर",
+        "रुक", "थम", "कर", "भारी", "अधिक", "ढेर", "बस", "सिर्फ",
+        # how it looks
+        "काला", "काली", "काले", "लाल", "गुलाबी", "भूरा", "भूरी", "पीला", "पीली", "हरा", "हरी",
+        "गहरा", "गहरी", "हल्का", "हल्की", "हल्के", "गाढ़ा", "गाढ़ी", "पतला", "पतली", "ताज़ा",
+        "ताज़ी", "साफ़", "थक्के", "थक्कों", "थक्का", "बूँद", "बूँदें",
+        # where from, and to whom
+        "नीचे", "ऊपर", "अंदर", "बाहर", "पीछे", "आगे", "पेट", "कमर", "योनि", "को", "इनको", "उनको",
+        "उसको", "इसको", "इन्हें", "उन्हें", "उसे", "इसे",
+    )
+)  # fmt: skip
+# Words that start another clause or link the sign noun to another noun or verb stop a wedge for
+# good: a genitive or ergative marker, a copula, a measurement, a test, "normal" ("खून की रिपोर्ट आ
+# गई", "बच्चे की दादी को मिर्गी आती है", "ब्लड प्रेशर 120/80 आया"). `danger` adds the clause words.
+WEDGE_STOP_WORDS = frozenset(
+    fold(word)
+    for word in (
+        "की", "का", "के", "कि", "ने", "है", "हैं", "था", "थी", "थे", "थीं",
+        "रिपोर्ट", "जाँच", "जांच", "टेस्ट", "सैंपल", "रिज़ल्ट", "नतीजा", "हीमोग्लोबिन", "एचबी", "वज़न",
+        "वजन", "वेट", "तापमान", "टेम्परेचर", "थर्मामीटर", "डिग्री", "प्रेशर", "प्रेसर", "चाप", "कोनी",
+        "कोणी", "सामान्य", "नॉर्मल", "नार्मल",
+    )
+)  # fmt: skip
+# A phrase that counts or times by itself ("पैड हर घंटे", "पैड बार बार भीगा") says something else once
+# a number stands in it ("हर चार घंटे"): it is never split.
+_COUNTED = frozenset(fold(word) for word in ("हर", "घंटे", "घंटा", "मिनट", "बार"))
+
+
+def is_counted(phrase: str) -> bool:
+    return any(fold(word.rstrip(_PREFIX_MARK)) in _COUNTED for word in phrase.split())
+
+
 # Spoken English words in Hindi letters (and their Latin spellings) and the form the rest of the
 # pipeline works with. Matching is longest first, so "एच बी एन सी" is HBNC and not Hb plus letters.
 ENGLISH_CANON: tuple[tuple[str, tuple[str, ...]], ...] = (

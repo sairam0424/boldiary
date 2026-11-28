@@ -1,0 +1,13 @@
+{
+  "id": "496-everyday-wedge-bleeding-in-fits-and-starts",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून रुक रुक के निकल रहा है",
+  "gloss": "the blood comes in fits and starts: के after the doubled stem is the कर of रुक रुक कर, a yellow check and a chip",
+  "check": [
+    "ANC_BLEEDING"
+  ],
+  "symptoms_uncertain": [
+    "bleeding"
+  ]
+}

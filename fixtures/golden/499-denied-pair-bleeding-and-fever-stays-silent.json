@@ -1,0 +1,13 @@
+{
+  "id": "499-denied-pair-bleeding-and-fever-stays-silent",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "न बुखार है न खून चार दिन से आ रहा है",
+  "gloss": "neither fever nor bleeding for four days: both are denied and nothing is raised",
+  "negated": [
+    "fever",
+    "bleeding"
+  ],
+  "symptoms_uncertain": [],
+  "present": []
+}

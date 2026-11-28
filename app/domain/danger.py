@@ -16,15 +16,20 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Literal, cast
 
 from app.domain.bp_confusables import CUE_ONE
 from app.domain.lexicon import (
     DATA_DIR,
+    MAX_SPLIT_WORDS,
+    MAX_UNKNOWN_WEDGE,
+    SPLIT_WEDGE,
+    WEDGE_STOP_WORDS,
     Lexicon,
     PhraseHit,
+    is_counted,
     match_phrases,
     match_split,
     read_data_file,
@@ -69,7 +74,6 @@ NEGATOR_REACH = 4  # a negator looks back at most this many tokens for what it n
 PAST_REACH = 4  # a past marker this close to a hit, in the same clause, makes it a "check"
 FAR_NEGATOR_MIN = 5  # a loose negator this far after a hit (5 to 8 tokens) makes it unclear
 FAR_NEGATOR_MAX = 8
-MAX_SPLIT_WORDS = 6  # a sign phrase split by up to this many wedged words is still found
 _KNOWN_VISIT_TYPES = frozenset({"antenatal", "newborn", "child"})
 
 
@@ -88,59 +92,19 @@ _FILLERS = (
     "तेज़", "अभी तक", "अब तक", "का आना", "का बहना", "ही",
 )  # fmt: skip
 
-# A sign phrase may be split by words that no list foresees ("खून चार दिन से आ रहा है", "खून काला आ
-# रहा है"): it is then a yellow "check", never silence. At most `MAX_SPLIT_WORDS` words may be
-# wedged in. A word that says when, how long, how often, how much, how it looks or where from
-# (`_SPLIT_WEDGE`) and a number cost nothing. A word that no list knows costs one, and a wedge may
-# hold `MAX_UNKNOWN_WEDGE` of them, so a new word makes a yellow check and not silence; but only in
-# a phrase that ends in a verb ("खून आ रहा है"), never in one that ends in a noun or an adjective
-# ("बेजान बच्चा", "आँखें लाल": another word there makes another phrase) and never in a phrase that
-# holds a negator of its own ("बच्चा पी नहीं रहा": "बच्चा दवा पीना नहीं चाहता" is another thing).
-# Words that start another clause or link the sign noun to another noun or verb stop the wedge for
-# good: a clause word, a joiner, a negator (a regional one too), a genitive or ergative marker, a
-# copula, a finished verb, a measurement, a test, "normal" ("बच्चे की दादी को मिर्गी आती है", "खून
-# की रिपोर्ट आ गई", "खून दिखाया पर माँ आ रही है", "ब्लड प्रेशर 120/80 आया"). A split that shares
-# a word with the exact hit of another sign is not raised. [assumption: needs clinician review]
-_SPLIT_WEDGE = _folds(
-    (
-        # when, how long, how often
-        "दिन", "दिनों", "रात", "रातों", "सुबह", "शाम", "दोपहर", "सवेरे", "हफ्ते", "हफ्ता", "महीने",
-        "घंटे", "घंटा", "मिनट", "कल", "आज", "परसों", "पिछले", "पिछली", "पहले", "बाद", "तक", "से",
-        "में", "अब", "अभी", "तब", "सारा", "सारी", "सारे", "पूरा", "पूरी", "पूरे", "भर",
-        "लगातार", "कभी", "हमेशा", "हर", "रोज़", "रोज", "बार", "बीच", "एक", "दो", "तीन", "चार",
-        "पाँच", "छह", "सात", "आठ", "नौ", "दस", "कई", "आधा", "आधी", "ठीक", "तरह", "ढंग", "सही",
-        "अचानक", "दोबारा", "दुबारा", "दूसरे", "दूसरी", "तीसरे", "तीसरी", "अगले", "अगली", "अक्सर",
-        "लगभग", "करीब", "तकरीबन", "वापस", "बारी", "रह",
-        # how much, how
-        "भी", "ही", "तो", "थोड़ा", "थोड़ी", "सा", "सी", "कम", "ज़्यादा", "बहुत", "बिल्कुल", "बिलकुल",
-        "काफ़ी", "ज़रा", "जल्दी", "धीरे", "तेज़", "खूब", "बेहद", "घणा", "घणी", "घणे", "ज़ोर", "जोर",
-        "रुक", "कर", "भारी", "अधिक", "ढेर", "बस", "सिर्फ",
-        # how it looks
-        "काला", "काली", "काले", "लाल", "गुलाबी", "भूरा", "भूरी", "पीला", "पीली", "हरा", "हरी",
-        "गहरा", "गहरी", "हल्का", "हल्की", "हल्के", "गाढ़ा", "गाढ़ी", "पतला", "पतली", "ताज़ा",
-        "ताज़ी", "साफ़", "थक्के", "थक्कों", "थक्का", "बूँद", "बूँदें",
-        # where from, and to whom
-        "नीचे", "ऊपर", "अंदर", "बाहर", "पीछे", "आगे", "पेट", "कमर", "योनि", "को", "इनको", "उनको",
-        "उसको", "इसको", "इन्हें", "उन्हें", "उसे", "इसे",
-    )
-)  # fmt: skip
-MAX_UNKNOWN_WEDGE = 1  # a wedge may hold this many words that no list knows
+# A sign phrase split by words that no list foresees ("खून चार दिन से आ रहा है", "खून काला आ रहा है")
+# is a yellow "check", never silence (vocabulary: `lexicon.SPLIT_WEDGE`). An unknown word may sit
+# only in a phrase that ends in a verb, never in one that ends in a noun or an adjective ("आँखें
+# लाल") or holds a negator of its own ("बच्चा पी नहीं रहा"). Clause words, a joiner, a negator, a
+# copula, a finished verb and a blood-pressure cue stop the wedge for good.
 _NEGATED_KINDS = ("|inh", "|dia")  # phrases with a negator of their own: no unknown word inside
-_WEDGE_STOPS = (
-    (_BOUNDARIES - {fold("फिर")})
-    | _JOINERS
-    | _folds(("की", "का", "के", "कि", "ने", "है", "हैं", "था", "थी", "थे", "थीं"))
-    | _folds(
-        ("रिपोर्ट", "जाँच", "जांच", "टेस्ट", "सैंपल", "रिज़ल्ट", "नतीजा", "हीमोग्लोबिन", "एचबी", "वज़न",
-         "वजन", "वेट", "तापमान", "टेम्परेचर", "थर्मामीटर", "डिग्री", "प्रेशर", "प्रेसर", "चाप", "कोनी",
-         "कोणी", "सामान्य", "नॉर्मल", "नार्मल")
-    )
-    | CUE_ONE
-)  # fmt: skip
+_WEDGE_STOPS = (_BOUNDARIES - {fold("फिर")}) | _JOINERS | WEDGE_STOP_WORDS | CUE_ONE
 _PHIR, _SE = fold("फिर"), fold("से")  # "फिर से" is "again", it sits inside a phrase; "फिर" starts one
-# A phrase that counts or times by itself ("पैड हर घंटे", "पैड बार बार भीगा") says something else once
-# a number stands in it ("हर चार घंटे"): it is never split.
-_COUNTED = _folds(("हर", "घंटे", "घंटा", "मिनट", "बार"))
+# Two stops that sit in a wedge here: "बीती रात" (last night) is no blood pressure cue, and a के
+# right after a verb stem ("रुक रुक के") is the कर of "रुक रुक कर", never a genitive.
+_LAST, _KE = fold("बीती"), fold("के")
+_PART_OF_DAY = _folds(("रात", "शाम", "सुबह", "दोपहर"))
+_INTERMITTENT = _folds(("रुक", "थम"))
 
 
 @dataclass(frozen=True)
@@ -357,7 +321,7 @@ def _split_hits(
         taken[owner].update(range(hit.start_tok, hit.end_tok))
     block_spans = [(hit.start_tok, hit.end_tok) for (_, kind), hit in found if kind == "block"]
     phrases = {
-        f"{sign.id}|{kind}": [text for text in texts if not _is_counted(text)]
+        f"{sign.id}|{kind}": [text for text in texts if not is_counted(text)]
         for sign in signs
         for kind in ("hi", "inh", "dia")
         if (texts := getattr(sign, kind))
@@ -367,10 +331,7 @@ def _split_hits(
         (hit.start_tok, hit.end_tok) for (_, kind), hit in found if kind not in ("block", "term")
     ]
     numbers = {i for span in find_numbers(tokens) for i in range(span.start_tok, span.end_tok)}
-
-    def cost(i: int) -> int | None:
-        return _wedge_cost(tokens, numbers, i)
-
+    cost = partial(_wedge_cost, tokens, numbers)
     open_forms = {key: texts for key, texts in phrases.items() if not key.endswith(_NEGATED_KINDS)}
     known = match_split(tokens, phrases, MAX_SPLIT_WORDS, cost, 0)
     seen = {(hit.key, hit.start_tok, hit.end_tok) for hit in known}
@@ -385,9 +346,8 @@ def _split_hits(
         span = range(hit.start_tok, hit.end_tok)
         if not taken[owner].isdisjoint(span):
             continue
-        if kind == "term" and any(s < hit.end_tok and hit.start_tok < e for s, e in block_spans):
-            continue
-        if kind != "term" and any(s < hit.end_tok and hit.start_tok < e for s, e in exact_signs):
+        blockers = block_spans if kind == "term" else exact_signs
+        if any(s < hit.end_tok and hit.start_tok < e for s, e in blockers):
             continue
         item = _Hit(
             owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix, True
@@ -396,27 +356,32 @@ def _split_hits(
     return hits
 
 
-def _is_counted(phrase: str) -> bool:
-    return any(fold(word.rstrip("*")) in _COUNTED for word in phrase.split())
+def _joins_wedge(tokens: Sequence[Token], i: int) -> bool:
+    """A stop elsewhere that sits in a wedge here: "बीती रात", and the के of "रुक रुक के"."""
+    word = tokens[i].fold
+    if word == _LAST:
+        return i + 1 < len(tokens) and tokens[i + 1].fold in _PART_OF_DAY
+    return word == _KE and i > 0 and tokens[i - 1].fold in _INTERMITTENT
 
 
 def _wedge_cost(tokens: Sequence[Token], numbers: Collection[int], i: int) -> int | None:
     """What the token at `i` costs inside the wedge of a split sign phrase: `None` when it may not
     sit there (it starts another clause or part of the sentence, see `_WEDGE_STOPS`), 0 for a word
-    of `_SPLIT_WEDGE` and for a number, 1 for any other word."""
+    of `SPLIT_WEDGE` and for a number, 1 for any other word."""
     token = tokens[i]
     if token.fold == _PHIR:
         return 0 if i + 1 < len(tokens) and tokens[i + 1].fold == _SE else None
+    if _joins_wedge(tokens, i):
+        return 0
     if token.fold in _WEDGE_STOPS or is_negator(tokens, i) or ends_with_verb(token):
         return None
-    return 0 if token.fold in _SPLIT_WEDGE or i in numbers else 1
+    return 0 if token.fold in SPLIT_WEDGE or i in numbers else 1
 
 
 def _ends_in_verb(tokens: Sequence[Token], hit: PhraseHit) -> bool:
-    """A split phrase ends in a verb when its last word is a verb form, a copula, or a verb stem
-    ("आ*", "निकल*") with an auxiliary after it. Only then may an unknown word be wedged in: "खून
-    काला आ रहा है" is the same sentence as "खून आ रहा है", but an unknown noun in front of a noun or an
-    adjective ("बेजान खिलौने बच्चे", "आँखें खून से लाल") makes another phrase."""
+    """A split phrase ends in a verb when its last word is a verb form or a copula, or a verb stem
+    ("आ*", "निकल*") with an auxiliary after it: "खून काला आ रहा है" says "खून आ रहा है", but an
+    unknown word in front of a noun or an adjective ("आँखें खून से लाल") makes another phrase."""
     last = tokens[hit.end_tok - 1]
     if ends_with_verb(last) or last.fold in PRESENT_COPULAS:
         return True
@@ -739,6 +704,8 @@ def _read(
         if index in negators_of:
             reason = _negated_reason(tokens, clause, hit, negators_of[index], index in unclear_hits)
             readings.append(_Reading(hit, True, reason))
+        elif hit.split and hit.start_tok in opened:  # "न X है न Y है": the second न denies Y too
+            readings.append(_Reading(hit, True, _negated_reason(tokens, clause, hit, (), False)))
         else:
             reason = _check_reason(tokens, clause, hit, active, loose, opened)
             readings.append(_Reading(hit, False, reason))
