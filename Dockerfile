@@ -29,6 +29,7 @@ RUN pip install -r requirements-dev.txt \
 COPY models ./models
 COPY app ./app
 COPY fixtures ./fixtures
+COPY scripts ./scripts
 COPY tests ./tests
 CMD ["python", "-m", "pytest", "-q", "--ignore=tests/e2e", "--ignore=tests/meta"]
 
