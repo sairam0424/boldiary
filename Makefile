@@ -95,3 +95,8 @@ eval-external: ; $(PY) python scripts/eval_external.py run --url http://localhos
 .PHONY: eval-docs
 
 eval-docs: ; $(PY) python scripts/eval_docs.py render && $(PY) python scripts/eval_docs.py apply README.md docs/deck/deck.md
+
+# T21: one command that runs every local check
+.PHONY: verify
+
+verify: lint types unit golden jstest guard-tests check-repo
