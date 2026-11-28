@@ -1,0 +1,10 @@
+{
+  "id": "312-fetal-movement-loanword",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बेबी का मूवमेंट नहीं हो रहा दो दिन से",
+  "gloss": "baby movement absent for two days, loanword",
+  "red": [
+    "ANC_NO_FETAL_MOVEMENT"
+  ]
+}

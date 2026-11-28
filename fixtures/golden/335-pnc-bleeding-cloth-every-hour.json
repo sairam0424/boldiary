@@ -1,0 +1,10 @@
+{
+  "id": "335-pnc-bleeding-cloth-every-hour",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "कपड़ा हर घंटे बदलना पड़ रहा है",
+  "gloss": "cloth must be changed every hour",
+  "red": [
+    "PNC_HEAVY_BLEEDING"
+  ]
+}

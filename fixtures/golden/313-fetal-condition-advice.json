@@ -1,0 +1,10 @@
+{
+  "id": "313-fetal-condition-advice",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "अगर बच्चा हिलना बंद कर दे तो फौरन अस्पताल आना",
+  "gloss": "advice: if the baby stops moving, come to hospital",
+  "check": [
+    "ANC_NO_FETAL_MOVEMENT"
+  ]
+}

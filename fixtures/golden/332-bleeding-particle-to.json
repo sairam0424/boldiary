@@ -1,0 +1,10 @@
+{
+  "id": "332-bleeding-particle-to",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून तो आ रहा है पर थोड़ा सा",
+  "gloss": "bleeding is there but only a little",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

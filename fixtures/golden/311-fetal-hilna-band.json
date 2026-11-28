@@ -1,0 +1,10 @@
+{
+  "id": "311-fetal-hilna-band",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पेट में बच्चे का हिलना बंद है दो घंटे से",
+  "gloss": "baby has stopped moving for two hours",
+  "red": [
+    "ANC_NO_FETAL_MOVEMENT"
+  ]
+}

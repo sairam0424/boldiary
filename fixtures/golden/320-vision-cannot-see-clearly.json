@@ -1,0 +1,10 @@
+{
+  "id": "320-vision-cannot-see-clearly",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "साफ़ दिखाई नहीं दे रहा इनको",
+  "gloss": "she cannot see clearly",
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

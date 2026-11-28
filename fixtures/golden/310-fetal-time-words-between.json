@@ -1,0 +1,10 @@
+{
+  "id": "310-fetal-time-words-between",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बच्चा आज सुबह से पेट में हिला नहीं",
+  "gloss": "baby has not moved since this morning, time words between",
+  "red": [
+    "ANC_NO_FETAL_MOVEMENT"
+  ]
+}

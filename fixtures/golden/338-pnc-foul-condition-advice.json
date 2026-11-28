@@ -1,0 +1,10 @@
+{
+  "id": "338-pnc-foul-condition-advice",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "अगर बदबूदार पानी आए तो छुपाना मत",
+  "gloss": "advice: if foul water comes, do not hide it",
+  "check": [
+    "PNC_FOUL_DISCHARGE"
+  ]
+}

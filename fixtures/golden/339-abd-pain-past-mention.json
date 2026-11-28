@@ -1,0 +1,10 @@
+{
+  "id": "339-abd-pain-past-mention",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दो दिन पहले पेट का दर्द बहुत था अब ठीक है",
+  "gloss": "belly pain was severe two days ago, fine now",
+  "check": [
+    "ANC_SEVERE_ABD_PAIN"
+  ]
+}

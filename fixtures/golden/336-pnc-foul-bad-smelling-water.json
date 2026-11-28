@@ -1,0 +1,10 @@
+{
+  "id": "336-pnc-foul-bad-smelling-water",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "नीचे से बदबूदार पानी आ रहा है",
+  "gloss": "foul-smelling water from below after delivery",
+  "red": [
+    "PNC_FOUL_DISCHARGE"
+  ]
+}

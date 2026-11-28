@@ -1,0 +1,10 @@
+{
+  "id": "315-abd-pain-lower-part-strong",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पेट के निचले हिस्से में तेज़ दर्द उठ रहा है",
+  "gloss": "strong pain in the lower belly",
+  "red": [
+    "ANC_SEVERE_ABD_PAIN"
+  ]
+}

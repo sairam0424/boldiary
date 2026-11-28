@@ -1,0 +1,10 @@
+{
+  "id": "322-swelling-edema-loanword",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पैरों में एडीमा दिख रहा है",
+  "gloss": "edema visible in the legs, medical word",
+  "red": [
+    "ANC_SWELLING"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "318-headache-forehead-unbearable",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "माथे में असहनीय दर्द है",
+  "gloss": "unbearable pain in the forehead",
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

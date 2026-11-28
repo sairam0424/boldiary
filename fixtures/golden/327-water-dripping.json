@@ -1,0 +1,10 @@
+{
+  "id": "327-water-dripping",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "नीचे से पानी टपक रहा है बहू के",
+  "gloss": "water dripping from below",
+  "red": [
+    "ANC_WATER_LEAKING"
+  ]
+}

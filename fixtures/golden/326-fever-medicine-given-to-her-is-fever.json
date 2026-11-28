@@ -1,0 +1,10 @@
+{
+  "id": "326-fever-medicine-given-to-her-is-fever",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बहू को बुखार की दवा दी है",
+  "gloss": "gave fever medicine to the daughter-in-law",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

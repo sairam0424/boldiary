@@ -1,0 +1,10 @@
+{
+  "id": "321-swelling-ankles-puffed",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "टखने फूल गए हैं बहू के",
+  "gloss": "her ankles have swelled",
+  "red": [
+    "ANC_SWELLING"
+  ]
+}

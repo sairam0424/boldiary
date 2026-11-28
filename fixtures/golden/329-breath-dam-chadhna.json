@@ -1,0 +1,10 @@
+{
+  "id": "329-breath-dam-chadhna",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सीढ़ी चढ़ते ही दम चढ़ने लगता है",
+  "gloss": "out of breath on climbing stairs",
+  "red": [
+    "ANC_BREATHLESS"
+  ]
+}
