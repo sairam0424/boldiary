@@ -1,0 +1,10 @@
+{
+  "id": "092-vision-reduced",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "कम दिखाई दे रहा है",
+  "gloss": "cannot see well",
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "090-newborn-ribs-moving",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "पसलियाँ चल रही हैं",
+  "gloss": "chest indrawing",
+  "red": [
+    "NB_BREATHING"
+  ]
+}

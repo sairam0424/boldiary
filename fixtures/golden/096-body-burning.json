@@ -1,0 +1,10 @@
+{
+  "id": "096-body-burning",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "शरीर तप रहा है",
+  "gloss": "body is burning hot",
+  "red": [
+    "ANC_FEVER"
+  ]
+}

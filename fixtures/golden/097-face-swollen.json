@@ -1,0 +1,10 @@
+{
+  "id": "097-face-swollen",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "चेहरा सूज गया है",
+  "gloss": "face is swollen",
+  "red": [
+    "ANC_SWELLING"
+  ]
+}

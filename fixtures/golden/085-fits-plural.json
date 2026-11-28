@@ -1,0 +1,10 @@
+{
+  "id": "085-fits-plural",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "दौरे पड़ रहे हैं",
+  "gloss": "fits are happening",
+  "red": [
+    "ANC_FITS"
+  ]
+}

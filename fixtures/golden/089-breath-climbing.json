@@ -1,0 +1,10 @@
+{
+  "id": "089-breath-climbing",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सांस चढ़ रही है",
+  "gloss": "breathless",
+  "red": [
+    "ANC_BREATHLESS"
+  ]
+}

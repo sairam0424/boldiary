@@ -1,0 +1,10 @@
+{
+  "id": "082-bleeding-flowing",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून बह रहा है",
+  "gloss": "blood is flowing",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

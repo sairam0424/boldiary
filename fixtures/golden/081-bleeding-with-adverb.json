@@ -1,0 +1,10 @@
+{
+  "id": "081-bleeding-with-adverb",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून बहुत आ रहा है",
+  "gloss": "bleeding, a lot",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

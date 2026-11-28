@@ -1,0 +1,10 @@
+{
+  "id": "083-bleeding-since-yesterday",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून कल से निकल रहा है",
+  "gloss": "blood coming out since yesterday",
+  "red": [
+    "ANC_BLEEDING"
+  ]
+}

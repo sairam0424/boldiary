@@ -1,0 +1,10 @@
+{
+  "id": "095-child-not-waking",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा जगाने पर भी नहीं उठता",
+  "gloss": "child does not rouse even when woken",
+  "red": [
+    "CH_LETHARGIC"
+  ]
+}

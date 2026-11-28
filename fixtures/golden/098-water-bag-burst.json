@@ -1,0 +1,10 @@
+{
+  "id": "098-water-bag-burst",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पानी की थैली फट गई",
+  "gloss": "the water bag has burst",
+  "red": [
+    "ANC_WATER_LEAKING"
+  ]
+}

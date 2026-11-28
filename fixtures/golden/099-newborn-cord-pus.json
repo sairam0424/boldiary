@@ -1,0 +1,10 @@
+{
+  "id": "099-newborn-cord-pus",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "नाल से पस है",
+  "gloss": "pus at the cord",
+  "red": [
+    "NB_CORD_PUS"
+  ]
+}

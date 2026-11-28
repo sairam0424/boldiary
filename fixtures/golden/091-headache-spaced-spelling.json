@@ -1,0 +1,10 @@
+{
+  "id": "091-headache-spaced-spelling",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "सिर में तेज दर्द है",
+  "gloss": "severe headache",
+  "red": [
+    "ANC_HEADACHE_VISION"
+  ]
+}
