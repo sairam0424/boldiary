@@ -8,6 +8,7 @@ import { STATE_TEXT_KEY, WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
+import { applyReply as runReply } from "./modules/reply-flow.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
@@ -18,9 +19,7 @@ import {
 import {
   AUTO_READBACK_DELAY_MS,
   formatTimer,
-  mergeDanger,
   pushLevel,
-  replyAction,
   rowsFromRecord,
   sampleControls,
   voiceTurnAllowed,
@@ -456,39 +455,26 @@ async function onTypedReply(text) {
 
 // ---- replies: voice, sample and typed all end here ----
 
-async function applyReply(reply, via) {
-  const { action, toastKey } = replyAction(reply.command);
-  if (action === "patch") {
-    await applyPatch(reply);
-    return;
-  }
-  if (action === "confirm") {
-    await saveVisit(via);
-    return;
-  }
-  if (toastKey) ui.showToast(model.t(toastKey));
-  if (action === "stop") player.stop();
-  backToAwaiting();
-}
-
-async function applyPatch(reply) {
-  const { draft } = model;
-  const seq = draftSeq;
-  update({
-    draft: {
-      ...draft,
-      record: reply.record,
-      red: reply.red,
-      missing: reply.missing,
-      danger: mergeDanger(draft.danger, reply.record.danger_signs),
-    },
-    corrections: model.corrections + 1,
-  });
-  renderDraft();
-  ui.flashRows(reply.changed);
-  if (reply.speak && (!(await speak(reply.speak)) || seq !== draftSeq)) return;
-  backToAwaiting();
-}
+// What each step of a reply does to the page; the order of the steps lives in modules/reply-flow.js.
+const replyIo = {
+  getDraft: () => model.draft,
+  seq: () => draftSeq,
+  adopt(draft, { counted }) {
+    update({
+      draft,
+      ...(counted ? { corrections: model.corrections + 1 } : {}),
+    });
+    saveAlert.clear(); // an edit: this is no longer the draft that failed to save
+    renderDraft();
+  },
+  flash: (fields) => ui.flashRows(fields),
+  speak,
+  toast: (key) => ui.showToast(model.t(key)),
+  stopSpeech: () => player.stop(),
+  save: (via) => saveVisit(via),
+  backToAwaiting,
+};
+const applyReply = (reply, via) => runReply(reply, via, replyIo);
 
 async function saveVisit(via) {
   const { draft } = model;
