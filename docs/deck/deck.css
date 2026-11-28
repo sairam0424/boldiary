@@ -1,0 +1,5 @@
+@font-face{font-family:"NotoDev";src:url("fonts/NotoSansDevanagari-subset.woff2") format("woff2");font-weight:100 900}
+@page{size:A4;margin:16mm}
+body{font-family:"NotoDev",sans-serif;font-size:11pt;line-height:1.45}
+h2{break-before:page;font-size:18pt} h2:first-of-type{break-before:avoid}
+table{border-collapse:collapse;font-size:9pt} td,th{border:1px solid #999;padding:3px 5px;vertical-align:top}
