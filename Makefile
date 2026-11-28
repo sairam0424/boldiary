@@ -65,3 +65,8 @@ eval-numbers: ; $(PY) python -m scripts.eval_numbers $(ARGS)
 .PHONY: eval-nlu
 
 eval-nlu: ; $(PY) python scripts/eval_nlu.py $(ARGS)
+
+# E1
+.PHONY: eval-speech
+
+eval-speech: ; $(PY) python scripts/eval_speech.py --url http://localhost:3000 $(ARGS)
