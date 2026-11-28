@@ -1,6 +1,6 @@
 {
   "about": "Scripted utterances for scripts/eval_speech.py. Text only and fictional: no real patient, no real speaker. Audio is made at run time by the app's own synthetic voice and is never stored.",
-  "golden_rule": "A golden entry names a golden case; its transcript and expectations are read from fixtures/golden at load time. Eligible: mode is report; the transcript has no ASCII or Devanagari digit; 3 to 25 words; no prev_transcript; the gloss does not mention hear, heard, misheard or engine; the visit type is antenatal, newborn or child. Chosen from the eligible cases in id order: every case with expect.bp (role bp); red positives, 12 per visit-type family, evenly spaced through that family's id-sorted list (role red); every case with a negated symptom and no red code (role negated); 12 cases with no red, check, negated symptom or blood pressure, evenly spaced (role clean). A case whose words repeat an earlier entry is listed under dropped.",
+  "golden_rule": "A golden entry names a golden case; its transcript and expectations are read from fixtures/golden at load time. Eligible: mode is report; the transcript has no ASCII or Devanagari digit; 3 to 25 words; no prev_transcript; the gloss does not mention hear, heard, misheard or engine; the visit type is antenatal, newborn or child. Chosen from the eligible cases in id order: every case with expect.bp (role bp); red positives, 12 per visit-type family, evenly spaced through that family's id-sorted list (role red); every case with a negated symptom and no red code (role negated); 11 cases with no red, check, negated symptom or blood pressure, evenly spaced (role clean; the 12th, 234-hb-clock-time, was trimmed so the corpus stays at 70 golden entries after round three added the blood-pressure case 284, and every blood-pressure case is kept). A case whose words repeat an earlier entry is listed under dropped.",
   "dropped": [
     {
       "id": "175-fever-not-at-all",
@@ -54,6 +54,10 @@
     },
     {
       "id": "221-bp-words-before-cue",
+      "role": "bp"
+    },
+    {
+      "id": "284-bp-words-count-noun-normal",
       "role": "bp"
     },
     {
@@ -282,10 +286,6 @@
     },
     {
       "id": "228-ifa-di-nahin-gai",
-      "role": "clean"
-    },
-    {
-      "id": "234-hb-clock-time",
       "role": "clean"
     }
   ],
