@@ -55,3 +55,8 @@ e2e: stack-up
 .PHONY: real-clips
 
 real-clips: ; $(PY) python scripts/real_clips.py --url http://localhost:3000
+
+# E2b
+.PHONY: eval-numbers
+
+eval-numbers: ; $(PY) python -m scripts.eval_numbers $(ARGS)
