@@ -1,0 +1,13 @@
+{
+  "id": "442-bp-cue-word-weight-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "नीति वजन साठ किलो",
+  "gloss": "a cue-like word before a weight: the weight is read, no pressure",
+  "expect": {
+    "weight_kg": 60.0
+  },
+  "null": [
+    "bp"
+  ]
+}

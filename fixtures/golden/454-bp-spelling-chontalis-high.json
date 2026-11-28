@@ -1,0 +1,16 @@
+{
+  "id": "454-bp-spelling-chontalis-high",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ चौंतालीस बटा अठासी",
+  "gloss": "forty-four and eighty-eight in the engine's spellings with a clear connector: a certain reading with the check",
+  "expect": {
+    "bp": [
+      144,
+      88
+    ]
+  },
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

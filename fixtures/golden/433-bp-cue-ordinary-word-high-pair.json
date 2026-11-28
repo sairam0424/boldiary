@@ -1,0 +1,19 @@
+{
+  "id": "433-bp-cue-ordinary-word-high-pair",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "नीति एक सौ पचास बटा एक सौ दस",
+  "gloss": "the engine wrote an ordinary word for the cue, then a high pair: an uncertain reading with the check",
+  "expect": {
+    "bp": [
+      150,
+      110
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

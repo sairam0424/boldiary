@@ -1,0 +1,16 @@
+{
+  "id": "437-bp-cue-word-numbers-in-a-row",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पीपी एक सौ बारह छिहत्तर",
+  "gloss": "the engine wrote a cue-like word, then two numbers in a row with no connector: an uncertain reading",
+  "expect": {
+    "bp": [
+      112,
+      76
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "455-bp-spelling-biyasi",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बत्तीस बटा बियासी",
+  "gloss": "eighty-two in a spelling the engine writes: a certain reading",
+  "expect": {
+    "bp": [
+      132,
+      82
+    ]
+  }
+}

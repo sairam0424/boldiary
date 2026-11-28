@@ -1,0 +1,13 @@
+{
+  "id": "450-saath-after-a-certain-pair-control",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी 120 बटा 80 बच्चे के साथ",
+  "gloss": "an ordinary saath after a complete pair changes nothing: the reading stays certain",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

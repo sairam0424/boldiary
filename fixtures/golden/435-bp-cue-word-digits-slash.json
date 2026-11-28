@@ -1,0 +1,16 @@
+{
+  "id": "435-bp-cue-word-digits-slash",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीती 112/72",
+  "gloss": "a cue-like word before digits with a slash: an uncertain reading",
+  "expect": {
+    "bp": [
+      112,
+      72
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

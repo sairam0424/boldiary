@@ -1,0 +1,16 @@
+{
+  "id": "448-bp-sa-for-sau",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सा तीस बटा अस्सी",
+  "gloss": "a hundred heard as sa between one and thirty: an uncertain 130 over 80",
+  "expect": {
+    "bp": [
+      130,
+      80
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

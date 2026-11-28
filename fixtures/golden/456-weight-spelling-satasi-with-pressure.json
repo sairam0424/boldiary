@@ -1,0 +1,14 @@
+{
+  "id": "456-weight-spelling-satasi-with-pressure",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "वजन सतासी किलो बीपी एक सौ बीस बटा अस्सी",
+  "gloss": "eighty-seven in a spelling the engine writes, as a weight, then a clear pressure",
+  "expect": {
+    "weight_kg": 87.0,
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

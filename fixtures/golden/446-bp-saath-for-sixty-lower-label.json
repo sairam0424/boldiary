@@ -1,0 +1,16 @@
+{
+  "id": "446-bp-saath-for-sixty-lower-label",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी ऊपर का एक सौ बीस नीचे का साथ",
+  "gloss": "sixty heard as saath after the lower label: an uncertain 120 over 60",
+  "expect": {
+    "bp": [
+      120,
+      60
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "447-bp-saath-completes-the-hundred",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ साथ बटा नब्बे",
+  "gloss": "the engine wrote saath after a hundred, before the connector: one hundred sixty, uncertain, with the check",
+  "expect": {
+    "bp": [
+      160,
+      90
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ],
+  "check": [
+    "ANC_HIGH_BP"
+  ]
+}

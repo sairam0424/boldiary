@@ -9,7 +9,10 @@ taken. `find_bp` reads the words after each blood pressure cue:
 * the LAST readable reading is the current one; an earlier one stays in the transcript, and the
   value is marked uncertain because two readings were spoken;
 * numbers that belong to something else (a unit follows, a "no" or another field's cue stands in
-  between) are never taken, so "बीपी नहीं लिया वजन 65 किलो" leaves the weight alone.
+  between) are never taken, so "बीपी नहीं लिया वजन 65 किलो" leaves the weight alone;
+* what a speech engine writes for the cue (बीती, नीति, बीपीओ, "ब्लड परेशर") counts as a cue only
+  beside a plausible pair, and a word it writes for a number (साथ for साठ) is read as that number
+  only where a blood pressure says one; both readings are always uncertain.
 
 What was heard is kept apart from the value: a systolic of 140 or more with no usable diastolic, a
 swapped pair, or a bare "बीपी हाई है" still raises the yellow check (`bp_check`) although the value
@@ -18,13 +21,13 @@ stays empty. Pure functions, standard library and the modules of this package on
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from app.domain.danger import FlagHit, bp_flag, bp_heard_high_flag, bp_said_high_flag
 from app.domain.normalize import Token, fold, normalize
-from app.domain.numerals import COUNT_NOUNS, NumberSpan
+from app.domain.numerals import COUNT_NOUNS, NumberSpan, find_numbers
 from app.domain.schema import BP, Fld
 
 
@@ -97,6 +100,41 @@ _BEFORE_GAP = 2  # ... and the words allowed between that reading and the cue ("
 _HIGH_REACH = 3  # "हाई" must follow the cue this closely
 _DENIAL_REACH = 2  # tokens after "हाई" in which a "नहीं" still denies it
 
+# What a speech engine writes for the cue when it mishears it (one synthetic voice; assumption:
+# needs a native check on real recordings): two letter names (बीती is बी and ती; `fold` joins short
+# and long vowels), a sound after them (बीपीओ), transliterations of "ब्लड प्रेशर" and look-alikes.
+# Each counts as a cue only beside a plausible pair of numbers (`_is_evidence`), else it is a word.
+_SPOKEN_HEADS = ("बी", "वी", "डी", "पी", "नी")  # a letter name, said first; भी is no word apart
+_CUE_ENDS = ("पी", "बी", "टी", "ती", "डी")  # ... and the letter name said second
+_CUE_TAILS = ("ओ", "ए", "ई", "आ", "एस")  # a sound after them
+_PHRASES = (  # ब्लड प्रेशर and रक्त चाप as the engine may write them, in two words or one
+    *((blood, pressure) for blood in ("ब्लड", "ब्लेड", "बल्ड", "ब्लर", "ब्लंड")
+      for pressure in ("प्रेशर", "प्रेसर", "परेशर", "पेशर", "प्रेशार", "प्रेशन", "प्रेस")),
+    ("रक्त", "चाप"), ("रक्त", "चाब"),
+)  # fmt: skip
+_RUNS = tuple(head + end for head in ("भी", *_SPOKEN_HEADS) for end in _CUE_ENDS)
+_CUE_ONE = _keys(
+    *_RUNS, *(run + tail for run in _RUNS for tail in _CUE_TAILS),
+    *(first + second for first, second in _PHRASES), "बीप", "बीपे",
+)  # fmt: skip
+_CUE_TWO = frozenset(
+    (fold(normalize(first)), fold(normalize(second)))
+    for first, second in (*((h, e) for h in _SPOKEN_HEADS for e in _CUE_ENDS), *_PHRASES)
+)
+# Pair evidence: systolic 70 to 260 over diastolic 40 to 150, at least ten apart, starting within
+# `_DOUBTFUL_REACH` words of the cue (or ending right before it), no "no" or other cue in between.
+_PAIR_SYS, _PAIR_DIA, _PAIR_GAP = (70, 260), (40, 150), 10
+_DOUBTFUL_REACH = 3
+
+# A word the engine writes for a number word, and the word it stands for (a closed list, one
+# synthetic voice). It is read so ONLY where a blood pressure says that number (`_number_word_for`):
+# साथ is an ordinary word and सा a particle everywhere else.
+_HUNDRED_WORD = "सौ"
+_HEARD_AS_NUMBER = {fold(normalize("साथ")): "साठ", fold(normalize("सा")): _HUNDRED_WORD}
+# After a first number with no connector the word must end the sentence: "बीपी नब्बे साथ है", but
+# "साथ में" and "के साथ" are the ordinary word.
+_SENTENCE_CLOSERS = _keys("है", "हैं", "था", "थी", "और")
+
 
 class Parsed(Protocol):
     """What the reader needs of a parsed utterance (`extract._Utterance` has it)."""
@@ -136,6 +174,7 @@ class _Reading:
     joined: bool  # a connector or labels said which is which
     at: int  # token where it starts, to keep readings in speaking order
     span: tuple[int, int]  # text offsets of the connector, the quote of a reading with no number
+    guessed: bool = False  # found beside a doubtful cue: never certain
 
 
 def _in(value: float, bounds: tuple[int, int]) -> bool:
@@ -158,18 +197,20 @@ def _systolic(u: Parsed, index: int) -> tuple[float, int, bool]:
     return number.value, number.start, number.uncertain
 
 
-def _evaluate(u: Parsed, reading: _Reading) -> tuple[Fld[BP], Heard]:
-    """The field one reading gives, and what it let us hear."""
+def _evaluate(u: _View, reading: _Reading) -> tuple[Fld[BP], Heard]:
+    """The field one reading gives, and what it let us hear. It is uncertain when no connector or
+    label said which number is which, when a doubtful cue or a word heard as a number is in it."""
     sys_value = dia_value = None
-    uncertain = not reading.joined
+    uncertain = not reading.joined or reading.guessed
     start, end = reading.span
     if reading.left is not None:
         sys_value, start, sys_uncertain = _systolic(u, reading.left)
         end = u.numbers[reading.left].end
-        uncertain = uncertain or sys_uncertain
+        uncertain = uncertain or sys_uncertain or u.holds_guess(u.numbers[reading.left])
     if reading.right is not None:
         number = u.numbers[reading.right]
-        dia_value, uncertain = number.value, uncertain or number.uncertain
+        dia_value = number.value
+        uncertain = uncertain or number.uncertain or u.holds_guess(number)
         start = start if reading.left is not None else number.start
         end = number.end
     quote = u.quote(start, end)
@@ -512,14 +553,6 @@ def _said_high(u: Parsed, cue: int, hi: int) -> Heard | None:
     return None
 
 
-def _cue_regions(u: Parsed) -> list[tuple[int, int, int]]:
-    """(cue, first token after it, end token) for each blood pressure cue; a region ends at the
-    next cue."""
-    cues = [i for i, token in enumerate(u.canon) if token.canon == _BP_CUE]
-    ends = [*cues[1:], len(u.canon)]
-    return [(c, c + 1, min(e, c + 1 + _READING_REACH)) for c, e in zip(cues, ends, strict=False)]
-
-
 def _current(evaluated: Sequence[tuple[Fld[BP], Heard]], unread: Sequence[Heard]) -> Fld[BP]:
     """The last readable reading (uncertain when several were said); else an empty uncertain
     field with the words of the last one; else what was heard with no value ("बीपी हाई है", a pair
@@ -533,25 +566,206 @@ def _current(evaluated: Sequence[tuple[Fld[BP], Heard]], unread: Sequence[Heard]
     return evaluated[-1][0]
 
 
-def find_bp(u: Parsed, used: set[int]) -> BpResult:
-    """The blood pressure of the utterance and what was heard of it; the numbers read are added to
-    `used` so no other field takes them."""
+# --- doubtful cues and words heard as numbers -----------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Cue:
+    first: int  # first token of the cue
+    end: int  # the token after its last word
+    guessed: bool = False  # a confusable that pair evidence turned into a cue
+
+
+@dataclass(frozen=True)
+class _View:
+    """The utterance as the reader sees it: the same tokens, with a word the engine wrote for a
+    number put back as that number inside the stretch of a cue (`guessed` holds their positions)."""
+
+    canon: tuple[Token, ...]
+    numbers: tuple[NumberSpan, ...]
+    by_start: Mapping[int, int]
+    by_end: Mapping[int, int]
+    guessed: frozenset[int]
+    quote: Callable[[int, int], str]
+
+    def holds_guess(self, number: NumberSpan) -> bool:
+        return any(number.start_tok <= at < number.end_tok for at in self.guessed)
+
+
+@dataclass(frozen=True)
+class _Scan:
+    view: _View
+    readings: tuple[_Reading, ...]
+    unread: tuple[Heard, ...]
+    claimed: frozenset[int]
+    by_cue: Mapping[int, tuple[_Reading, ...]]  # the readings of each cue, by its first token
+
+
+def _key_at(u: Parsed, at: int) -> str | None:
+    return u.canon[at].key if 0 <= at < len(u.canon) else None
+
+
+def _after_first_number(u: Parsed, at: int, lo: int) -> NumberSpan | None:
+    """The number that ends right before token `at` when it is the first after the cue (its
+    stretch starts at `lo`) and starts near it."""
+    index = u.by_end.get(at)
+    first = next((i for i, number in enumerate(u.numbers) if number.start_tok >= lo), None)
+    if index is None or index != first or u.numbers[index].start_tok >= lo + _LONE_REACH:
+        return None
+    return u.numbers[index]
+
+
+def _is_diastolic_place(u: Parsed, at: int, lo: int) -> bool:
+    """Token `at` stands where the second number is said: right after a connector that follows a
+    number, after "नीचे का", or after the first number when that ends the sentence ("बीपी नब्बे
+    साथ है"); after a bare hundred ("एक सौ साथ") a connector may follow too."""
+    if _key_at(u, at - 1) in _CUELESS_CONNECTORS | {_UPPER} and u.by_end.get(at - 1) is not None:
+        return True
+    if _key_at(u, at - 1 - (_key_at(u, at - 1) in _LABEL_SUFFIXES)) == _LOWER:
+        return True
+    first = _after_first_number(u, at, lo)
+    if first is None:
+        return False
+    following = _key_at(u, at + 1)
+    if following is None or following in _SENTENCE_CLOSERS:
+        return True
+    hundreds = first.value >= 100 and first.value % 100 == 0
+    return hundreds and following in _CUELESS_CONNECTORS | {_LOWER}
+
+
+def _is_hundred_place(u: Parsed, at: int, lo: int) -> bool:
+    """Token `at` stands where "सौ" is said: after a first "एक" or "दो" and before the rest of
+    the number or a connector ("एक सा बीस बटा अस्सी")."""
+    first = _after_first_number(u, at, lo)
+    if first is None or first.value not in (1, 2):
+        return False
+    return u.by_start.get(at + 1) is not None or _key_at(u, at + 1) in _CUELESS_CONNECTORS
+
+
+def _number_word_for(u: Parsed, at: int, lo: int) -> str | None:
+    """The number word the token at `at` stands for in the stretch of a cue that starts at `lo`,
+    or None when it is no such word or does not stand where that number is said."""
+    token = u.canon[at]
+    word = None if token.canon is not None else _HEARD_AS_NUMBER.get(token.fold)
+    if word is None:
+        return None
+    place = _is_hundred_place if word == _HUNDRED_WORD else _is_diastolic_place
+    return word if place(u, at, lo) else None
+
+
+def _regions(cues: Sequence[_Cue], size: int) -> list[tuple[_Cue, int]]:
+    """Each cue with the end token of its stretch, real cues first. A real cue's stretch ends at
+    the next real cue, a doubtful one's at the next cue of any kind (or `_READING_REACH` on)."""
+    regions: list[tuple[_Cue, int]] = []
+    for cue in sorted(cues, key=lambda c: (c.guessed, c.first)):
+        stops = [c.first for c in cues if c.first > cue.first and (cue.guessed or not c.guessed)]
+        regions.append((cue, min(size, cue.end + _READING_REACH, *stops)))
+    return regions
+
+
+def _view_of(u: Parsed, cues: Sequence[_Cue]) -> _View:
+    """`u` with the words heard as numbers put back inside the stretches of the cues."""
+    tokens = list(u.canon)
+    guessed: set[int] = set()
+    for cue, hi in _regions(cues, len(tokens)):
+        for at in range(cue.end, hi):
+            word = _number_word_for(u, at, cue.end)
+            if word is not None:
+                text = normalize(word)
+                tokens[at] = replace(tokens[at], text=text, fold=fold(text))
+                guessed.add(at)
+    if not guessed:
+        return _View(tuple(u.canon), tuple(u.numbers), u.by_start, u.by_end, frozenset(), u.quote)
+    numbers = find_numbers(tokens)
+    by_start = {number.start_tok: i for i, number in enumerate(numbers)}
+    by_end = {number.end_tok: i for i, number in enumerate(numbers)}
+    return _View(tuple(tokens), tuple(numbers), by_start, by_end, frozenset(guessed), u.quote)
+
+
+def _scan(u: Parsed, cues: Sequence[_Cue]) -> _Scan:
+    """The readings beside every cue: real cues first, then the doubtful ones with what is left."""
+    view = _view_of(u, cues)
     claimed: set[int] = set()
     readings: list[_Reading] = []
     unread: list[Heard] = []
-    for cue, lo, hi in _cue_regions(u):
-        found = [*_labelled(u, lo, hi, claimed), *_joined(u, lo, hi, claimed)]
-        found = found or _implicit(u, lo, hi, claimed) or _before_cue(u, cue, claimed)
-        readings.extend(found)
-        if not found and (heard := _said_high(u, lo - 1, hi)) is not None:
+    by_cue: dict[int, tuple[_Reading, ...]] = {}
+    for cue, hi in _regions(cues, len(view.canon)):
+        found = [*_labelled(view, cue.end, hi, claimed), *_joined(view, cue.end, hi, claimed)]
+        found = (
+            found or _implicit(view, cue.end, hi, claimed) or _before_cue(view, cue.first, claimed)
+        )
+        if cue.guessed:
+            found = [replace(reading, guessed=True) for reading in found]
+        elif not found and (heard := _said_high(view, cue.end - 1, hi)) is not None:
             unread.append(heard)
-    loose, unplaced = _cueless(u, claimed)
-    readings.extend(loose)
-    unread.extend(unplaced)
+        by_cue[cue.first] = tuple(found)
+        readings.extend(found)
+    return _Scan(view, tuple(readings), tuple(unread), frozenset(claimed), by_cue)
+
+
+def _is_evidence(u: _View, cue: _Cue, reading: _Reading) -> bool:
+    """The reading beside a doubtful cue is a plausible pair, near the cue, that no date, count
+    or other field owns."""
+    if reading.left is None or reading.right is None:
+        return False
+    first, second = u.numbers[reading.left], u.numbers[reading.right]
+    sys_value, dia_value = _systolic(u, reading.left)[0], second.value
+    pair = _in(sys_value, _PAIR_SYS) and _in(dia_value, _PAIR_DIA)
+    if not (pair and sys_value - dia_value >= _PAIR_GAP and sys_value % 1 == 0 == dia_value % 1):
+        return False
+    if _is_date_or_count(u, reading.left, reading.right):
+        return False
+    if second.end_tok <= cue.first:  # said before the cue: `_before_cue` kept it close
+        return True
+    near = first.start_tok - cue.end <= _DOUBTFUL_REACH
+    return near and _first_stop(u, cue.end, first.start_tok) == first.start_tok
+
+
+def _doubtful_cues(u: Parsed) -> list[_Cue]:
+    """Where a word, or two words, of the closed cue lists stand (a real cue is one already)."""
+    found: list[_Cue] = []
+    at = 0
+    while at < len(u.canon):
+        token, pair = u.canon[at], u.canon[at + 1 : at + 2]
+        two = bool(pair) and (token.fold, pair[0].fold) in _CUE_TWO and pair[0].canon is None
+        width = 2 if two else int(token.fold in _CUE_ONE)
+        if width and token.canon is None:
+            found.append(_Cue(at, at + width, True))
+        at += width or 1
+    return found
+
+
+def _confirmed(u: Parsed, cues: Sequence[_Cue], doubtful: _Cue) -> bool:
+    """With `cues` already read, the doubtful cue has a plausible pair beside it."""
+    scan = _scan(u, [*cues, doubtful])
+    return any(_is_evidence(scan.view, doubtful, r) for r in scan.by_cue[doubtful.first])
+
+
+def _mark_used(u: Parsed, view: _View, claimed: set[int], used: set[int]) -> None:
+    """The numbers of `u` that the readings took, however the view joined them."""
+    for span in (view.numbers[index] for index in claimed):
+        inside = (
+            j for j, n in enumerate(u.numbers) if span.start_tok <= n.start_tok < span.end_tok
+        )
+        used.update(inside)
+
+
+def find_bp(u: Parsed, used: set[int]) -> BpResult:
+    """The blood pressure of the utterance and what was heard of it; the numbers read are added to
+    `used` so no other field takes them."""
+    cues = [_Cue(i, i + 1) for i, token in enumerate(u.canon) if token.canon == _BP_CUE]
+    for doubtful in _doubtful_cues(u):
+        if _confirmed(u, cues, doubtful):
+            cues.append(doubtful)
+    scan = _scan(u, cues)
+    claimed = set(scan.claimed)
+    loose, unplaced = _cueless(scan.view, claimed)
+    readings = [*scan.readings, *loose]
+    unread = [*scan.unread, *unplaced]
     numbered = [r for r in readings if r.left is not None or r.right is not None]
     ordered = sorted(numbered or readings[:1], key=lambda r: r.at)
-    evaluated = [_evaluate(u, reading) for reading in ordered]
-    used.update(claimed)
+    evaluated = [_evaluate(scan.view, reading) for reading in ordered]
+    _mark_used(u, scan.view, claimed, used)
     return BpResult(_current(evaluated, unread), (*(h for _, h in evaluated), *unread))
 
 

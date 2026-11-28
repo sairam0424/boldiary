@@ -1,0 +1,16 @@
+{
+  "id": "431-bp-cue-letter-names-labelled",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "डीपी ऊपर का एक सौ दस नीचे का सत्तर",
+  "gloss": "the cue heard as D P, the upar-neeche frame: an uncertain reading",
+  "expect": {
+    "bp": [
+      110,
+      70
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

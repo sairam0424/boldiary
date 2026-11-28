@@ -1,0 +1,16 @@
+{
+  "id": "432-bp-cue-trailing-sound-misheard-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपीओ एक सौ पंद्रह बता पचहत्तर",
+  "gloss": "the cue heard with a sound on its end and the connector heard as bata: an uncertain reading",
+  "expect": {
+    "bp": [
+      115,
+      75
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

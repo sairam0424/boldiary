@@ -1,0 +1,16 @@
+{
+  "id": "444-bp-saath-for-sixty-after-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ बीस बटा साथ",
+  "gloss": "sixty heard as the word saath right after the connector: an uncertain 120 over 60",
+  "expect": {
+    "bp": [
+      120,
+      60
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

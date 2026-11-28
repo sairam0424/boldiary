@@ -1,0 +1,16 @@
+{
+  "id": "445-bp-saath-for-sixty-misheard-connector",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीपी एक सौ दस बता साथ है",
+  "gloss": "sixty heard as saath after a misheard connector: an uncertain 110 over 60",
+  "expect": {
+    "bp": [
+      110,
+      60
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

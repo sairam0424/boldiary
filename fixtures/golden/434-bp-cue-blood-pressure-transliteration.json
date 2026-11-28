@@ -1,0 +1,16 @@
+{
+  "id": "434-bp-cue-blood-pressure-transliteration",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "ब्लड परेशर एक सौ चौबीस बटा छियासी",
+  "gloss": "a transliteration of blood pressure in the engine's spelling: an uncertain reading",
+  "expect": {
+    "bp": [
+      124,
+      86
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}

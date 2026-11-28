@@ -1,0 +1,13 @@
+{
+  "id": "443-bp-real-cue-stays-certain",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बीबी की बीपी एक सौ बीस बटा अस्सी है",
+  "gloss": "a cue-like word the engine wrote beside a real cue: the reading stays certain",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  }
+}

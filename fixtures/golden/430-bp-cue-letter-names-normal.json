@@ -1,0 +1,16 @@
+{
+  "id": "430-bp-cue-letter-names-normal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आज की जाँच में बीबी एक सौ बीस बटा अस्सी है",
+  "gloss": "a letter-name cue heard for the blood pressure cue, a plausible pair: an uncertain reading, no check",
+  "expect": {
+    "bp": [
+      120,
+      80
+    ]
+  },
+  "uncertain": [
+    "bp"
+  ]
+}
