@@ -9,7 +9,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from collections.abc import AsyncIterator
+import threading
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import partial
@@ -26,6 +27,7 @@ from app.api import api_router, install_error_handlers
 from app.config import Settings, load_settings
 from app.domain.beneficiaries import load_roster
 from app.domain.dates import IST
+from app.domain.extract import extract
 from app.health import PROBE_METHODS, ReadinessRegistry, SessionCounter, current_rss_mb
 from app.security import install_security
 from app.store import DB_FILE, Store, StoreError
@@ -40,6 +42,11 @@ UNREGISTERED = "unavailable"
 REVALIDATE = "no-cache"  # keep a copy, but ask the server whether it is still current on every use
 # The image's Python does not know every font type, so the types are named here.
 FONT_TYPES = {".woff2": "font/woff2"}
+# The extractor builds its tables on first use. A thread with this name builds them at start-up,
+# one visit type at a time (each type has its own set of signs), and with none chosen.
+WARM_THREAD_NAME = "boldiary-warm-extractor"
+WARM_UP_TEXT = "बीपी एक सौ बीस बटा अस्सी बुखार नहीं है खून आ रहा है"
+WARM_UP_VISIT_TYPES: tuple[str | None, ...] = ("antenatal", "newborn", "child", None)
 
 log = logging.getLogger(__name__)
 
@@ -90,6 +97,20 @@ async def _start_tts(app: FastAPI) -> None:
         await tts.warm()
 
 
+def _warm_extractor(clock: Callable[[], datetime]) -> None:
+    """Build the extractor's tables before the first report needs them: the compiled sign phrases
+    and their first-word indexes. It runs on its own thread, so neither the main screen nor
+    readiness waits for it. A failure only means that the first report pays what it would have
+    paid anyway: it is logged by the class of the error (nothing a user said can be in it), never
+    raised."""
+    try:
+        now = clock()
+        for visit_type in WARM_UP_VISIT_TYPES:
+            extract(WARM_UP_TEXT, now, visit_type)
+    except Exception as error:
+        log.warning("the extractor could not be warmed up (%s)", type(error).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # One roster serves the database and the extraction: with the demo off there are no households,
@@ -104,6 +125,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.readiness.register("tts", required=False)
     app.state.tts.subscribe(partial(_publish_tts, app))
     app.state.background.append(asyncio.create_task(_start_tts(app)))
+    threading.Thread(
+        target=_warm_extractor, args=(app.state.clock,), name=WARM_THREAD_NAME, daemon=True
+    ).start()
     try:
         yield
     finally:
