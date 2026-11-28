@@ -1,0 +1,115 @@
+// Microphone capture and the shared audio context. Audio never leaves the browser except as the
+// 16 kHz frames sent to our own /ws/stt, and nothing here writes it anywhere.
+const WORKLET_URL = "/static/audio-worklet.js";
+const WORKLET_NAME = "pcm-16k";
+
+// One module load per context: a retry after a failure must be able to try again.
+const workletLoads = new WeakMap();
+
+function loadWorklet(ctx) {
+  const known = workletLoads.get(ctx);
+  if (known) return known;
+  const loading = ctx.audioWorklet.addModule(WORKLET_URL).catch((error) => {
+    workletLoads.delete(ctx);
+    throw error;
+  });
+  workletLoads.set(ctx, loading);
+  return loading;
+}
+
+function workletError(cause) {
+  const error = new Error(
+    `audio worklet failed to load: ${cause && cause.message ? cause.message : cause}`,
+    { cause },
+  );
+  error.name = "WorkletError";
+  return error;
+}
+
+export class AudioHub {
+  constructor({
+    AudioContextImpl = globalThis.AudioContext ?? globalThis.webkitAudioContext,
+  } = {}) {
+    this._AudioContextImpl = AudioContextImpl;
+    this._ctx = null;
+  }
+
+  // Call it first in every click handler: a context only starts inside a user gesture.
+  ensure() {
+    if (!this._ctx)
+      this._ctx = new this._AudioContextImpl({ latencyHint: "interactive" });
+    if (this._ctx.state !== "running") {
+      const resumed = this._ctx.resume();
+      if (resumed && typeof resumed.catch === "function") {
+        resumed.catch((error) =>
+          console.warn("audio context could not resume", error),
+        );
+      }
+    }
+    return this._ctx;
+  }
+}
+
+export class MicCapture {
+  constructor({
+    hub,
+    mediaDevices = globalThis.navigator?.mediaDevices,
+    raw = false,
+    onFrame,
+  }) {
+    this._hub = hub;
+    this._mediaDevices = mediaDevices;
+    this._raw = raw;
+    this._onFrame = onFrame;
+    this._stream = null;
+    this._nodes = [];
+    this._port = null;
+  }
+
+  async start() {
+    this.stop();
+    const ctx = this._hub.ensure(); // before any await, so the gesture is still valid
+    const processing = !this._raw;
+    // No sampleRate constraint: the worklet resamples whatever rate the device gives.
+    const stream = await this._mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: processing,
+        noiseSuppression: processing,
+        autoGainControl: processing,
+      },
+      video: false,
+    });
+    try {
+      await loadWorklet(ctx);
+    } catch (cause) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw workletError(cause);
+    }
+    const source = ctx.createMediaStreamSource(stream);
+    const node = new globalThis.AudioWorkletNode(ctx, WORKLET_NAME, {
+      channelCount: 1,
+      channelCountMode: "explicit",
+    });
+    const silent = ctx.createGain(); // keeps the node pulled by the graph without playing the mic
+    silent.gain.value = 0;
+    node.port.onmessage = (event) =>
+      this._onFrame(event.data.pcm, event.data.rms);
+    source.connect(node);
+    node.connect(silent);
+    silent.connect(ctx.destination);
+    this._stream = stream;
+    this._nodes = [source, node, silent];
+    this._port = node.port;
+    return { sampleRate: ctx.sampleRate };
+  }
+
+  stop() {
+    if (this._port) this._port.onmessage = null;
+    this._nodes.forEach((node) => node.disconnect());
+    if (this._stream) this._stream.getTracks().forEach((track) => track.stop());
+    this._stream = null;
+    this._nodes = [];
+    this._port = null;
+  }
+}
