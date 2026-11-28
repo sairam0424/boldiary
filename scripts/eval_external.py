@@ -183,6 +183,10 @@ def run(
     except OSError as exc:
         say(f"cannot reach {args.url}: {exc}")
         return 2
+    except (ValueError, AttributeError) as exc:
+        # readyz decodes the body as a JSON object: another server's page is not one
+        say(f"{args.url} answered /readyz, but not like the stack ({type(exc).__name__}: {exc})")
+        return 2
     if not is_ready:
         say(f"server not ready: {detail}")
         return 2

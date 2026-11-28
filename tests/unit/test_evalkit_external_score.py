@@ -12,6 +12,7 @@ from scripts.evalkit.external_score import (
     FAILED,
     SCORED,
     ClipRun,
+    Rate,
     build_rows,
     folded,
     percentile,
@@ -78,6 +79,24 @@ def test_there_is_no_cut_row_when_nothing_was_cut():
     labels = [row.label for row in build_rows(_refs(), [_run("a.wav", ROW_WORDS)], seed=3)]
     assert "all clips, the cut ones included" not in labels
     assert labels[:2] == ["all scored clips", "clips with no digit in the reference"]
+
+
+def test_a_rate_over_no_units_prints_n_a_and_a_real_zero_still_prints_as_a_number():
+    assert Rate(0, 0, 0.0, 0.0).text() == "n/a"
+    assert Rate(2, 11, 0.1, 0.3).text() == "0.182 (2/11; 95% CI 0.100-0.300)"
+    assert Rate(0, 4, 0.0, 0.0).text() == "0.000 (0/4; 95% CI 0.000-0.000)"  # exact, not empty
+
+
+def test_when_no_clip_is_scored_every_row_is_n_a():
+    rows = build_rows(_refs(), [_run("a.wav", "", FAILED), _run("b.wav", "", FAILED)], seed=3)
+    assert rows and all(row.clips == 0 for row in rows)
+    assert all(row.wer.text() == "n/a" and row.cer.text() == "n/a" for row in rows)
+
+
+def test_an_empty_subset_is_n_a_while_the_other_rows_keep_their_numbers():
+    rows = {row.label: row for row in build_rows(_refs(), [_run("b.wav", ROW_ASCII)], seed=3)}
+    assert rows["clips with no digit in the reference"].wer.text() == "n/a"  # b.wav has digits
+    assert rows["all scored clips"].wer.text().startswith("0.000 (0/4;")
 
 
 def test_the_variant_rows_measure_the_same_hypotheses_under_other_spelling_choices():

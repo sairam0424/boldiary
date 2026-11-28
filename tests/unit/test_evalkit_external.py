@@ -18,6 +18,7 @@ from scripts.evalkit.external import (
     ManifestError,
     choose_clips,
     digit_free,
+    download,
     extract_clips,
     load_manifest,
     parse_manifest,
@@ -97,6 +98,24 @@ def test_a_good_manifest_parses():
 def test_a_bad_manifest_fails_with_a_clear_error(data, needle):
     with pytest.raises(ManifestError, match=needle):
         parse_manifest(data)
+
+
+@pytest.mark.parametrize(
+    "revision",
+    [
+        "main",
+        "a" * 7,  # an abbreviated hash
+        "a" * 39,  # one character short: it is still a substring of the pinned URLs
+        "a" * 41,
+        "A" * 40,
+        "g" * 40,
+        " " + "a" * 40,
+        "a" * 40 + "\n",
+    ],
+)
+def test_the_revision_must_be_exactly_forty_lower_case_hex_characters(revision):
+    with pytest.raises(ManifestError, match="40-character commit hash"):
+        parse_manifest(_edit(lambda d: d.update(revision=revision)))
 
 
 # --- checksum ------------------------------------------------------------------------------------
@@ -239,3 +258,38 @@ def test_limit_takes_the_first_ids_in_order_and_both_options_are_refused():
     assert choose_clips(IDS) == IDS and choose_clips(IDS, sample=500) == IDS
     with pytest.raises(ValueError, match="one of"):
         choose_clips(IDS, limit=3, sample=3)
+
+
+# --- download ------------------------------------------------------------------------------------
+
+
+class DyingStream(io.BytesIO):
+    """A response that delivers its first chunk and then loses the connection."""
+
+    def __init__(self, first: bytes) -> None:
+        super().__init__(first)
+        self.sent = False
+
+    def read(self, size: int | None = -1) -> bytes:
+        if self.sent:
+            raise ConnectionResetError("connection reset by peer")
+        self.sent = True
+        return super().read(size)
+
+
+def test_a_stream_that_fails_midway_leaves_neither_a_part_file_nor_a_target(tmp_path):
+    content = b"hello world"
+    target = tmp_path / "f.bin"
+    with pytest.raises(ConnectionResetError):
+        download(
+            _spec_for(content), target, lambda url: DyingStream(content[:5]), lambda message: None
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_complete_download_is_renamed_into_place_and_leaves_no_part_file(tmp_path):
+    content = b"hello world"
+    target = tmp_path / "f.bin"
+    download(_spec_for(content), target, lambda url: io.BytesIO(content), lambda message: None)
+    assert [path.name for path in tmp_path.iterdir()] == ["f.bin"]
+    assert target.read_bytes() == content

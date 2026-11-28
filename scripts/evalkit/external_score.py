@@ -54,6 +54,8 @@ class Rate:
         return self.edits / self.units if self.units else 0.0
 
     def text(self) -> str:
+        if not self.units:
+            return "n/a"  # nothing was measured: 0.000 would read as a perfect score
         return (
             f"{self.value:.3f} ({self.edits}/{self.units}; 95% CI {self.low:.3f}-{self.high:.3f})"
         )

@@ -10,6 +10,7 @@ import json
 import tarfile
 import urllib.error
 import wave
+from email.message import Message
 from pathlib import Path
 from typing import Any
 
@@ -192,8 +193,53 @@ def test_run_without_the_cache_exits_2_and_names_the_fetch_command(world, capsys
 def test_run_against_an_unreachable_stack_exits_2(world, capsys):
     assert world.fetch() == 0
     capsys.readouterr()
-    assert main(["run", *world.args(), "--url", "http://127.0.0.1:9"]) == 2
-    assert "cannot reach" in capsys.readouterr().err
+
+    def refused(base: str) -> tuple[bool, str]:
+        raise ConnectionRefusedError("connection refused")
+
+    assert main(["run", *world.args(), "--url", "http://stack.invalid"], ready=refused) == 2
+    err = capsys.readouterr().err
+    assert "cannot reach http://stack.invalid" in err and "connection refused" in err
+
+
+def _readyz_answers(monkeypatch: pytest.MonkeyPatch, outcome: bytes | Exception) -> None:
+    """Make the real ``stack.readyz`` see ``outcome`` for ``GET /readyz``, without any socket."""
+
+    def urlopen(url: str, timeout: float | None = None) -> io.BytesIO:
+        assert url.endswith("/readyz")
+        if isinstance(outcome, Exception):
+            raise outcome
+        return io.BytesIO(outcome)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+
+
+def _http_503() -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(
+        "http://stack.invalid/readyz", 503, "unavailable", Message(), None
+    )
+
+
+@pytest.mark.parametrize(
+    ("answer", "needle"),
+    [
+        (b'{"ready": false, "components": {}}', "server not ready"),  # the stack, not ready
+        (_http_503(), "server not ready: HTTP 503"),  # the stack, still starting
+        (b"<html><body>Welcome to nginx</body></html>", "not like the stack"),  # not the stack
+        (b"", "not like the stack"),  # a 200 with no body
+        (b"\xff\xfe\x00", "not like the stack"),  # a 200 that is not even text
+        (b'["not", "an", "object"]', "not like the stack"),  # JSON, but not the stack's object
+    ],
+)
+def test_run_exits_2_whatever_answers_readyz_instead_of_the_stack(
+    world, capsys, monkeypatch, answer, needle
+):
+    assert world.fetch() == 0
+    capsys.readouterr()
+    _readyz_answers(monkeypatch, answer)
+    assert main(["run", *world.args(), "--url", "http://stack.invalid"]) == 2
+    err = capsys.readouterr().err
+    assert needle in err
 
 
 def test_run_counts_scored_cut_and_failed_clips_separately(world, capsys):
@@ -231,6 +277,17 @@ def test_run_reports_refused_clips_by_reason_and_never_scores_them_as_zero(world
     assert len(sleeps) == BUSY_TRIES - 1  # busy is retried a fixed number of times, then reported
 
 
+def test_a_run_where_no_clip_is_scored_prints_n_a_not_a_perfect_score(world, capsys):
+    assert world.fetch() == 0
+    capsys.readouterr()
+    busy = {"turn_end": None, "error": {"code": "busy"}}
+    assert run_main(world, {clip: busy for clip in SAID}) == 0
+    out = capsys.readouterr().out
+    assert "clips: 3 selected; 0 scored; 0 cut at the turn limit; 3 refused or failed" in out
+    assert "n/a" in out and "0.000" not in out
+    assert "a.wav (busy)" in out and "c.wav (busy)" in out
+
+
 def test_a_busy_server_that_frees_up_is_scored(world, capsys):
     assert world.fetch() == 0
     capsys.readouterr()
@@ -254,7 +311,9 @@ def test_run_limit_and_sample_select_clips_in_a_fixed_order(world, capsys):
         seen.append(Path(path).name)
         return heard("")
 
-    ok = lambda base: (True, "ok")  # noqa: E731
+    def ok(base: str) -> tuple[bool, str]:
+        return True, "ok"
+
     assert main(["run", *world.args(), "--limit", "2"], runner=runner, ready=ok) == 0
     assert seen == ["a.wav", "b.wav"]
     seen.clear()
