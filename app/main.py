@@ -6,8 +6,11 @@ their own routers. The main screen is served whatever the state of those compone
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -15,17 +18,52 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
+from app.api import api_router, install_error_handlers
 from app.config import Settings, load_settings
+from app.domain.beneficiaries import load_roster
+from app.domain.dates import IST
 from app.health import ReadinessRegistry, SessionCounter, current_rss_mb
 from app.security import install_security
+from app.store import DB_FILE, Store, StoreError
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 UNREGISTERED = "unavailable"
 
+log = logging.getLogger(__name__)
+
+
+def _open_store(app: FastAPI) -> None:
+    """Open the database. A failure leaves the main screen up and the `db` component unavailable."""
+    settings: Settings = app.state.settings
+    roster = app.state.roster if settings.seed_demo else ()
+    readiness: ReadinessRegistry = app.state.readiness
+    try:
+        app.state.store = Store.open(settings.data_dir / DB_FILE, roster=roster)
+    except StoreError:
+        log.exception("the database could not be opened")
+        app.state.reasons["db"] = "open_failed"
+        readiness.set_state("db", "unavailable")
+        return
+    readiness.set_state("db", "ready")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    yield
+    app.state.roster = load_roster()
+    app.state.selftest_lock = asyncio.Lock()
+    app.state.background = []
+    app.state.readiness.register("db", required=True)
+    _open_store(app)
+    try:
+        yield
+    finally:
+        tasks: list[asyncio.Task[object]] = app.state.background
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        store: Store | None = app.state.store
+        if store is not None:
+            store.close()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -40,7 +78,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings if settings is not None else load_settings()
     app.state.readiness = ReadinessRegistry()
     app.state.sessions = SessionCounter()
+    app.state.clock = lambda: datetime.now(IST)
+    app.state.store = None
+    app.state.roster = ()
+    app.state.reasons = {}
     install_security(app)
+    install_error_handlers(app)
+    app.include_router(api_router)
 
     @app.get("/", include_in_schema=False)
     async def main_screen() -> FileResponse:

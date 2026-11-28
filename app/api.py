@@ -1,0 +1,256 @@
+"""The REST routes (canonical contract C4).
+
+The server is stateless: the browser holds the draft record and sends it back with each call. Every
+error is ``{"error": {"code", ...}}``; a validation failure is 422 ``invalid_request`` and never
+echoes the input, because the input is a health record.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from app.domain.confirm import allows_confirm, interpret_reply
+from app.domain.correct import apply_command, missing_required
+from app.domain.dates import today_ist
+from app.domain.extract import extract
+from app.domain.normalize import WordConf
+from app.domain.readback import build_readback, reply_speech
+from app.domain.schema import VisitRecord, VisitType
+from app.store import SavedVisit, Store, StoreError
+
+log = logging.getLogger(__name__)
+
+MAX_TEXT_CHARS = 2000
+MAX_WORDS = 500
+MAX_CORRECTIONS = 3
+MAX_LIST_LIMIT = 200
+DEFAULT_LIST_LIMIT = 50
+MODELS_TOTAL = 2
+NOT_REGISTERED = "unavailable"
+USABLE = ("ready", "degraded")
+SAVE_FAILED_HI = "सहेजा नहीं जा सका"
+
+
+class ApiError(Exception):
+    """An error the client can act on: an HTTP status, a short code and optional extra fields."""
+
+    def __init__(self, status: int, code: str, **extra: Any) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.extra = extra
+
+
+def _error_response(status: int, code: str, **extra: Any) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, **extra}}, status_code=status)
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    async def _api_error(_: Request, error: ApiError) -> JSONResponse:
+        return _error_response(error.status, error.code, **error.extra)
+
+    @app.exception_handler(RequestValidationError)
+    async def _invalid(_: Request, __: RequestValidationError) -> JSONResponse:
+        return _error_response(422, "invalid_request")
+
+
+class WordConfIn(BaseModel):
+    w: str = Field(max_length=100)
+    c: float = Field(ge=0, le=1)
+
+
+Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
+WordConfs = Annotated[list[WordConfIn], Field(max_length=MAX_WORDS)]
+
+
+class ExtractIn(BaseModel):
+    text: Text
+    visit_type: VisitType | None = None
+    beneficiary_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,16}$")] | None = None
+    word_conf: WordConfs | None = None
+
+
+class ReplyIn(BaseModel):
+    text: Text
+    record: VisitRecord
+    state: Annotated[str, Field(pattern=r"^[a-z-]{1,20}$")]
+    word_conf: WordConfs | None = None
+
+
+class VisitIn(BaseModel):
+    record: VisitRecord
+    confirmed_via: Literal["voice", "button"]
+    corrections: Annotated[int, Field(ge=0, le=MAX_CORRECTIONS)]
+
+
+def _conf(items: list[WordConfIn] | None) -> list[WordConf] | None:
+    return None if items is None else [WordConf(w=item.w, c=item.c) for item in items]
+
+
+def _store(request: Request) -> Store:
+    store: Store | None = request.app.state.store
+    if store is None:
+        raise ApiError(503, "db_unavailable")
+    return store
+
+
+def _visit_json(visit: SavedVisit) -> dict[str, Any]:
+    return {
+        "id": visit.id,
+        "beneficiary_id": visit.beneficiary_id,
+        "beneficiary_name": visit.beneficiary_name,
+        "visit_date": visit.visit_date,
+        "created_at": visit.created_at,
+        "transcript": visit.transcript,
+        "record": visit.record,
+        "danger": visit.danger,
+        "confirmed_via": visit.confirmed_via,
+        "corrections": visit.corrections,
+    }
+
+
+def _component(request: Request, name: str) -> dict[str, str]:
+    state = request.app.state.readiness.snapshot().get(name, NOT_REGISTERED)
+    return {"state": state, "reason": request.app.state.reasons.get(name, "")}
+
+
+api_router = APIRouter(prefix="/api")
+
+
+@api_router.get("/status")
+def status(request: Request) -> dict[str, Any]:
+    state = request.app.state
+    settings = state.settings
+    components = state.readiness.snapshot()
+    reasons: dict[str, str] = state.reasons
+    return {
+        "app": "BolDiary",
+        "ready": state.readiness.is_ready(),
+        "stt": _component(request, "stt"),
+        "tts": _component(request, "tts"),
+        "models": {
+            "loaded": sum(components.get(name) in USABLE for name in ("stt", "tts")),
+            "total": MODELS_TOTAL,
+        },
+        "missing_models": reasons.get("stt") == "model_missing"
+        or reasons.get("tts") == "voice_missing",
+        "cloud": {"key_set": bool(settings.sarvam_api_key)},
+        "offline_ok": True,
+        "active_sessions": state.sessions.count,
+        "max_sessions": settings.max_sessions,
+    }
+
+
+@api_router.get("/beneficiaries")
+def beneficiaries(request: Request) -> list[dict[str, Any]]:
+    try:
+        rows = _store(request).list_beneficiaries()
+    except StoreError as error:
+        log.exception("listing beneficiaries failed")
+        raise ApiError(503, "db_unavailable") from error
+    return [
+        {
+            "id": row.id,
+            "name_hi": row.name_hi,
+            "name_en": row.name_en,
+            "category": row.category,
+            "village": row.village,
+            "is_demo": row.is_demo,
+            "due_days": row.due_days,
+        }
+        for row in rows
+    ]
+
+
+def _now(request: Request) -> datetime:
+    now: datetime = request.app.state.clock()
+    return now
+
+
+@api_router.post("/extract")
+def extract_route(body: ExtractIn, request: Request) -> dict[str, Any]:
+    now = _now(request)
+    record = extract(
+        body.text,
+        now,
+        visit_type=body.visit_type,
+        roster=request.app.state.roster,
+        word_conf=_conf(body.word_conf),
+        selected_id=body.beneficiary_id,
+    )
+    return {
+        "record": record.model_dump(mode="json"),
+        "readback_hi": build_readback(record, today_ist(now)).text,
+        "red": list(record.red_codes),
+        "missing": list(missing_required(record)),
+    }
+
+
+@api_router.post("/reply")
+def reply_route(body: ReplyIn, request: Request) -> dict[str, Any]:
+    now = _now(request)
+    command = interpret_reply(
+        body.text,
+        body.record,
+        allow_confirm=allows_confirm(body.state),
+        word_conf=_conf(body.word_conf),
+        roster=request.app.state.roster,
+    )
+    record = apply_command(body.record, command)
+    return {
+        "command": command.model_dump(mode="json"),
+        "record": record.model_dump(mode="json"),
+        "speak_text": reply_speech(command, record, today_ist(now)) or "",
+        "changed": list(command.patch),
+        "red": list(record.red_codes),
+        "missing": list(missing_required(record)),
+    }
+
+
+@api_router.post("/visits", status_code=201)
+def save_visit(body: VisitIn, request: Request) -> dict[str, Any]:
+    missing = missing_required(body.record)
+    if missing:
+        raise ApiError(422, "missing_required", fields=list(missing))
+    try:
+        visit_id = _store(request).save_visit(
+            body.record,
+            confirmed_via=body.confirmed_via,
+            corrections=body.corrections,
+            now=_now(request),
+        )
+    except StoreError as error:
+        log.exception("saving a visit failed")
+        raise ApiError(503, "save_failed", msg_hi=SAVE_FAILED_HI) from error
+    return {"id": visit_id, "red": list(body.record.red_codes)}
+
+
+@api_router.get("/visits")
+def list_visits(
+    request: Request, limit: Annotated[int, Query(ge=1, le=MAX_LIST_LIMIT)] = DEFAULT_LIST_LIMIT
+) -> list[dict[str, Any]]:
+    try:
+        return [_visit_json(v) for v in _store(request).list_visits(limit)]
+    except StoreError as error:
+        log.exception("listing visits failed")
+        raise ApiError(503, "db_unavailable") from error
+
+
+@api_router.get("/visits/{visit_id}")
+def get_visit(visit_id: str, request: Request) -> dict[str, Any]:
+    try:
+        visit = _store(request).get_visit(visit_id)
+    except StoreError as error:
+        log.exception("reading a visit failed")
+        raise ApiError(503, "db_unavailable") from error
+    if visit is None:
+        raise ApiError(404, "not_found")
+    return _visit_json(visit)
