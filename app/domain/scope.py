@@ -29,34 +29,63 @@ _AI_NEGATOR_TEXT = "नै"  # fold() turns it into "ने", so only its spelli
 _COPULAS = _folds(("है", "हैं", "था", "थी", "थे", "थीं"))
 _PRESENT_COPULAS = _folds(("है", "हैं"))
 
-# Words that may stand between a sign and the negator that still belongs to it.
-_BRIDGE = _folds(
+# Words that may stand between a sign and the negator that still belongs to it. Copula and aspect
+# words end a predicate; adverbs and particles only colour the next word, so they bridge a sign
+# noun to its negator ("बुखार बिल्कुल नहीं है") but never a finished predicate ("बुखार है अब भी
+# नहीं खा रही": the negator starts a new clause). बिना is a preposition, it bridges nothing.
+_AUX = _folds(
     (
         "है", "हैं", "था", "थी", "थे", "थीं", "रहा", "रही", "रहे", "हो", "हुआ", "हुई", "हुए",
-        "गया", "गई", "गयी", "गए", "गये", "आया", "आई", "आए", "भी", "अब", "अभी", "तक", "तो",
-        "ही", "बिल्कुल", "बिलकुल", "ज़्यादा", "फिर", "दोबारा", "कभी", "वगैरह", "वगैरा", "आदि",
-        "जैसा", "जैसी",
+        "गया", "गई", "गयी", "गए", "गये", "आया", "आई", "आए",
     )
 )  # fmt: skip
+_ADVERBS = _folds(
+    (
+        "भी", "अब", "अभी", "तक", "तो", "ही", "बिल्कुल", "बिलकुल", "ज़्यादा", "फिर", "दोबारा",
+        "कभी", "वगैरह", "वगैरा", "आदि", "जैसा", "जैसी",
+    )
+)  # fmt: skip
+_EMPHATIC = _folds(("ही", "तो"))  # "बुखार आया ही नहीं": one of these may follow a finished verb
+_BINA = fold("बिना")
 _SE, _PHIR = fold("से"), fold("फिर")  # "फिर से": the से belongs to the adverb
 _KUCH, _LIKE = fold("कुछ"), _folds(("जैसा", "जैसी"))  # "बुखार जैसा कुछ नहीं": no fever at all
 _NA_PARTICLE = fold("न")
+_HI = fold("ही")
 
 # "नहीं उतर", "उतर नहीं": the sign is still there, so this negator negates nothing.
 _PERSISTENCE_STEMS = tuple(
     fold(stem)
     for stem in (
         "रुक", "थम", "उतर", "ठीक", "बंद", "घट", "छूट", "राहत", "खत्म", "खतम", "हट", "मिट", "सूख",
+        "टूट", "छोड़", "गिर", "सुधर", "बैठ",
     )
 )  # fmt: skip
 _PERSISTENCE_WORDS = _folds(
     ("कम", "गया", "गई", "गयी", "गए", "गये", "जा", "जाता", "जाती", "जाते", "चला", "चली", "चले")
 )
+# "बुखार नहीं टूट रहा": a negated ongoing verb that is not one a sign itself uses to occur
+# ("नहीं आ रहा", "नहीं बह रहा") says the sign is still there. [assumption: needs clinician review]
+_ONGOING = _folds(("रहा", "रही", "रहे", "रहीं"))
+_OCCURRENCE_VERBS = _folds(
+    ("आ", "हो", "लग", "पड़", "दिख", "निकल", "बह", "चल", "जा", "चढ़", "फूल", "फट", "रिस", "तप")
+)
+
+# Verb forms that end a sign phrase ("झटका आया", "खून बहा") or a finished clause: a ना after
+# them is a tag, and a negation never chains back through them to an earlier sign.
+_VERB_ENDS = _folds(
+    (
+        "आ", "आया", "आई", "आए", "आये", "आते", "बहा", "बहता", "बहती", "बहते", "बहने", "बहना",
+        "गया", "गई", "गयी", "गए", "गये", "रहा", "रही", "रहे", "हुआ", "हुई", "हुए", "दिखता",
+        "दिखती",
+    )
+)  # fmt: skip
 
 # "बुखार है ना": the particle asks for agreement. It is not a negation.
 _TAG_PARTICLES = _folds(("ना", "न"))
 _NA = fold("ना")
 _ADDRESS = _folds(("मैडम", "मैम", "मेम", "जी", "दीदी", "सर", "बहन", "बहनजी"))
+_OPENER_REACH = 4  # "न तो बच्चे को बुखार है": the opener is this close to its phrase
+_PAIR_REACH = 5  # "न तो X है न Y है": the second न comes this soon after the first phrase starts
 
 
 def is_negator(tokens: Sequence[Token], i: int) -> bool:
@@ -72,56 +101,142 @@ def is_dialect_negator(token: Token) -> bool:
     return token.fold in _DIALECT_NEGATORS or token.text == _AI_NEGATOR_TEXT
 
 
+def ends_with_verb(token: Token) -> bool:
+    """A sign phrase that ends in this word is a finished verb phrase, not a noun."""
+    return token.fold in _VERB_ENDS
+
+
 def _is_persistence(token: Token) -> bool:
     return token.fold in _PERSISTENCE_WORDS or token.fold.startswith(_PERSISTENCE_STEMS)
 
 
-def has_persistence_neighbour(tokens: Sequence[Token], i: int) -> bool:
-    return any(_is_persistence(tokens[j]) for j in (i - 1, i + 1) if 0 <= j < len(tokens))
+def _is_ongoing_other_verb(tokens: Sequence[Token], i: int, own: Collection[int]) -> bool:
+    """ "नहीं टूट रहा": the negator is followed by an ongoing verb that is not the sign's own."""
+    if i + 2 >= len(tokens) or tokens[i + 2].fold not in _ONGOING:
+        return False
+    verb = tokens[i + 1].fold
+    return (i + 1) not in own and verb not in _OCCURRENCE_VERBS and verb not in _AUX
 
 
-def is_tag_question(tokens: Sequence[Token], i: int, noun_ends: Collection[int]) -> bool:
-    """A न or ना that ends the sentence after a verb or a copula, or a ना right after है or हैं.
-    Straight after a sign noun ("बुखार ना") it is still the word "no"."""
+def has_persistence_neighbour(tokens: Sequence[Token], i: int, own: Collection[int]) -> bool:
+    """`own` are the tokens inside sign phrases: a verb the phrase itself holds ("पानी टूटा नहीं")
+    is the sign's own and never marks it as persisting."""
+    near = (j for j in (i - 1, i + 1) if 0 <= j < len(tokens) and j not in own)
+    return any(_is_persistence(tokens[j]) for j in near) or _is_ongoing_other_verb(tokens, i, own)
+
+
+def _opens_phrase(tokens: Sequence[Token], i: int, hit_starts: Collection[int]) -> bool:
+    """A sign phrase starts right after the particle at `i` (a ही may come first: "न ही खांसी")."""
+    j = i + 1 + (1 if i + 1 < len(tokens) and tokens[i + 1].fold == _HI else 0)
+    return j in hit_starts
+
+
+def _first_phrase_after(tokens: Sequence[Token], opener: int, hit_starts: Collection[int]) -> int:
+    """Start of the sign phrase an opener introduces: the next hit within `_OPENER_REACH` words
+    ("ना तो बुखार", "न तो बच्चे को बुखार"), or -1 when a negator comes first."""
+    for j in range(opener + 1, min(len(tokens), opener + 1 + _OPENER_REACH)):
+        if j in hit_starts:
+            return j
+        if tokens[j].fold in NEGATORS:
+            break
+    return -1
+
+
+def correlative_seconds(tokens: Sequence[Token], hit_starts: Collection[int]) -> set[int]:
+    """The second न or ना of "न बुखार है न खांसी" and "ना तो बुखार है ना खून आ रहा है": an opener
+    (न or ना) just before a sign phrase, and the next न or ना after that phrase starts."""
+    seconds: set[int] = set()
+    for opener, token in enumerate(tokens):
+        if token.fold not in _TAG_PARTICLES:
+            continue
+        first = _first_phrase_after(tokens, opener, hit_starts)
+        if first < 0:
+            continue
+        for j in range(first + 1, min(len(tokens), first + 1 + _PAIR_REACH)):
+            if tokens[j].fold in _TAG_PARTICLES:
+                seconds.add(j)
+                break
+    return seconds
+
+
+def is_tag_question(
+    tokens: Sequence[Token],
+    i: int,
+    noun_ends: Collection[int],
+    verb_ends: Collection[int],
+    hit_starts: Collection[int],
+) -> bool:
+    """A न or ना that asks for agreement. Right after है or हैं it is a tag, except a न that opens
+    the next phrase ("बुखार है न खांसी"). After a finished verb ("झटका आया ना") it is a tag too.
+    Elsewhere it is one only at the end of the sentence. Straight after a sign noun ("बुखार ना")
+    it is still the word "no"."""
     token = tokens[i]
     if token.fold not in _TAG_PARTICLES or i == 0:
         return False
-    if token.fold == _NA and tokens[i - 1].fold in _PRESENT_COPULAS:
-        return True
-    if not all(t.fold in _ADDRESS for t in tokens[i + 1 :]):
+    before = tokens[i - 1].fold
+    if before in _PRESENT_COPULAS:
+        return token.fold == _NA or not _opens_phrase(tokens, i, hit_starts)
+    if (i - 1) in noun_ends:
         return False
-    return (i - 1) not in noun_ends
-
-
-def _is_bridge(tokens: Sequence[Token], p: int) -> bool:
-    word = tokens[p].fold
-    if word in _BRIDGE or word in NEGATORS:
+    if all(t.fold in _ADDRESS for t in tokens[i + 1 :]):
         return True
-    follows = tokens[p - 1].fold if p > 0 else ""
-    return (word == _SE and follows == _PHIR) or (word == _KUCH and follows in _LIKE)
+    after_verb = (i - 1) in verb_ends or before in _VERB_ENDS
+    return after_verb and not _opens_phrase(tokens, i, hit_starts)
 
 
 def is_leading_particle(
-    tokens: Sequence[Token], n: int, group_start: int, hit_starts: Collection[int]
+    tokens: Sequence[Token], n: int, hit_starts: Collection[int], pair_seconds: Collection[int]
 ) -> bool:
     """A न that opens the next phrase ("बुखार है न खांसी") is not a negator of the sign before it.
     Only the pair "न बुखार है न खांसी" makes the second न negate the first phrase."""
-    if tokens[n].fold != _NA_PARTICLE or n + 1 not in hit_starts:
+    if n in pair_seconds or tokens[n].fold != _NA_PARTICLE:
         return False
-    return not (group_start > 0 and tokens[group_start - 1].fold == _NA_PARTICLE)
+    return _opens_phrase(tokens, n, hit_starts)
+
+
+def _bridge_kind(tokens: Sequence[Token], p: int) -> str:
+    """ "aux", "adverb", "negator" or "" for the word at `p` between a sign and its negator."""
+    word = tokens[p].fold
+    follows = tokens[p - 1].fold if p > 0 else ""
+    if word in _AUX:
+        return "aux"
+    if word in _ADVERBS or (word == _SE and follows == _PHIR):
+        return "adverb"
+    if word == _KUCH and follows in _LIKE:
+        return "adverb"
+    return "negator" if word in NEGATORS and word != _BINA else ""
+
+
+def _is_emphatic_close(tokens: Sequence[Token], n: int) -> bool:
+    """ "बुखार है ही नहीं", "बुखार आया ही नहीं": a ही or तो right before a negator that ends the
+    sentence or goes on to a copula stresses the negation instead of starting a new clause."""
+    after = tokens[n + 1].fold if n + 1 < len(tokens) else ""
+    return tokens[n - 1].fold in _EMPHATIC and (not after or after in _COPULAS)
 
 
 def reach_back(
-    tokens: Sequence[Token], n: int, hit_ends: Collection[int], limit: int
+    tokens: Sequence[Token],
+    n: int,
+    hit_ends: Collection[int],
+    limit: int,
+    verb_ends: Collection[int] = (),
 ) -> int | None:
     """The last token of the sign phrase that the negator at `n` belongs to: walk back over bridge
-    words only. Any other word, or more than `limit` tokens, and the negator belongs elsewhere."""
+    words only. Any other word, or more than `limit` tokens, and the negator belongs elsewhere.
+    An adverb is no bridge once the predicate is finished (a copula, an aspect word or a sign
+    phrase that ends in a verb stands before it): the negator then starts a new clause."""
+    if tokens[n].fold == _BINA:
+        return None
+    emphatic = n > 0 and _is_emphatic_close(tokens, n)
+    crossed_adverb = False
     p = n - 1
     while p >= 0 and n - p <= limit:
         if p in hit_ends:
-            return p
-        if not _is_bridge(tokens, p):
+            return None if crossed_adverb and p in verb_ends else p
+        kind = _bridge_kind(tokens, p)
+        if not kind or (crossed_adverb and kind == "aux"):
             return None
+        crossed_adverb = crossed_adverb or (kind == "adverb" and not (emphatic and p == n - 1))
         p -= 1
     return None
 

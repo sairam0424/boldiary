@@ -28,6 +28,8 @@ from app.domain.lexicon import (
 )
 from app.domain.normalize import Token, fold
 from app.domain.scope import (
+    correlative_seconds,
+    ends_with_verb,
     has_persistence_neighbour,
     is_dialect_negator,
     is_hypothetical,
@@ -57,6 +59,7 @@ def _folds(words: Sequence[str]) -> frozenset[str]:
 
 _BOUNDARIES = _folds(("लेकिन", "मगर", "पर", "परंतु", "जबकि", "फिर"))
 _JOINERS = _folds(("और", "या"))
+_HI = fold("ही")
 # Spoken fillers that may sit inside a sign phrase: "दूध बिल्कुल नहीं पी रहा" is "दूध नहीं पी रहा",
 # "खून अभी भी आ रहा है" is "खून आ रहा है". At most two stand between two words of a phrase, and
 # "कल से" is one filler. [assumption: needs clinician review]
@@ -224,6 +227,10 @@ class _Hit:
     def last_tok(self) -> int:
         return self.end_tok - 1
 
+    @property
+    def is_single_word(self) -> bool:
+        return self.end_tok - self.start_tok == 1
+
 
 def _own_key(hit: PhraseHit) -> tuple[str, str]:
     owner, _, kind = hit.key.rpartition("|")
@@ -288,18 +295,48 @@ def _clause_ids(tokens: Sequence[Token]) -> list[int]:
     return ids
 
 
-def _active_negators(tokens: Sequence[Token], masked: set[int], noun_ends: set[int]) -> list[int]:
+@dataclass(frozen=True)
+class _Spans:
+    """Where the hits of one utterance sit, as token indexes."""
+
+    starts: frozenset[int]
+    own: frozenset[int]  # every token inside a hit
+    noun_ends: frozenset[int]  # last word of a one-word hit: "बुखार ना" is still a "no"
+    verb_ends: frozenset[int]  # last word of a hit that ends in a verb: "झटका आया ना" is a tag
+
+
+def _spans(tokens: Sequence[Token], hits: Sequence[_Hit]) -> _Spans:
+    def verb_ended(hit: _Hit) -> bool:
+        return hit.via_prefix or ends_with_verb(tokens[hit.last_tok])
+
+    return _Spans(
+        starts=frozenset(hit.start_tok for hit in hits),
+        own=frozenset(i for hit in hits for i in range(hit.start_tok, hit.end_tok)),
+        noun_ends=frozenset(
+            hit.last_tok for hit in hits if hit.is_single_word and not verb_ended(hit)
+        ),
+        verb_ends=frozenset(hit.last_tok for hit in hits if verb_ended(hit)),
+    )
+
+
+def _active_negators(
+    tokens: Sequence[Token], masked: set[int], spans: _Spans, pair_seconds: set[int]
+) -> list[int]:
     """Positions of the negators that can negate. A negator inside an `inh` phrase (it is part of
     the sign), a tag question ("है न") and a negator next to a persistence word ("नहीं उतर",
-    "ठीक नहीं") negate nothing."""
+    "ठीक नहीं", "नहीं टूट रहा") negate nothing. The second न of "न तो X है न Y है" is no tag."""
     return [
         i
         for i in range(len(tokens))
         if is_negator(tokens, i)
         and i not in masked
-        and not is_tag_question(tokens, i, noun_ends)
-        and not has_persistence_neighbour(tokens, i)
+        and (i in pair_seconds or not _is_tag(tokens, i, spans))
+        and not has_persistence_neighbour(tokens, i, spans.own)
     ]
+
+
+def _is_tag(tokens: Sequence[Token], i: int, spans: _Spans) -> bool:
+    return is_tag_question(tokens, i, spans.noun_ends, spans.verb_ends, spans.starts)
 
 
 def _negated_hits(
@@ -307,17 +344,16 @@ def _negated_hits(
     tokens: Sequence[Token],
     hits: Sequence[_Hit],
     by_last: Mapping[int, list[int]],
-    hit_starts: set[int],
+    spans: _Spans,
+    pair_seconds: set[int],
 ) -> tuple[set[int], set[int]]:
     """The hits a negator at token `n` negates, as (clean, unclear). It negates the sign it
     follows over bridge words only, and every hit chained to that one by और or या, or by plain
     adjacency between two symptom words ("बुखार खांसी नहीं है"). A chain never runs through a
     verb or through a sign that is not a symptom word ("दौरा खांसी नहीं है"): such a link is
     cut, or, after और or या, kept but unclear."""
-    end = reach_back(tokens, n, by_last, NEGATOR_REACH)
-    if end is None:
-        return set(), set()
-    if is_leading_particle(tokens, n, min(hits[i].start_tok for i in by_last[end]), hit_starts):
+    end = reach_back(tokens, n, by_last, NEGATOR_REACH, spans.verb_ends)
+    if end is None or is_leading_particle(tokens, n, spans.starts, pair_seconds):
         return set(), set()
     clean: set[int] = set(by_last[end])
     unclear: set[int] = set()
@@ -329,10 +365,10 @@ def _negated_hits(
         if q < 0 or tokens[q].fold in _BOUNDARIES or q not in by_last:
             break
         earlier = by_last[q]
-        runs_through_verb = any(hits[i].via_prefix for i in earlier)
+        runs_through_verb = q in spans.verb_ends
         if not joined and (
             runs_through_verb
-            or any(hits[i].via_prefix for i in group)
+            or any(hits[i].last_tok in spans.verb_ends for i in group)
             or all(hits[i].kind != "term" for i in earlier)
         ):
             break
@@ -357,7 +393,11 @@ def _with_overlaps(
 
 
 def _negations(
-    tokens: Sequence[Token], hits: Sequence[_Hit], active: Sequence[int]
+    tokens: Sequence[Token],
+    hits: Sequence[_Hit],
+    active: Sequence[int],
+    spans: _Spans,
+    pair_seconds: set[int],
 ) -> tuple[dict[int, list[int]], set[int], set[int]]:
     """For each hit index the negators that negate it, the hits whose negation is only
     probable, and the negators that negated something."""
@@ -367,9 +407,8 @@ def _negations(
     negators_of: dict[int, list[int]] = defaultdict(list)
     unclear_hits: set[int] = set()
     consumed: set[int] = set()
-    hit_starts = {hit.start_tok for hit in hits}
     for n in active:
-        clean, unclear = _negated_hits(n, tokens, hits, by_last, hit_starts)
+        clean, unclear = _negated_hits(n, tokens, hits, by_last, spans, pair_seconds)
         if clean or unclear:
             consumed.add(n)
         unclear_hits |= unclear
@@ -379,11 +418,16 @@ def _negations(
 
 
 def _has_loose_negator(
-    clause: Sequence[int], hit: _Hit, active: Sequence[int], loose: Sequence[int]
+    tokens: Sequence[Token],
+    clause: Sequence[int],
+    hit: _Hit,
+    active: Sequence[int],
+    loose: Sequence[int],
 ) -> bool:
-    """A negator right before the hit ("नहीं बुखार है", "बिना बुखार के"), or one that negated
-    nothing and sits 5 to 8 tokens after it in its clause."""
-    if any(n == hit.start_tok - 1 for n in active):
+    """A negator right before the hit ("नहीं बुखार है", "बिना बुखार के", "न ही बुखार"), or one
+    that negated nothing and sits 5 to 8 tokens after it in its clause."""
+    skips_hi = hit.start_tok > 1 and tokens[hit.start_tok - 1].fold == _HI
+    if any(n == hit.start_tok - (2 if skips_hi else 1) for n in active):
         return True
     for n in loose:
         near_enough = FAR_NEGATOR_MIN <= n - hit.last_tok <= FAR_NEGATOR_MAX
@@ -413,7 +457,7 @@ def _check_reason(
         return "low_conf"
     if hit.kind == "dia":
         return "dialect"
-    if _has_loose_negator(clause, hit, active, loose):
+    if _has_loose_negator(tokens, clause, hit, active, loose):
         return "negation_unclear"
     return ""
 
@@ -456,9 +500,10 @@ def detect_danger(
     applicable = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
     negatable, positive = _collect(tokens, applicable, lex)
     masked = {i for hit in positive for i in range(hit.start_tok, hit.end_tok)}
-    noun_ends = {hit.last_tok for hit in negatable + positive if not hit.via_prefix}
-    active = _active_negators(tokens, masked, noun_ends)
-    negators_of, unclear_hits, consumed = _negations(tokens, negatable, active)
+    spans = _spans(tokens, negatable + positive)
+    pair_seconds = correlative_seconds(tokens, spans.starts)
+    active = _active_negators(tokens, masked, spans, pair_seconds)
+    negators_of, unclear_hits, consumed = _negations(tokens, negatable, active, spans, pair_seconds)
     clause = _clause_ids(tokens)
     loose = [n for n in active if n not in consumed]
     best: dict[str, tuple[tuple[int, int], FlagHit]] = {}
