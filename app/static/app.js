@@ -11,6 +11,7 @@ import { mapMicError, probeMic } from "./modules/probe.js";
 import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { statusKey } from "./modules/status-line.js";
+import { typedBoxView } from "./modules/typed-box.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
@@ -104,6 +105,7 @@ let readbackTimer = null;
 let speechRun = 0; // a newer read-back or an interrupt makes an older one stop acting
 let draftSeq = 0; // a reply that comes back after the draft changed is dropped
 let saving = false;
+let replyPending = false; // a typed change is on its way to the server
 let fixtureList = null;
 const clipCache = new Map();
 
@@ -154,6 +156,13 @@ function syncControls() {
       Boolean(draft && draft.source === "sample"),
     hint: state === "correcting" ? model.t("correct.hint") : "",
   });
+  ui.setTypedBox(
+    typedBoxView({
+      hasDraft: draft !== null,
+      busy: state === "thinking" || replyPending,
+    }),
+    model.t,
+  );
 }
 
 function showTranscript() {
@@ -372,6 +381,7 @@ async function makeDraft({ text, source, wordConf }) {
     });
     saveAlert.clear();
     ui.clearError(); // a red message from an earlier failure is not true of this new draft
+    ui.clearTypedBox(); // the report is a draft now; the box is for the next change
     renderDraft();
     ui.focusRecord();
     go("review");
@@ -480,21 +490,29 @@ async function onTypedReply(text) {
   interruptSpeech();
   abandonTurn();
   const seq = draftSeq;
+  setReplyPending(true); // the button is off while the reply is awaited, not while it is spoken
   try {
     const reply = await api.replyEarly({
       text,
       record: draft.record,
       state: sentWhile,
     });
+    setReplyPending(false);
     if (seq !== draftSeq) return;
-    $("typed-input").value = "";
+    ui.clearTypedBox();
     await applyReply(reply, "button");
   } catch (error) {
+    setReplyPending(false);
     if (seq !== draftSeq) return;
     console.warn("reply failed", error);
     ui.showToast(model.t("draft.fail"));
     backToAwaiting();
   }
+}
+
+function setReplyPending(pending) {
+  replyPending = pending;
+  syncControls();
 }
 
 // ---- replies: voice, sample and typed all end here ----
@@ -570,6 +588,7 @@ function finishSave() {
   showTranscript();
   ui.hideRecord();
   ui.renderDanger([], model.t);
+  ui.clearTypedBox();
   go("saved");
   ui.showToast(model.t("save.done"));
   refreshLists();
@@ -608,6 +627,7 @@ function onCancelDraft() {
   showTranscript();
   ui.hideRecord();
   ui.renderDanger([], model.t);
+  ui.clearTypedBox();
   go("idle");
 }
 

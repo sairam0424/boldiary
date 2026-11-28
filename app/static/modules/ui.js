@@ -258,6 +258,24 @@ export function showError(text, tone = "error") {
   banner.hidden = !text;
 }
 
+// The typed box and its button, for the mode typedBoxView() chose.
+export function setTypedBox(view, t) {
+  const label = document.querySelector('label[for="typed-input"]');
+  label.querySelector("span").textContent = t(view.labelKey);
+  label.querySelector(".gloss").textContent = t(view.labelGlossKey);
+  const submit = byId("typed-submit");
+  submit.querySelector("span").textContent = t(view.submitKey);
+  submit.querySelector(".gloss").textContent = t(view.submitGlossKey);
+  submit.disabled = view.disabled;
+  byId("typed-input").placeholder = view.placeholderKey
+    ? t(view.placeholderKey)
+    : "";
+}
+
+export function clearTypedBox() {
+  byId("typed-input").value = "";
+}
+
 // Takes down a red message that an earlier failure left; a notice (tone "warn") stays.
 export function clearError() {
   if (byId("error-banner").dataset.tone === "error") showError("");
