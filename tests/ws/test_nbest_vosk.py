@@ -27,10 +27,6 @@ def _turn(client: TestClient, clip_id: str, mode: str = "report") -> list[dict]:
         return stream_turn(ws, clip_pcm(clip_id), mode=mode)
 
 
-def _without_alts(events: list[dict]) -> list[dict]:
-    return [{k: v for k, v in event.items() if k != "alts"} for event in events]
-
-
 @pytest.mark.parametrize("clip_id", CLIP_IDS)
 def test_the_final_events_keep_their_word_confidences_with_alternatives_on(
     stt_client: TestClient, clip_id: str
@@ -45,26 +41,20 @@ def test_the_final_events_keep_their_word_confidences_with_alternatives_on(
 
 
 @pytest.mark.parametrize("clip_id", CLIP_IDS)
-def test_the_turn_text_equals_the_text_of_the_same_clip_with_alternatives_off(
-    stt_client: TestClient, monkeypatch: pytest.MonkeyPatch, clip_id: str
+def test_the_turn_has_text_and_partials_with_alternatives_on(
+    stt_client: TestClient, clip_id: str
 ) -> None:
-    with_alts = _turn(stt_client, clip_id)
-    monkeypatch.setattr(stt, "NBEST_ALTERNATIVES", 0)
-    without = _turn(stt_client, clip_id)
-    assert with_alts[-1]["t"] == without[-1]["t"] == "turn_end"
-    assert with_alts[-1]["text"] == without[-1]["text"]
-    assert with_alts[-1]["text"].strip()
+    events = _turn(stt_client, clip_id)
+    assert any(e["t"] == "partial" for e in events)
+    assert events[-1]["t"] == "turn_end" and events[-1]["text"].strip()
 
 
-@pytest.mark.parametrize("clip_id", CLIP_IDS)
-def test_the_primary_events_are_the_same_with_alternatives_on_or_off(
-    stt_client: TestClient, monkeypatch: pytest.MonkeyPatch, clip_id: str
-) -> None:
-    with_alts = _turn(stt_client, clip_id)
-    monkeypatch.setattr(stt, "NBEST_ALTERNATIVES", 0)
-    without = _turn(stt_client, clip_id)
-    assert any(e["t"] == "partial" for e in with_alts)
-    assert _without_alts(with_alts) == _without_alts(without)
+# Not asserted here, on purpose: that the events are equal with alternatives on and off. Vosk itself
+# gives different partials and finals for the SAME clip on two identical runs with no second
+# recogniser at all (seen in the Docker image: off against off differed for followup_corrected), so
+# equality across runs cannot be promised. That the primary recogniser never depends on the second
+# one is proved by construction in tests/unit/test_stt_nbest_isolation.py (separate recogniser
+# objects, the same frames, the primary's events byte-identical with the feature on and off).
 
 
 @pytest.mark.parametrize("clip_id", CLIP_IDS)

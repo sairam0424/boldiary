@@ -83,9 +83,14 @@ def _new_recognizer(model: Any) -> Any:
 
 def _new_alternatives_recognizer(model: Any) -> Any:
     """The secondary recogniser: N-best results (no word confidence) used for ``alts`` only."""
-    from vosk import KaldiRecognizer  # lazy: no macOS wheel
+    import vosk  # lazy: no macOS wheel
 
-    recognizer = KaldiRecognizer(model, SAMPLE_RATE)
+    model_class = getattr(vosk, "Model", None)
+    if isinstance(model_class, type) and not isinstance(model, model_class):
+        # A recogniser built around anything but a real model is half made, and Vosk's destructor
+        # then raises while the object is collected.
+        raise TypeError("the alternatives recogniser needs a vosk Model")
+    recognizer = vosk.KaldiRecognizer(model, SAMPLE_RATE)
     recognizer.SetMaxAlternatives(NBEST_ALTERNATIVES)
     return recognizer
 
