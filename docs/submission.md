@@ -18,7 +18,7 @@ Paste these values into the form; do not retype them.
 - The repository is public, and `docker compose up` starts it with no secret keys and no `.env` file.
 - The video plays when you are logged out of YouTube.
 - The deck is the PDF above. It was rebuilt with `sh scripts/build_deck.sh` after the last change to `docs/deck/deck.md` and `docs/eval-snapshot.json`, and `sh scripts/check_deck.sh` exits 0 on it. The README, `docs/EVAL.md`, the eval snapshot, `deck.md` and the PDF are committed and pushed to `main`, so `git status` shows no change to them and the committed PDF is the file you upload. The deck names the commit its numbers were measured at, not the commit that contains it.
-- The final commit, including the deck PDF and the eval snapshot, is on `main`: `git diff --exit-code HEAD -- docs/deck/BolDiary-pitch-deck.pdf` exits 0 and `git rev-parse HEAD origin/main` prints the same SHA twice.
+- The final commit, including the deck PDF and the eval snapshot, is on `main`: `git diff --exit-code HEAD -- docs/deck/BolDiary-pitch-deck.pdf` exits 0, and `git rev-parse HEAD` and `git ls-remote origin refs/heads/main` print the same SHA (the second command asks GitHub, not the local copy of `origin/main`).
 - Keep the repository, the video and the deck unchanged until 2 December; do not push to `main` after Submit.
 
 ## YouTube description
