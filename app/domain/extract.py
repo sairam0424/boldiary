@@ -20,10 +20,12 @@ from typing import Any
 from app.domain.beneficiaries import match_beneficiary
 from app.domain.bp import SCHEDULE_WORDS, Heard, bp_check, find_bp
 from app.domain.danger import (
+    DECIDING_ORIGINS,
     FlagHit,
     SignTable,
     detect_danger,
     load_signs,
+    scope_types,
 )
 from app.domain.dates import DateHit, Role, find_dates, to_ist, today_ist
 from app.domain.lexicon import Lexicon, canonicalize_english, load_lexicon
@@ -120,8 +122,6 @@ _IFA_AUX = _keys(
 _IFA_BRIDGE = _keys(*_IFA_COPULAS) | _IFA_PARTICLES | _IFA_AUX | _IFA_VERBS
 _IFA_BRIDGE_REACH = 3  # tokens after the verb in which its "नहीं" is looked for
 _TAG_NO = _key("न")  # "दी न गई" negates only when a verb follows; "खाई न" alone is a tag question
-
-_DECIDING_ORIGINS = frozenset({"button", "default"})  # a button, or the household card
 
 _PLACES = frozenset({"ANM", "MO", "PHC", "CHC", "FRU"})
 _HOSPITAL = _key("अस्पताल")
@@ -751,20 +751,26 @@ def _visit_type(
 
 def _danger_types(
     u: _Utterance,
-    button: VisitType | str | None,
+    visit_type: VisitType | str | None,
+    visit_origin: Origin,
     entry: RosterEntry | None,
     hint: VisitType | None = None,
 ) -> tuple[str | None, tuple[str, ...]]:
-    """The visit types whose signs are checked: (main type, further types). A button decides alone.
-    Otherwise the household card decides and a spoken cue ("टीकाकरण", "नवजात"), or the `hint` of a
-    type spoken earlier, only adds its signs; with neither a button nor a card every sign is
-    checked, one spoken word cannot narrow it."""
-    if button is not None:
-        return VisitType(button).value, ()
-    if entry is None:
-        return None, ()
+    """The visit types whose signs are red: (main type, further types); the rule is
+    `danger.scope_types`, the same for a first utterance and for a reply to it. The type is a
+    button's when `visit_origin` says so; a household card is the `entry` of this utterance or
+    the type of a record opened from a card (origin "default"). A spoken cue ("टीकाकरण",
+    "नवजात"), or the `hint` of a type spoken earlier, adds its signs to a card's. A sign of
+    any other type is not dropped, it is a yellow check."""
+    button = VisitType(visit_type).value if visit_origin == "button" and visit_type else None
+    if entry is not None:
+        card: str | None = entry.visit_type.value
+    elif visit_origin == "default" and visit_type:
+        card = VisitType(visit_type).value
+    else:
+        card = None
     spoken = _spoken_visit_type(u).value or hint
-    return entry.visit_type.value, (spoken.value,) if spoken is not None else ()
+    return scope_types(button, card, spoken.value if spoken is not None else None)
 
 
 def to_danger_flag(hit: FlagHit) -> DangerFlag:
@@ -899,11 +905,12 @@ def extract(
     `selected_id` come from buttons and win over what was said. Without `selected_id`, a spoken
     full name that exactly matches one person of `roster` fills `beneficiary`. `visit_origin` says
     where `visit_type` came from (the type of a record being corrected): only a button or a card
-    decides the signs, a type that was merely spoken is no more than a hint for the fields."""
+    decides which signs are red, a type that was merely spoken is no more than a hint for the
+    fields. A sign of another visit type is a yellow check, never dropped (see `detect_danger`)."""
     reference = to_ist(now)
     u = _parse(normalize(text), word_conf, reference)
     entry, person = _resolve_beneficiary(u, roster, selected_id)
-    decided = visit_type if visit_origin in _DECIDING_ORIGINS else None
+    decided = visit_type if visit_origin in DECIDING_ORIGINS else None
     hint = VisitType(visit_type) if visit_type is not None and decided is None else None
     type_field = _visit_type(u, decided, entry)
     vitals, bp_heard, hits = _vitals_dates_ages(u, type_field.value or hint)
@@ -919,7 +926,7 @@ def extract(
         fields["beneficiary"] = person
     symptoms, flags = _flags_and_symptoms(
         u,
-        _danger_types(u, decided, entry, hint),
+        _danger_types(u, visit_type, visit_origin, entry, hint),
         bp_heard,
         lexicon or _default_lexicon(),
         signs or _default_signs(),

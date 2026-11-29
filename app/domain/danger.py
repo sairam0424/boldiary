@@ -3,9 +3,11 @@
 The app only flags; it never diagnoses, and an empty result is not a statement of safety. A danger
 sign is never dropped silently: a sign that is clearly absent ("बुखार नहीं है") is not flagged, but
 every doubtful case (past tense, a word the engine was unsure of, a dialect form, a negator that
-could not be tied to the sign, a double negation, a sign phrase split by other words) becomes a
-yellow "check". Hindi is verb-final, so a negator follows what it negates. Voice can only add a sign
-here; removing one is a button's job.
+could not be tied to the sign, a double negation, a sign phrase split by other words, a sign of
+another visit type) becomes a yellow "check". Hindi is verb-final, so a negator follows what it
+negates. A sign heard by voice is only ever added here; removing one is a button's job. (The one
+check that is not a heard sign, the high blood pressure derived from a number, follows the number
+when she corrects it: see `correct.py`.)
 
 The sign table is data (`data/danger_signs.json`), marked `[assumption: needs clinician review]`.
 Pure functions, standard library only.
@@ -13,10 +15,11 @@ Pure functions, standard library only.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache, partial
+from itertools import combinations
 from pathlib import Path
 from typing import Literal, cast
 
@@ -67,6 +70,7 @@ Reason = Literal[
     "negated_past",
     "hypothetical",
     "split_phrase",
+    "other_visit_type",
 ]
 
 LOW_CONFIDENCE = 0.6  # a recognised word below this makes its hit a "check"
@@ -99,6 +103,7 @@ _FILLERS = (
 # copula, a finished verb and a blood-pressure cue stop the wedge for good.
 _NEGATED_KINDS = ("|inh", "|dia")  # phrases with a negator of their own: no unknown word inside
 _WEDGE_STOPS = (_BOUNDARIES - {fold("फिर")}) | _JOINERS | WEDGE_STOP_WORDS | CUE_ONE
+_FILLER_WORDS = _folds([word for filler in _FILLERS for word in filler.split()])
 _PHIR, _SE = fold("फिर"), fold("से")  # "फिर से" is "again", it sits inside a phrase; "फिर" starts one
 # Two stops that sit in a wedge here: "बीती रात" (last night) is no blood pressure cue, and a के
 # right after a verb stem ("रुक रुक के") is the कर of "रुक रुक कर", never a genitive.
@@ -196,9 +201,28 @@ def _default_signs() -> SignTable:
     return load_signs()
 
 
+DECIDING_ORIGINS = frozenset({"button", "default"})  # where a visit type that decides came from
+
+
+def scope_types(
+    button: str | None, card: str | None, spoken: str | None = None
+) -> tuple[str | None, tuple[str, ...]]:
+    """The visit types whose signs are RED, as (main type, further types): the one rule of the first
+    turn and of a reply, so the two cannot disagree. A button decides alone. Otherwise the household
+    card decides, and a spoken cue ("टीकाकरण", "नवजात"), or the type of an earlier turn, only adds
+    its signs. With neither a button nor a card every sign is red: one spoken word cannot narrow
+    it. A sign of any other type is not dropped: it is a yellow check (`other_visit_type`)."""
+    if button is not None:
+        return button, ()
+    if card is None:
+        return None, ()
+    return card, (spoken,) if spoken is not None else ()
+
+
 def _applies(sign: SignDef, visit_type: str | None, also_types: Sequence[str] = ()) -> bool:
-    """A sign applies to its own visit types, and to those of `also_types` (a spoken visit word adds
-    its signs, it never removes the card's). An unknown or "other" visit type gets every sign."""
+    """A sign is red in its own visit types, and in those of `also_types` (a spoken visit word adds
+    its signs, it never removes the card's). An unknown or "other" visit type gets every sign red.
+    The signs of the other types are a yellow check: see `detect_danger`."""
     if visit_type not in _KNOWN_VISIT_TYPES:
         return True
     return visit_type in sign.vt or any(kind in sign.vt for kind in also_types)
@@ -261,6 +285,7 @@ class _Hit:
     end: int
     via_prefix: bool = False
     split: bool = False  # other words stand between the words of the phrase
+    phrase: str = ""  # the table phrase that matched
 
     @property
     def last_tok(self) -> int:
@@ -300,7 +325,16 @@ def _collect(
     for (owner, kind), hit in found:
         if kind == "block" or _is_blocked(owner, kind, hit, blocked, block_hits):
             continue
-        item = _Hit(owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix)
+        item = _Hit(
+            owner,
+            kind,
+            hit.start_tok,
+            hit.end_tok,
+            hit.start,
+            hit.end,
+            via_prefix=hit.via_prefix,
+            phrase=hit.phrase,
+        )
         (positive if kind == "inh" else negatable).append(item)
     return negatable, positive, found
 
@@ -310,6 +344,8 @@ def _split_hits(
     signs: Sequence[SignDef],
     lex: Lexicon,
     found: Sequence[tuple[tuple[str, str], PhraseHit]],
+    *,
+    terms: bool = True,
 ) -> tuple[list[_Hit], list[_Hit]]:
     """The sign phrases and symptom terms that occur with other words wedged between their words
     ("खून चार दिन से आ रहा है", "सिर में दो दिन से दर्द है"), as (negatable, always-positive) hits:
@@ -326,7 +362,8 @@ def _split_hits(
         for kind in ("hi", "inh", "dia")
         if (texts := getattr(sign, kind))
     }
-    phrases.update({f"{term.id}|term": list(term.hi) for term in lex.terms})
+    if terms:
+        phrases.update({f"{term.id}|term": list(term.hi) for term in lex.terms})
     exact_signs = [
         (hit.start_tok, hit.end_tok) for (_, kind), hit in found if kind not in ("block", "term")
     ]
@@ -350,7 +387,15 @@ def _split_hits(
         if any(s < hit.end_tok and hit.start_tok < e for s, e in blockers):
             continue
         item = _Hit(
-            owner, kind, hit.start_tok, hit.end_tok, hit.start, hit.end, hit.via_prefix, True
+            owner,
+            kind,
+            hit.start_tok,
+            hit.end_tok,
+            hit.start,
+            hit.end,
+            via_prefix=hit.via_prefix,
+            split=True,
+            phrase=hit.phrase,
         )
         hits[kind == "inh"].append(item)
     return hits
@@ -676,6 +721,7 @@ class _Reading:
     hit: _Hit
     negated: bool
     reason: Reason
+    foreign: bool = False  # a sign of another visit type than the one in force
 
 
 def _read(
@@ -736,6 +782,164 @@ def _readings(
     return readings + [reading for reading in both if reading.hit.split]
 
 
+def _read_signs(
+    tokens: Sequence[Token],
+    signs: Sequence[SignDef],
+    lex: Lexicon,
+    split_of: Sequence[SignDef] | None = None,
+) -> tuple[list[_Reading], set[int]]:
+    """The readings of every hit of `signs` and of the symptom terms in one utterance, and the
+    tokens that sit inside an exact match of a sign phrase (a `block` look-alike included). With
+    `split_of`, only those signs are searched for split phrases, and no symptom term."""
+    negatable, positive, found = _collect(tokens, signs, lex)
+    split = _split_hits(tokens, split_of or signs, lex, found, terms=split_of is None)
+    readings = _readings(tokens, negatable, positive, split)
+    spans = [(hit.start_tok, hit.end_tok) for (_, kind), hit in found if kind != "term"]
+    spans += [(r.hit.start_tok, r.hit.end_tok) for r in readings if r.hit.kind != "term"]
+    return readings, {i for start, end in spans for i in range(start, end)}
+
+
+_MOTHER_PREFIXES = ("ANC_", "PNC_")  # the mother's signs; every other sign is the baby's
+SAME_THING_PHRASES = 5  # two signs that list this many phrases alike say the same thing
+STEM_MIN = 3  # letters a word needs to count as a stem of another
+
+
+def _is_mothers(sign_id: str) -> bool:
+    return sign_id.startswith(_MOTHER_PREFIXES)
+
+
+def _phrase_owners(signs: SignTable) -> dict[str, set[str]]:
+    """For each phrase text of the table, the signs that list it."""
+    owners: dict[str, set[str]] = defaultdict(set)
+    for sign in signs.signs:
+        for text in (*sign.hi, *sign.inh, *sign.dia):
+            owners[text].add(sign.id)
+    return owners
+
+
+def _same_thing(signs: SignTable, owners: Mapping[str, set[str]]) -> dict[str, set[str]]:
+    """For each sign, the signs that say the same thing in another visit type: those that list at
+    least `SAME_THING_PHRASES` phrases alike, and the signs they are joined to the same way
+    (bleeding, fits, fever, breathing, lethargy and feeding of the mother and of the baby)."""
+    shared: Counter[tuple[str, str]] = Counter()
+    for listed in owners.values():
+        shared.update(combinations(sorted(listed), 2))
+    groups = {sign.id: {sign.id} for sign in signs.signs}
+    for (first, second), count in shared.items():
+        if count >= SAME_THING_PHRASES:
+            joined = groups[first] | groups[second]
+            for member in joined:
+                groups[member] = joined
+    return groups
+
+
+def _read_foreign(
+    tokens: Sequence[Token],
+    signs: SignTable,
+    own: Sequence[SignDef],
+    own_pass: tuple[list[_Reading], set[int]],
+    lex: Lexicon,
+) -> list[_Reading]:
+    """The readings of the signs that are NOT red in this visit (those of the other visit types),
+    read with every sign in play, as an unscoped visit would read them. The over-flagging guard, in
+    one sentence: a sign of another type is raised only through wording that is its own, never
+    through words that an own sign holds (`block` look-alikes included) or shares with it, never
+    through wording that does not say whom it is about (a phrase or a bare word that the other
+    person's signs use too: "बुखार", "दौरा"), and, where an own sign that says the same thing
+    is hit, never as a bare word or as the same person's twin sign (see `_same_thing`). So "खून आ
+    रहा है" in an antenatal visit is the antenatal sign alone, while "बच्चे की नाभि से मवाद"
+    there is the baby's own wording and a check. Symptom terms are not repeated: the own pass
+    has them."""
+    own_readings, own_words = own_pass
+    own_ids = {sign.id for sign in own}
+    foreign = [sign for sign in signs.signs if sign.id not in own_ids]
+    foreign_ids = {sign.id for sign in foreign}
+    candidates = [
+        reading
+        for reading in _read_signs(tokens, signs.signs, lex, foreign)[0]
+        if reading.hit.owner in foreign_ids
+        and own_words.isdisjoint(range(reading.hit.start_tok, reading.hit.end_tok))
+    ]
+    if not candidates:
+        return []
+    owners = _phrase_owners(signs)
+    same = _same_thing(signs, owners)
+    own_hit = {reading.hit.owner for reading in own_readings if reading.hit.owner in own_ids}
+    return [
+        replace(reading, foreign=True)
+        for reading in candidates
+        if _names_its_person(reading.hit, owners)
+        and not _shares_wording(reading.hit, owners, same, own_ids)
+        and not _repeats_own_sign(reading.hit, same, own_hit)
+    ]
+
+
+def _content_words(phrase: str) -> list[str]:
+    """The words of a table phrase that tell it from another: no `*`, no filler or degree word."""
+    words = (word.rstrip("*") for word in phrase.split())
+    return [word for word in words if fold(word) not in _FILLER_WORDS]
+
+
+def _is_word_of(word: str, vocabulary: Collection[str]) -> bool:
+    """`word` is in `vocabulary`, or is a stem of one of its words or one a stem of it (inflection
+    aside); a stem needs `STEM_MIN` letters."""
+    return any(
+        word == other
+        or (
+            len(min(word, other, key=len)) >= STEM_MIN
+            and (word.startswith(other) or other.startswith(word))
+        )
+        for other in vocabulary
+    )
+
+
+def _names_its_person(hit: _Hit, owners: Mapping[str, set[str]]) -> bool:
+    """The phrase of `hit` says whom it is about: no sign of the other person (mother or baby)
+    lists it as well, and it is not one bare word ("सूजन", "तेज़ बुखार") that their signs use."""
+    mothers = _is_mothers(hit.owner)
+    if any(_is_mothers(other) != mothers for other in owners.get(hit.phrase, ())):
+        return False
+    words = _content_words(hit.phrase)
+    if len(words) != 1:
+        return True
+    theirs = {
+        word.rstrip("*")
+        for text, listed in owners.items()
+        if any(_is_mothers(other) != mothers for other in listed)
+        for word in text.split()
+    }
+    return not _is_word_of(words[0], theirs)
+
+
+def _shares_wording(
+    hit: _Hit,
+    owners: Mapping[str, set[str]],
+    same: Mapping[str, set[str]],
+    own_ids: Collection[str],
+) -> bool:
+    """An own sign says the same thing as the sign of `hit`, and every word of its phrase is a word
+    of the phrases the two list alike."""
+    if same[hit.owner].isdisjoint(own_ids):
+        return False
+    vocabulary = {
+        word.rstrip("*")
+        for text, listed in owners.items()
+        if hit.owner in listed and not listed.isdisjoint(own_ids)
+        for word in text.split()
+    }
+    return all(_is_word_of(word, vocabulary) for word in _content_words(hit.phrase))
+
+
+def _repeats_own_sign(hit: _Hit, same: Mapping[str, set[str]], own_hit: Collection[str]) -> bool:
+    """An own sign that says the same thing is hit in the sentence, and `hit` is only a bare word
+    ("अकड़", "सुस्त") or the same person's twin sign (the baby's fits in a child visit)."""
+    bare = len(_content_words(hit.phrase)) == 1
+    return any(
+        other in own_hit and (bare or _is_mothers(other) == _is_mothers(hit.owner))
+        for other in same[hit.owner]
+    )
+
+
 def detect_danger(
     clean: str,
     tokens: Sequence[Token],
@@ -745,19 +949,26 @@ def detect_danger(
     *,
     also_types: Sequence[str] = (),
 ) -> DangerResult:
-    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised. `also_types`
-    are further visit types whose signs apply as well (a household card plus a spoken cue)."""
+    """Danger flags and symptoms in one utterance. `tokens` are NOT canonicalised. The signs of
+    the visit type and of `also_types` (a household card plus a spoken cue) are raised as they
+    read, red when clear. A sign of any other visit type is raised as a yellow check with the
+    reason `other_visit_type`, never red and never dropped: a household visit says mother and
+    baby in one breath. With no known visit type every sign counts as the visit's own."""
     sign_by_id = {sign.id: sign for sign in signs.signs}
-    applicable = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
-    negatable, positive, found = _collect(tokens, applicable, lex)
-    split = _split_hits(tokens, applicable, lex, found)
+    own = [sign for sign in signs.signs if _applies(sign, visit_type, also_types)]
+    own_pass = _read_signs(tokens, own, lex)
+    readings = own_pass[0]
+    if len(own) < len(signs.signs):
+        readings = readings + _read_foreign(tokens, signs, own, own_pass, lex)
     best: dict[str, tuple[tuple[int, int], FlagHit]] = {}
     symptoms: dict[str, list[tuple[int, SymptomHit]]] = defaultdict(list)
-    for reading in _readings(tokens, negatable, positive, split):
+    for reading in readings:
         hit = reading.hit
         reason = reading.reason
         if not reading.negated and hit.split and not reason:
             reason = "split_phrase"
+        if reading.foreign:
+            reason = "other_visit_type" if (reason or not reading.negated) else ""
         quote = clean[hit.start : hit.end]
         if hit.kind == "term":
             symptoms[hit.owner].append(

@@ -63,4 +63,4 @@ def test_a_spoken_hint_still_adds_its_signs_to_the_card_signs(word, say, code):
 
 
 def test_a_card_does_not_gain_signs_of_a_type_nobody_named():
-    assert "NB_NOT_FEEDING" not in codes_added("आज की विजिट", "नहीं बच्चा दूध नहीं पी रहा", "B01")
+    assert "NB_NOT_FEEDING" in codes_added("आज की विजिट", "नहीं बच्चा दूध नहीं पी रहा", "B01")

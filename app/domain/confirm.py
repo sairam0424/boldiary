@@ -4,7 +4,8 @@
 ignored unless the screen is waiting for a confirm, and asked again when the engine was unsure of
 it). A correction names exactly one field; two fields, no field, or a field with no usable value
 become a question instead of a guess. Danger signs heard in a reply are carried along in
-`added_flags` on every path, so voice can add a sign and never loses one. Pure functions.
+`added_flags` on every path: a sign heard by voice is only ever added to the record, and the
+signs of another visit type than the record's come along as yellow checks. Pure functions.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.domain.danger import DECIDING_ORIGINS
 from app.domain.extract import extract, follow_up_pair_len
 from app.domain.lexicon import canonicalize_english
 from app.domain.normalize import Token, WordConf, fold, normalize, tokenize
@@ -182,11 +184,13 @@ def _hear_reply(
     word_conf: Sequence[WordConf] | None,
     roster: Sequence[RosterEntry],
 ) -> VisitRecord:
-    """The reply read as the record's visit would read it: a button or card type decides the signs
-    and a type that was only spoken never narrows them (with a card, its type plus the spoken
-    one apply). The spoken word of a reply never changes the visit type of a record that has one."""
+    """The reply read as the record's visit would read it, by the same rule as the first utterance
+    (`danger.scope_types`): a button or card type decides which signs are red and a type that was
+    only spoken never narrows them (with a card, its type plus the spoken one are red); a sign of
+    another type is a yellow check. The spoken word of a reply never changes the visit type of a
+    record that has one."""
     kind = record.visit_type
-    card = None if kind.origin in ("button", "default") else _household_card(record, roster)
+    card = None if kind.origin in DECIDING_ORIGINS else _household_card(record, roster)
     return extract(
         rest,
         record.reference_time,

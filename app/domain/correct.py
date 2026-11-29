@@ -1,9 +1,11 @@
 """Applying one spoken command to a visit record.
 
 A correction builds a new record: only the named fields change (and are marked as corrections),
-danger signs heard in the reply are added and never removed, and the reply is appended to the
-transcript so every quote still points into it. The one flag that may go is the rule-derived high
-blood pressure "check", because it follows the blood pressure value. Pure functions.
+the signs heard in the reply are added and never removed, and the reply is appended to the
+transcript so every quote still points into it. One check is not a heard sign: the high blood
+pressure "check" derived from a blood-pressure number follows the number, so when she corrects the
+number the check is worked out again from the new one and may go; no spoken sign is ever removed.
+Pure functions.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.domain.confirm import Command, CommandKind
-from app.domain.danger import bp_flag
+from app.domain.danger import DECIDING_ORIGINS, bp_flag
 from app.domain.extract import to_danger_flag
 from app.domain.schema import FIELD_NAMES, DangerFlag, Fld, VisitRecord
 
@@ -47,7 +49,7 @@ def _deciding_type(record: VisitRecord) -> str | None:
     """The visit type that limits the signs: one from a button or a card. A type the ASHA only
     spoke ("पोषण आहार") never narrows them, so the high-BP check stays for any visit."""
     kind = record.visit_type
-    if kind.value is None or kind.origin not in ("button", "default"):
+    if kind.value is None or kind.origin not in DECIDING_ORIGINS:
         return None
     return kind.value.value
 

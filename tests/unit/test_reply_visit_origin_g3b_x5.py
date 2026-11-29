@@ -120,7 +120,7 @@ def test_a_spoken_visit_word_in_a_reply_is_no_correction_of_the_visit_type():
 def test_a_button_type_still_decides_the_reply_signs():
     record = first_turn("टीकाकरण हो गया", "child", CARD_ANTENATAL)
     command, _ = reply(record, "नहीं खून आ रहा है")
-    assert added(command) == {}
+    assert added(command) == {"ANC_BLEEDING": "check", "PNC_HEAVY_BLEEDING": "check"}
     command, _ = reply(record, "नहीं झटके आ रहे हैं")
     assert added(command) == {"CH_CONVULSION": "red"}
 
@@ -142,7 +142,7 @@ def test_a_card_alone_decides_the_reply_signs(card, say, code):
 def test_a_card_does_not_check_signs_of_another_visit_type():
     record = first_turn("आज की विजिट", None, CARD_ANTENATAL)
     command, _ = reply(record, "नहीं बच्चा दूध नहीं पी रहा")
-    assert added(command) == {}
+    assert added(command) == {"CH_CANNOT_DRINK": "check", "NB_NOT_FEEDING": "check"}
 
 
 def test_a_spoken_newborn_type_still_reads_the_age_of_the_baby_in_a_reply():
