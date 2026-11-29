@@ -4,13 +4,18 @@ With a visit-type button or a household card the signs of that type stay as they
 red). A sign that belongs to a DIFFERENT type ("बच्चे की आँख से पीप आ रही है" said in an antenatal
 visit) used to be dropped silently; it is now a yellow check with the reason `other_visit_type`.
 
-The over-flagging guard: the sentence has to name the person of the foreign sign (the baby in an
-antenatal visit, the mother in a child or newborn visit); the baby's signs of the other age (a
-newborn's in a child visit) stay silent as the earlier rounds pinned them; and wording that two
-types share is no sign of the other type ("खून आ रहा है" in an antenatal visit is the antenatal
-bleeding sign and nothing else). The controls pin that, a denied sign, a blood test, an unscoped
-visit, and the number rule for blood pressure.
+The over-flagging guard: a sign that has wording of its own (nothing in the table says it alike:
+"नाभि से मवाद", "पानी की थैली फट गई") is raised whoever the sentence is about; a sign that other
+signs say alike (bleeding, fits, fever, breathing, lethargy, feeding) is raised only when the
+sentence names its person (the baby in an antenatal visit, the mother in a child or newborn visit);
+the baby's signs of the other age (a newborn's in a child visit) stay silent as the earlier rounds
+pinned them; and wording that two types share is no sign of the other type ("खून आ रहा है" in an
+antenatal visit is the antenatal bleeding sign and nothing else). The controls pin that, a denied
+sign, a blood test, an unscoped visit, the number rule for blood pressure, and the DEV set.
 """
+
+import json
+from pathlib import Path
 
 import pytest
 from app.domain.beneficiaries import load_roster
@@ -285,22 +290,81 @@ def test_the_guard_keeps_shared_and_bare_wording_quiet(text, vt, want):
     assert levels(text, vt) == want
 
 
-PERSON_ROWS = [  # the person of the sign is not named, or it is the baby's of the other age
+PERSON_ROWS = [  # a sign others say alike, with no person named, or the baby of another age
     ("बच्चे की नाभि से मवाद निकल रहा है", "child", {}),
     ("बच्चे की आँख से पीप आ रही है", "child", {}),
     ("बच्चा लगातार उल्टी कर रहा है", "newborn", {}),
     ("बच्चा खाया पिया सब उल्टी कर देता है", "newborn", {}),
     ("पानी नहीं पी पा रही है", "antenatal", {}),
     ("खून आ रहा है", "child", {}),
-    ("पेट में बहुत तेज दर्द है", "child", {}),
+    ("बदन अकड़ गया है", "antenatal", {}),
+    ("सास से उठा नहीं जाता कमर पकड़ ली है", "antenatal", {}),
 ]
 
 
 @pytest.mark.parametrize("text,vt,want", PERSON_ROWS)
-def test_a_sign_whose_person_is_not_named_or_is_the_baby_of_another_age_stays_silent(
+def test_a_sign_others_say_alike_with_no_person_named_or_the_baby_of_another_age_stays_silent(
     text, vt, want
 ):
     assert levels(text, vt) == want
+
+
+OWN_WORDING_ROWS = [  # wording that only one sign has: raised although no person is named
+    ("नाभि से मवाद निकल रहा है", "antenatal", {"NB_CORD_PUS": "check"}),
+    ("आँख से मवाद आ रहा है", "antenatal", {"NB_EYE_PUS": "check"}),
+    ("शरीर पीला पड़ गया है", "antenatal", {"NB_JAUNDICE": "check"}),
+    ("बदबूदार पानी आ रहा है", "antenatal", {"PNC_FOUL_DISCHARGE": "check"}),
+    ("उसकी नाभि से मवाद निकल रहा है", "antenatal", {"NB_CORD_PUS": "check"}),
+    ("छोरे की नाभि से मवाद आ रहा है", "antenatal", {"NB_CORD_PUS": "check"}),
+    ("चेहरा सूज गया है", "child", {"ANC_SWELLING": "check"}),
+    ("सीता के पैर फूल गए हैं", "child", {"ANC_SWELLING": "check"}),
+    ("पानी की थैली फट गई", "newborn", {"ANC_WATER_LEAKING": "check"}),
+    ("आँखों के आगे अंधेरा आ रहा है", "newborn", {"ANC_HEADACHE_VISION": "check"}),
+    ("पेट में बहुत तेज दर्द है", "child", {"ANC_SEVERE_ABD_PAIN": "check"}),
+]
+
+
+@pytest.mark.parametrize("text,vt,want", OWN_WORDING_ROWS)
+def test_a_sign_with_wording_of_its_own_is_a_check_with_no_person_named(text, vt, want):
+    assert levels(text, vt) == want
+    assert reasons(text, vt) == {code: OTHER for code in want}
+
+
+@pytest.mark.parametrize("text", [text for text, _, _ in OWN_WORDING_ROWS])
+def test_the_same_sentence_with_no_visit_type_stays_red(text):
+    assert set(levels(text, None).values()) == {"red"}
+
+
+@pytest.mark.parametrize(
+    "text,vt,want",
+    [
+        ("बहू को तेज सिरदर्द है", "child", {"ANC_HEADACHE_VISION": "check"}),
+        ("बहू को तेज सिरदर्द है", "newborn", {"ANC_HEADACHE_VISION": "check"}),
+        ("इस गर्भवती को तेज सिरदर्द लगातार बना हुआ है", "newborn", {"ANC_HEADACHE_VISION": "check"}),
+        ("इस गर्भवती को सिर में बहुत दर्द है", "newborn", {"ANC_HEADACHE_VISION": "check"}),
+    ],
+)
+def test_a_named_mothers_headache_is_a_check_whatever_the_wording(text, vt, want):
+    assert levels(text, vt) == want
+
+
+@pytest.mark.parametrize(
+    "word,vocabulary,want",
+    [
+        ("सूजन", {"सूज"}, True),  # an inflection of the stem
+        ("अकड़ा", {"अकड़"}, True),
+        ("सूज", {"सूजन"}, True),
+        ("सिरदर्द", {"सिर"}, False),  # headache is no stem of head, nor head of headache
+        ("सिर", {"सिरदर्द"}, False),
+        ("दर्द", {"दर्दनाक"}, False),
+        ("खून", {"खून"}, True),
+        ("खून", {"बुखार"}, False),
+    ],
+)
+def test_a_word_is_a_stem_of_another_only_across_an_inflection(word, vocabulary, want):
+    from app.domain.danger import _is_word_of
+
+    assert _is_word_of(word, vocabulary) is want
 
 
 DOUBT_ROWS = [  # a foreign sign said in the past, as a "what if" or split is still a yellow check
@@ -340,9 +404,10 @@ def test_the_signs_are_named_for_the_person_they_are_about():
 
 
 def test_the_signs_that_say_the_same_thing_are_the_ones_the_table_lists_alike():
-    from app.domain.danger import _phrase_owners, _same_thing
+    from app.domain.danger import _phrase_owners, _rows, _same_thing
 
-    groups = _same_thing(SIGNS, _phrase_owners(SIGNS))
+    rows = _rows(SIGNS)
+    groups = _same_thing(rows, _phrase_owners(rows))
     said_alike = {frozenset(group) for group in groups.values() if len(group) > 1}
     assert said_alike == {
         frozenset({"ANC_BLEEDING", "PNC_HEAVY_BLEEDING"}),
@@ -372,3 +437,42 @@ def test_scope_types_is_the_one_rule_for_the_red_types(button, card, spoken, wan
     from app.domain.danger import scope_types
 
     assert scope_types(button, card, spoken) == want
+
+
+# --- the DEV set: the new check does not raise false alarms there ------------------------------
+
+DEV = json.loads((Path(__file__).parents[2] / "fixtures/eval/nlu-dev.json").read_text("utf-8"))[
+    "cases"
+]
+TYPES = ("antenatal", "newborn", "child")
+# Case D0139 says "पानी रिसना जैसा कुछ कोनी" (nothing like leaking of water): the dialect word कोनी is
+# no negator to the engine, and the antenatal reading of the same sentence is red. The check of
+# another visit type repeats that, one level softer.
+KNOWN_DENIED_ROWS = {"D0139"}
+
+
+def foreign_codes(text, vt):
+    clean = normalize(text)
+    result = detect_danger(clean, tokenize(clean), vt, SIGNS, LEX)
+    return {f.code for f in result.flags if f.reason == OTHER}
+
+
+def test_a_dev_case_read_with_its_own_visit_type_raises_no_check_of_another_type():
+    raised = {c["id"] for c in DEV if foreign_codes(c["text"], c["visit_type"])}
+    assert raised == set()
+
+
+def test_a_dev_case_with_no_sign_raises_no_check_in_any_visit_type():
+    normal = [c for c in DEV if not c["mentions"]]
+    assert len(normal) == 60
+    raised = {(c["id"], vt) for c in normal for vt in TYPES if foreign_codes(c["text"], vt)}
+    assert raised == set()
+
+
+def test_a_dev_case_that_only_denies_signs_raises_no_check_in_another_visit_type():
+    denied = [
+        c for c in DEV if c["mentions"] and {m["status"] for m in c["mentions"]} == {"absent"}
+    ]
+    assert len(denied) == 103
+    raised = {c["id"] for c in denied for vt in TYPES if foreign_codes(c["text"], vt)}
+    assert raised == KNOWN_DENIED_ROWS
