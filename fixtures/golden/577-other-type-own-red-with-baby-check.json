@@ -1,0 +1,13 @@
+{
+  "id": "577-other-type-own-red-with-baby-check",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बहू को खून आ रहा है और बच्चे की आँख से पीप आ रही है",
+  "gloss": "antenatal visit: the mother's bleeding stays red, the baby's eye pus is a yellow check",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "check": [
+    "NB_EYE_PUS"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "587-control-shared-bleeding-antenatal-only",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "खून आ रहा है",
+  "gloss": "antenatal visit: wording shared with the postnatal sign raises the antenatal sign only",
+  "red": [
+    "ANC_BLEEDING"
+  ],
+  "check": []
+}

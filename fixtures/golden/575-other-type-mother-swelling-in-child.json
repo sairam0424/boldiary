@@ -1,0 +1,11 @@
+{
+  "id": "575-other-type-mother-swelling-in-child",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बहू के पैर सूज गए हैं",
+  "gloss": "child visit, the mother's feet are swollen: yellow check",
+  "red": [],
+  "check": [
+    "ANC_SWELLING"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "595-control-no-visit-type-every-sign-red",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "बच्चे की नाभि से मवाद निकल रहा है",
+  "gloss": "no button and no card: every sign is red as before",
+  "red": [
+    "NB_CORD_PUS"
+  ],
+  "check": []
+}

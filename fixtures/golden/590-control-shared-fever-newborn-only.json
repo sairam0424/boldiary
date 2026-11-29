@@ -1,0 +1,11 @@
+{
+  "id": "590-control-shared-fever-newborn-only",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बुखार है",
+  "gloss": "newborn visit: shared fever wording raises the newborn sign only",
+  "red": [
+    "NB_COLD_OR_FEVER"
+  ],
+  "check": []
+}

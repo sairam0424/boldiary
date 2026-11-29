@@ -1,0 +1,12 @@
+{
+  "id": "580-other-type-card-antenatal-baby-cord",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "बच्चे की नाभि से मवाद निकल रहा है",
+  "gloss": "antenatal household card, pus from the baby's cord: yellow check",
+  "selected_id": "B01",
+  "red": [],
+  "check": [
+    "NB_CORD_PUS"
+  ]
+}

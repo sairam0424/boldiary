@@ -1,0 +1,12 @@
+{
+  "id": "582-other-type-card-newborn-mother-water",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "बहू के पानी निकल रहा है",
+  "gloss": "newborn household card, water leaking from the mother: yellow check",
+  "selected_id": "B04",
+  "red": [],
+  "check": [
+    "ANC_WATER_LEAKING"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "574-other-type-mother-water-in-newborn",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बहू के पानी निकल रहा है",
+  "gloss": "newborn visit, water is leaking from the mother: yellow check",
+  "red": [],
+  "check": [
+    "ANC_WATER_LEAKING"
+  ]
+}

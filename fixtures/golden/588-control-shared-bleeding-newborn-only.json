@@ -1,0 +1,11 @@
+{
+  "id": "588-control-shared-bleeding-newborn-only",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "खून आ रहा है",
+  "gloss": "newborn visit: the postnatal bleeding sign only, not the antenatal one",
+  "red": [
+    "PNC_HEAVY_BLEEDING"
+  ],
+  "check": []
+}

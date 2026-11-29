@@ -1,0 +1,14 @@
+{
+  "id": "579-other-type-mother-bleeding-in-child-visit",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "माँ को खून आ रहा है और दौरा पड़ा",
+  "gloss": "child visit: the fit stays red, the mother's bleeding is a yellow check for both mother signs",
+  "red": [
+    "CH_CONVULSION"
+  ],
+  "check": [
+    "ANC_BLEEDING",
+    "PNC_HEAVY_BLEEDING"
+  ]
+}

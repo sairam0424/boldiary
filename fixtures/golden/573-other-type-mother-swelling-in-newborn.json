@@ -1,0 +1,11 @@
+{
+  "id": "573-other-type-mother-swelling-in-newborn",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "बहू के पैर सूज गए हैं",
+  "gloss": "newborn visit, the mother's feet are swollen: yellow check",
+  "red": [],
+  "check": [
+    "ANC_SWELLING"
+  ]
+}

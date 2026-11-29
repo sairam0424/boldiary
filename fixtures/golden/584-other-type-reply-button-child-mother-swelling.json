@@ -1,0 +1,15 @@
+{
+  "id": "584-other-type-reply-button-child-mother-swelling",
+  "mode": "reply",
+  "visit_type": "child",
+  "prev_transcript": "आज की विजिट",
+  "transcript": "नहीं बहू के पैर सूज गए हैं",
+  "gloss": "child button, reply says the mother's swollen feet: the yellow check is added",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "added": [
+    "ANC_SWELLING"
+  ]
+}

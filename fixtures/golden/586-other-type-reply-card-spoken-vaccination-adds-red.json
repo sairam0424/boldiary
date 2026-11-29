@@ -1,0 +1,17 @@
+{
+  "id": "586-other-type-reply-card-spoken-vaccination-adds-red",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "आज की विजिट",
+  "transcript": "नहीं टीकाकरण के बाद झटके आ रहे हैं",
+  "gloss": "antenatal card, reply names vaccination: the child sign is added with the card's, as on a first turn",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B01",
+  "added": [
+    "ANC_FITS",
+    "CH_CONVULSION"
+  ]
+}

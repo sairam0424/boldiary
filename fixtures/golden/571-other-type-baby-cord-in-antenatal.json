@@ -1,0 +1,11 @@
+{
+  "id": "571-other-type-baby-cord-in-antenatal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बच्चे की नाभि से मवाद निकल रहा है",
+  "gloss": "antenatal visit, pus from the baby's cord: yellow check",
+  "red": [],
+  "check": [
+    "NB_CORD_PUS"
+  ]
+}

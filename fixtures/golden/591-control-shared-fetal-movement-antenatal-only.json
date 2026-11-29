@@ -1,0 +1,11 @@
+{
+  "id": "591-control-shared-fetal-movement-antenatal-only",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "पेट में बच्चा हिल नहीं रहा",
+  "gloss": "antenatal visit: the baby not moving in the belly raises the fetal movement sign only",
+  "red": [
+    "ANC_NO_FETAL_MOVEMENT"
+  ],
+  "check": []
+}

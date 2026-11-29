@@ -1,0 +1,12 @@
+{
+  "id": "572-other-type-baby-not-drinking-in-antenatal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "बच्चा माँ का दूध नहीं पी रहा",
+  "gloss": "antenatal visit, the baby does not take the mother's milk: both baby signs as yellow checks",
+  "red": [],
+  "check": [
+    "CH_CANNOT_DRINK",
+    "NB_NOT_FEEDING"
+  ]
+}

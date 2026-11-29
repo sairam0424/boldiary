@@ -1,0 +1,16 @@
+{
+  "id": "585-other-type-reply-card-newborn-mother-water",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "आज की विजिट",
+  "transcript": "नहीं बहू के पानी निकल रहा है",
+  "gloss": "newborn card, reply says water leaking from the mother: the yellow check is added",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B04",
+  "added": [
+    "ANC_WATER_LEAKING"
+  ]
+}

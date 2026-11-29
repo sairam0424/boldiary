@@ -1,0 +1,16 @@
+{
+  "id": "583-other-type-reply-card-antenatal-baby-eye",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "आज की विजिट",
+  "transcript": "नहीं बच्चे की आँख से पीप आ रही है",
+  "gloss": "antenatal card, reply says the baby's eye pus: the yellow check is added",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B01",
+  "added": [
+    "NB_EYE_PUS"
+  ]
+}

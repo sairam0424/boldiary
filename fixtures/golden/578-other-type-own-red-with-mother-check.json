@@ -1,0 +1,13 @@
+{
+  "id": "578-other-type-own-red-with-mother-check",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बच्चा लगातार उल्टी कर रहा है और माँ के पैर सूज गए हैं",
+  "gloss": "child visit: the vomiting stays red, the mother's swollen feet are a yellow check",
+  "red": [
+    "CH_VOMITS_EVERYTHING"
+  ],
+  "check": [
+    "ANC_SWELLING"
+  ]
+}

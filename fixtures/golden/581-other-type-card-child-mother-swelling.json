@@ -1,0 +1,12 @@
+{
+  "id": "581-other-type-card-child-mother-swelling",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "बहू के पैर सूज गए हैं",
+  "gloss": "child household card, the mother's feet are swollen: yellow check",
+  "selected_id": "B08",
+  "red": [],
+  "check": [
+    "ANC_SWELLING"
+  ]
+}

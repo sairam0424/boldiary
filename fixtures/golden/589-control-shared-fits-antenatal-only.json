@@ -1,0 +1,11 @@
+{
+  "id": "589-control-shared-fits-antenatal-only",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "झटके आ रहे हैं",
+  "gloss": "antenatal visit: shared fit wording raises the antenatal sign only",
+  "red": [
+    "ANC_FITS"
+  ],
+  "check": []
+}
