@@ -1,6 +1,7 @@
 // Client for the /ws/stt protocol (C1). One socket, one turn at a time, no reconnect and no replay:
 // when the socket drops the page says so and the user taps the mic again.
 import { ENDPOINTS } from "./api.js";
+import { cleanAlternatives } from "./nbest.js";
 
 const HELLO_TIMEOUT_MS = 5000;
 const MAX_TURN_WORDS = 200;
@@ -195,15 +196,20 @@ export class SttSession {
         this._emit({ t: "final", text: msg.text, words });
         break;
       }
-      case "turn_end":
+      case "turn_end": {
+        // The alternatives belong to the turn that is waiting for its end; a turn_end that no turn
+        // waits for (a stale or repeated one) carries none, so they cannot reach another turn.
+        const alts = this._awaitingEnd ? cleanAlternatives(msg.alts) : [];
         this._awaitingEnd = false;
         this._emit({
           t: "turn_end",
           text: msg.text,
           reason: msg.reason,
           words: this._words,
+          alts,
         });
         break;
+      }
       default:
         break;
     }

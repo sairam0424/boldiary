@@ -1,4 +1,6 @@
 // C4: stateless server; the browser holds the draft
+import { cleanAlternatives } from "./nbest.js";
+
 export const ENDPOINTS = Object.freeze({
   status: "/api/status",
   beneficiaries: "/api/beneficiaries",
@@ -22,6 +24,11 @@ const toWordConf = (words) =>
   Array.isArray(words) && words.length
     ? words.slice(0, MAX_WORDS).map(({ w, c }) => ({ w, c }))
     : undefined;
+// The body of a typed text, or of a turn with nothing else heard, stays exactly as it was (contract A1).
+const addAlternatives = (body, alternatives) => {
+  const alts = cleanAlternatives(alternatives);
+  if (alts.length) body.alternatives = [...alts];
+};
 
 export function createApi({
   fetchImpl = (...a) => fetch(...a),
@@ -78,12 +85,19 @@ export function createApi({
     clip: spoken(text).catch(() => ({ text, url: null })),
   });
   // The same call as `draft`, but it answers when the extract does; the clip is in readback.clip.
-  async function draftEarly({ text, beneficiaryId, visitType, wordConf }) {
+  async function draftEarly({
+    text,
+    beneficiaryId,
+    visitType,
+    wordConf,
+    alternatives,
+  }) {
     const body = { text };
     if (beneficiaryId) body.beneficiary_id = beneficiaryId;
     if (visitType) body.visit_type = visitType;
     const wc = toWordConf(wordConf);
     if (wc) body.word_conf = wc;
+    addAlternatives(body, alternatives);
     const r = await post(ENDPOINTS.extract, body);
     return {
       record: r.record,
@@ -92,11 +106,12 @@ export function createApi({
       readback: spokenLater(r.readback_hi),
     };
   }
-  async function replyEarly({ text, record, state, wordConf }) {
+  async function replyEarly({ text, record, state, wordConf, alternatives }) {
     // voice reply and typed edit use the same route
     const body = { text, record, state }; // state is the C3 data-state name, verbatim (C4)
     const wc = toWordConf(wordConf);
     if (wc) body.word_conf = wc;
+    addAlternatives(body, alternatives);
     const r = await post(ENDPOINTS.reply, body);
     return { ...r, speak: r.speak_text ? spokenLater(r.speak_text) : null };
   }

@@ -6,6 +6,7 @@ import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
+import { turnAlternatives } from "./modules/nbest.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
 import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
@@ -346,7 +347,7 @@ function applyHouseholdToDraft() {
 }
 
 // A new report starts a new draft, with the household that is picked when it is made.
-async function makeDraft({ text, source, wordConf }) {
+async function makeDraft({ text, source, wordConf, alternatives }) {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
@@ -358,6 +359,7 @@ async function makeDraft({ text, source, wordConf }) {
       text,
       beneficiaryId: asked,
       wordConf,
+      alternatives,
     });
     if (seq !== draftSeq) return;
     const made = {
@@ -850,7 +852,7 @@ async function onTurnEnd(event) {
   const { mode, sample } = turn;
   finishTurn();
   if (mode === "report") await onReportTurnEnd(event, sample);
-  else await onReplyTurnEnd(event, mode);
+  else await onReplyTurnEnd(event, mode, sample);
 }
 
 async function onReportTurnEnd(event, sample) {
@@ -866,10 +868,11 @@ async function onReportTurnEnd(event, sample) {
     text,
     source: sample ? "sample" : "voice",
     wordConf: event.words,
+    alternatives: turnAlternatives(event, sample),
   });
 }
 
-async function onReplyTurnEnd(event, mode) {
+async function onReplyTurnEnd(event, mode, sample) {
   const { draft } = model;
   if (!draft) return;
   const text = (event.text || "").trim();
@@ -885,6 +888,7 @@ async function onReplyTurnEnd(event, mode) {
       record: draft.record,
       state: sentWhile,
       wordConf: event.words,
+      alternatives: turnAlternatives(event, sample),
     });
     if (seq !== draftSeq) return;
     await applyReply(reply, "voice");
