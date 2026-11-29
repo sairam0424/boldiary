@@ -1,0 +1,11 @@
+{
+  "id": "598-other-type-own-wording-water-bag-no-person-newborn",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "पानी की थैली फट गई",
+  "gloss": "newborn visit, no one is named: the waters breaking is a pregnancy sign with wording of its own, so a yellow check",
+  "red": [],
+  "check": [
+    "ANC_WATER_LEAKING"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "600-other-type-card-own-wording-dark-eyes-newborn",
+  "mode": "report",
+  "visit_type": null,
+  "transcript": "आँखों के आगे अंधेरा आ रहा है",
+  "gloss": "newborn household card, no one is named: the dark before the eyes is a pregnancy sign with wording of its own, so a yellow check",
+  "selected_id": "B04",
+  "red": [],
+  "check": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

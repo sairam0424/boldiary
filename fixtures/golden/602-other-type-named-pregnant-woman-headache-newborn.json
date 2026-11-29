@@ -1,0 +1,11 @@
+{
+  "id": "602-other-type-named-pregnant-woman-headache-newborn",
+  "mode": "report",
+  "visit_type": "newborn",
+  "transcript": "इस गर्भवती को तेज सिरदर्द लगातार बना हुआ है",
+  "gloss": "newborn visit, a pregnant woman is named and her severe headache goes on: a yellow check",
+  "red": [],
+  "check": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

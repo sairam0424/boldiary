@@ -1,0 +1,11 @@
+{
+  "id": "596-other-type-own-wording-cord-pus-no-person-antenatal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "नाभि से मवाद निकल रहा है",
+  "gloss": "antenatal visit, no one is named: the cord pus is a newborn sign with wording of its own, so a yellow check",
+  "red": [],
+  "check": [
+    "NB_CORD_PUS"
+  ]
+}

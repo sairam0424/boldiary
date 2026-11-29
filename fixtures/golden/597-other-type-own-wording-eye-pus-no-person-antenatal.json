@@ -1,0 +1,11 @@
+{
+  "id": "597-other-type-own-wording-eye-pus-no-person-antenatal",
+  "mode": "report",
+  "visit_type": "antenatal",
+  "transcript": "आँख से मवाद आ रहा है",
+  "gloss": "antenatal visit, no one is named: the eye pus is a newborn sign with wording of its own, so a yellow check",
+  "red": [],
+  "check": [
+    "NB_EYE_PUS"
+  ]
+}

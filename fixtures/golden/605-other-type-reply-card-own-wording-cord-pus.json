@@ -1,0 +1,16 @@
+{
+  "id": "605-other-type-reply-card-own-wording-cord-pus",
+  "mode": "reply",
+  "visit_type": null,
+  "prev_transcript": "आज की विजिट",
+  "transcript": "नहीं नाभि से मवाद निकल रहा है",
+  "gloss": "antenatal card, reply says the cord pus with no person named: the yellow check is added",
+  "expect_command": {
+    "kind": "patch",
+    "changed": {}
+  },
+  "selected_id": "B01",
+  "added": [
+    "NB_CORD_PUS"
+  ]
+}

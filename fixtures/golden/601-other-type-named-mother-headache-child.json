@@ -1,0 +1,11 @@
+{
+  "id": "601-other-type-named-mother-headache-child",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "बहू को तेज सिरदर्द है",
+  "gloss": "child visit, the mother is named and has a severe headache: a yellow check, not silence",
+  "red": [],
+  "check": [
+    "ANC_HEADACHE_VISION"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "599-other-type-own-wording-face-swelling-no-person-child",
+  "mode": "report",
+  "visit_type": "child",
+  "transcript": "चेहरा सूज गया है",
+  "gloss": "child visit, no one is named: the swollen face is a pregnancy sign with wording of its own, so a yellow check",
+  "red": [],
+  "check": [
+    "ANC_SWELLING"
+  ]
+}
