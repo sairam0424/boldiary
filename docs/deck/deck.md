@@ -36,6 +36,8 @@ Measured by the builder on a Mac (arm64) with the image built from commit 7ec284
 
 Not yet tested with outside users: nobody other than the builder has used this build, and the automated tests feed synthetic Hindi speech through the same recogniser, not a real microphone.
 
+On the builder's first real-microphone tries (Chrome on localhost, own voice, one laptop microphone, several tries), the small offline Hindi model misheard blood-pressure words and dropped the later phrases of a long sentence. The app did not guess: the BP row said पक्का नहीं, कृपया जाँचिए ("not sure, please check"), the read-back said the BP was not understood, and the red banner still appeared for the severe-headache words. The builder fixed the BP by typing it. This is one voice on one microphone, not a measurement and not a rate.
+
 ## 4. Who it is for: users and their day
 
 | Person | What they do | What BolDiary gives them |
@@ -173,6 +175,7 @@ The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck m
 
 - Not clinical validation and not field accuracy.
 - No real ASHA speech and no field noise: the speech tests use one synthetic voice, and the result files do not record which machine made them; the FLEURS rows in `docs/EVAL.md` are real read speech by native speakers, not ASHA speech and not field audio.
+- Real microphone: only the builder's own voice on one laptop microphone, over several tries, in Chrome on localhost. The recogniser misheard the BP connector words and dropped the later phrases of a long sentence; the BP was fixed by typing. Not a measurement and not a rate.
 - The speech script is not unseen text: most of the script is the extractor's own golden test cases (all the red-level sentences are among them), and the 30 others are blood-pressure and weight sentences written for this test with the answer known in advance. The ceiling rows above show the extractor reading the same script as plain text, so the gap in the other rows is what the synthetic voice and the recogniser lose, not how well the app reads new speech.
 - The development and held-out test text is fictional, AI-written and AI-labelled; the authorship of the validation and sealed sets is not recorded in the repository; no native-speaker or clinician review yet.
 - The counts are small and the intervals wide.
