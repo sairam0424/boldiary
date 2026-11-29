@@ -6,12 +6,12 @@ Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare 
 
 Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes or less): the YouTube link in the submission form.
 
-Today it runs on a laptop or mini-PC with a browser, for example at a PHC or a supervisor's desk. The microphone needs localhost or HTTPS, so use on a phone needs a server with HTTPS; that is later work (Round 3 if shortlisted, otherwise the next 30 days), not built.
+Today it runs on a laptop or mini-PC with a browser, for example at a PHC or a supervisor's desk. The microphone needs localhost or HTTPS, so use on a phone needs a server with HTTPS; that is later work, not built and not yet dated.
 
-## 2. Problem: record keeping by hand
+## 2. Problem: record keeping
 
 - ASHA workers (Accredited Social Health Activists) are women volunteers under India's National Health Mission.
-- ASHAs keep their records by hand, in several registers. We do not quote how much of her week that takes, because we have not verified a figure at source.
+- In Rajasthan, a 2026 study (Health Policy and Planning, doi 10.1093/heapol/czag015) describes visit data recorded first in paper registers and program formats, in parallel with digital systems; we have not checked other states. We do not quote how much of her week that takes, because we have not verified a figure at source.
 - The ASHA this build is for speaks Hindi and mixes in English medical words (BP, PHC, ANM).
 - Not known: whether a voice tool shortens that work. We will measure it in a pilot; today we claim nothing.
 
@@ -40,7 +40,7 @@ Not yet tested with outside users: nobody other than the builder has used this b
 
 | Person | What they do | What BolDiary gives them |
 |---|---|---|
-| ASHA (primary user) | Visits households, records each visit by hand in several registers | One spoken report becomes one checked record |
+| ASHA (primary user) | Visits households and records each visit; in Rajasthan, first on paper registers and formats (slide 2) | One spoken report becomes one checked record |
 | ANM (auxiliary nurse midwife) | Supervises ASHAs, reviews records | Structured, dated records |
 | PHC staff, NGO or district team | Collect and report the data | Exportable records (planned, not built) |
 
@@ -50,7 +50,7 @@ Illustrative day (assumption, to be validated with ASHAs): she visits several ho
 
 | Layer | Count | Basis |
 |---|---|---|
-| All ASHAs in India, any language (upper bound) | about 1,000,000 (10 lakh) | (hedged: undated NHSRC state table, not an official total) |
+| All ASHAs in India, any language (rounded) | about 1,000,000 (10 lakh) | "Update on ASHA Programme" on the NHSRC site (file name "ASHA Update Jan 2018"), read at source on 29 Nov 2026: 9,39,978 ASHAs in position against a target of 10,22,265; the current count is not verified |
 | Pilot | 20 ASHAs | our own target; no pilot exists today |
 
 Placeholder price for arithmetic only: Rs 50 per active ASHA per month (assumption; the real price is set after the pilot).
@@ -67,7 +67,7 @@ Models are committed to the repository with SHA256SUMS, so a build does not depe
 | Dependency | Role | Licence and cost | Risk and mitigation |
 |---|---|---|---|
 | Vosk small Hindi model vosk-model-small-hi-0.22 | Offline speech recognition | Apache-2.0, free; 44,458,845 bytes | Its authors publish word error rates on the IITM and MUCS challenge sets (https://alphacephei.com/vosk/models), not repeated here. Output is Devanagari only and English medical words appear in Devanagari. Mitigate with a medical word list, number and date normalisation, the confirm step, and a vendored, checksummed model file |
-| piper-tts 1.8.0 | Offline Hindi read-back engine | GPL-3.0-or-later, free | Runs as a separate child process; the app never imports it. Our own code is Apache-2.0. NOTICE names the package and its licence but has no source link yet: add https://github.com/OHF-Voice/piper1-gpl and the GPL-3.0 text before the image is distributed. Not legal advice |
+| piper-tts 1.8.0 | Offline Hindi read-back engine | GPL-3.0-or-later, free | Runs as a separate child process; the app never imports it. Our own code is Apache-2.0. NOTICE names the package and its licence and links the source (https://github.com/OHF-Voice/piper1-gpl). The GPL-3.0 text is not yet in the repository: add it before the image is distributed. Not legal advice |
 | Piper Hindi voice hi_IN-priyamvada-medium | Voice for read-back | The model card declares CC BY-NC-SA 4.0 (non-commercial, attribution, share-alike) but links a text corpus (AI4Bharat indicnlp_corpus), not speech, and does not say who recorded the audio. Treated as non-commercial | Prototype and demonstration only. pratham has the same CC BY-NC-SA 4.0 model card, so it is no licence fix; rohan's card points to the IIT Madras IndicTTS licence, which is unread, so rohan stays undetermined. Piper's commercial-use list names no Hindi voice (checked 28 Nov 2026). See slide 7 |
 | Noto Sans Devanagari | Hindi text in the page | SIL OFL 1.1, free | Served from the repository, no external font host |
 | Docker and Compose | Packaging and the judge's start path | Docker Engine is open source. Docker Desktop is free only for small businesses (fewer than 250 employees and under USD 10 million revenue), personal use, education and non-commercial open source; it needs a paid plan for larger organisations (250 or more staff or USD 10 million or more revenue) and for government entities (docs.docker.com/subscription/desktop-license; not legal advice) | Judge builds from a clean clone; the first build needs the internet (Docker Hub for the base image, Debian apt for libatomic1, PyPI for the Python libraries). The base image is pinned by digest and the Python dependencies are hash-locked; tests/unit/test_config_env.py checks both pins. scripts/grader_sim.sh does a cold build and start from a clean clone |
@@ -92,7 +92,7 @@ Rule: no real patient data and no paid deployment until the voice is swapped. Li
 |---|---|---|
 | Question-and-answer assistants for health workers | Answers a worker's questions | Creates the record instead of answering questions |
 | Record platforms | Form-based data capture | A voice front end that could feed such platforms. No integration or partnership exists |
-| Doctor-facing voice scribes | A clinician speaks, the scribe drafts notes | Built for doctors, typically online and English-first (assumption); BolDiary is for community workers, Hindi-first, offline |
+| Doctor-facing voice scribes | A clinician speaks, the scribe drafts notes | Built for doctors. At least one advertises support for 15+ Indian languages on its own site (checked 29 Nov 2026), so language is not our difference; whether they work offline is not checked. BolDiary is for community workers, runs offline once built, and reads the record back for confirmation |
 | Phone form-filling agents | Voice agents that fill a structured form with a beneficiary over a phone call | Talk to the citizen directly; BolDiary captures what the worker did |
 
 Related published work: ASHABot (CHI 2025) is a WhatsApp question-answering bot with Hindi text and speech input and output, tested with ASHAs and ANMs in Salumbar district, Rajasthan; FormBharo (arXiv, August 2026) is a Hindi voice agent that fills a structured form over a phone call, piloted with ARMMAN. Both handle Hindi speech, so BolDiary does not claim to be the first voice or AI tool for ASHAs. The categories above name no vendor. Differences: offline by default, no key, spoken read-back with confirmation, danger-sign banner, one-field voice correction. Open source is not a difference: ASHABot is built on an open-source framework and FormBharo's authors release their benchmark. We have not benchmarked against any competitor.
@@ -100,7 +100,7 @@ Related published work: ASHABot (CHI 2025) is a WhatsApp question-answering bot 
 ## 9. Go-to-market and launch plan
 
 - Wedge: one NGO or one district health team in a Hindi-speaking state, not yet chosen. No partner or pilot exists today.
-- Pilot design: 20 ASHAs for 4 weeks (target), supervised by their ANM, in shadow mode: the paper register stays the legal record.
+- Pilot design: 20 ASHAs for 4 weeks (target), supervised by their ANM, in shadow mode: BolDiary replaces no paper register, and she keeps her paper register as it is.
 - Integration: first export CSV and JSON in the register's column order; then push to the platform in use only with written permission.
 - Pricing: free open-source core to self-host. Paid, once the commercial voice is in use: hosting, support, training and integration for NGOs and districts; cloud speech passed through at list price plus a margin to be set. Pilot free.
 - Channels: public GitHub repository, NGO and district health contacts, the Scaler finale if shortlisted, a short Hindi demo video.
@@ -134,14 +134,14 @@ Days 61-90: 20-ASHA shadow pilot, started only once the commercial voice is in u
 | Privacy: health data about named women and children | Stored in the container volume; no cloud by default; no analytics; microphone audio is never written to disk. Encryption at rest and a delete function are planned, not built |
 | Data protection law | India's Digital Personal Data Protection Act 2023 is expected to apply; counsel must confirm before any pilot. We make no claim about it |
 | Who owns the data | The health system and the beneficiaries' rights come first; BolDiary collects none by default. A written data-processing agreement is needed per deployment |
-| Adoption: ASHAs are volunteers paid by incentives | Shadow mode; the paper register stays the legal record; whether it helps her is for the pilot to find out |
+| Adoption: ASHAs are volunteers paid by incentives | Shadow mode; BolDiary replaces no paper register and no official reporting; whether it helps her is for the pilot to find out |
 | Single builder and a prototype | A hackathon prototype, not clinically validated, for demonstration, not for patient care; scope stays narrow |
 
 ## 12. Evaluation: danger-sign words on test text, before and after
 
 Snapshot status: <!-- eval:status -->final<!-- /eval -->. Every figure on this slide and the next is read from `docs/eval-snapshot.json` by `scripts/eval_docs.py`; none is typed into the page. Six figures are hand-entered counts from measurements run outside the repository, with no commit recorded: the private blood-pressure holdout and the recogniser's other guesses. All other figures come from result files tied to a commit. A rate is K of N with its 95% Wilson interval; the word error rate is a ratio with its interval.
 
-BolDiary highlights words the worker said that match a reference list of danger signs. We measured how often it does so, and how often it highlights a sign that was denied or a routine sentence, on Hindi test sentences written by AI agents that had not seen the app's rules (the held-out set). Only sentences on which the author and two blind labellers agreed about the signs said were kept. The set was scored once before the fixes and its failures then guided them, so the "Now" column is not text the app has never seen.
+BolDiary highlights words the worker said that match a reference list of danger signs. We measured how often it does so, and how often it highlights a sign that was denied or a routine sentence, on Hindi test sentences written by AI agents that had not seen the app's rules (the held-out set). Only sentences on which the author and two blind labellers agreed about the signs said were kept. The set was first scored before the fixes and its failures then guided them, so the "Now" column is not text the app has never seen.
 
 | Held-out set | Before the fixes | Now |
 |---|---|---|
@@ -167,12 +167,12 @@ Speech goes through the real path: the app's own synthetic voice (Piper) reads a
 | Blood pressure read exactly from silence (the check that must fail) | <!-- eval:speech.silence.bp_exact -->0/39 (95% CI 0.0-9.0%)<!-- /eval --> |
 | Private blood-pressure speech holdout, before and after (hand-entered, not reproducible from the repository) | <!-- eval:bp_holdout.before -->39/60 (95% CI 52.4-75.8%)<!-- /eval --> then <!-- eval:bp_holdout.after -->54/60 (95% CI 79.9-95.3%)<!-- /eval --> |
 
-The recogniser's other guesses, measured on the same synthetic sentences, each spoken in seven conditions (clean, phone line, three noise levels, two competing-voice levels), so N counts renderings, not independent utterances. Where a red-level sign was said, it was flagged at any level in <!-- eval:nbest.red_any_top -->116/252 (95% CI 40.0-52.2%)<!-- /eval --> without the other guesses and in <!-- eval:nbest.red_any_alts -->151/252 (95% CI 53.8-65.8%)<!-- /eval --> with them. They are never raised as red. Where no red-level sign was said, any flag was raised in <!-- eval:nbest.routine_top -->105/448 (95% CI 19.8-27.6%)<!-- /eval --> and <!-- eval:nbest.routine_alts -->114/448 (95% CI 21.6-29.7%)<!-- /eval -->; those sentences are not all routine (some, such as high blood pressure readings, are meant to raise a yellow check), so this is not a false-alarm rate. The intervals treat the renderings as independent, so they are too narrow. The same renderings are in both columns, so the columns are paired; no paired test was run, so read the difference as indicative only. The pooled figures mix clean speech with heavily degraded audio. These four counts are hand-entered, with no command in the repository that reproduces them.
+The recogniser's other guesses, measured on the same synthetic sentences, each spoken in seven conditions (clean, phone line, three noise levels, two babble levels, where babble is the same synthetic voice saying another sentence, not several people talking), so N counts renderings, not independent utterances. Where a red-level sign was said, it was flagged at any level in <!-- eval:nbest.red_any_top -->116/252 (95% CI 40.0-52.2%)<!-- /eval --> without the other guesses and in <!-- eval:nbest.red_any_alts -->151/252 (95% CI 53.8-65.8%)<!-- /eval --> with them. They are never raised as red. Where no red-level sign was said, any flag was raised in <!-- eval:nbest.routine_top -->105/448 (95% CI 19.8-27.6%)<!-- /eval --> and <!-- eval:nbest.routine_alts -->114/448 (95% CI 21.6-29.7%)<!-- /eval -->; those sentences are not all routine (some, such as high blood pressure readings, are meant to raise a yellow check), so this is not a false-alarm rate. The intervals treat the renderings as independent, so they are too narrow. The same renderings are in both columns, so the columns are paired; no paired test was run, so read the difference as indicative only. The pooled figures mix clean speech with heavily degraded audio. These four counts are hand-entered, with no command in the repository that reproduces them.
 
 The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck makes no claim about noise. Speech results are not repeatable to the letter: on one test clip the recogniser gave different partial and final text on two identical runs, and the synthetic voice adds random noise to every take, so the audio itself changes between runs. No repeat run of the speech suite on one build is recorded, so how far a figure moves is not measured; read each speech count as a single run. Limits:
 
 - Not clinical validation and not field accuracy.
-- No real ASHA speech and no field noise: the speech tests use one synthetic voice and one machine; the FLEURS rows in `docs/EVAL.md` are real read speech by native speakers, not ASHA speech and not field audio.
+- No real ASHA speech and no field noise: the speech tests use one synthetic voice, and the result files do not record which machine made them; the FLEURS rows in `docs/EVAL.md` are real read speech by native speakers, not ASHA speech and not field audio.
 - The speech script is not unseen text: most of the script is the extractor's own golden test cases (all the red-level sentences are among them), and the 30 others are blood-pressure and weight sentences written for this test with the answer known in advance. The ceiling rows above show the extractor reading the same script as plain text, so the gap in the other rows is what the synthetic voice and the recogniser lose, not how well the app reads new speech.
 - The development and held-out test text is fictional, AI-written and AI-labelled; the authorship of the validation and sealed sets is not recorded in the repository; no native-speaker or clinician review yet.
 - The counts are small and the intervals wide.
@@ -183,13 +183,13 @@ The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck m
 - Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys, and a second reading of the recogniser's other guesses. Checked against the repository on commit 7ec284f, in CI on Linux amd64: a cold build and `docker compose up`, the unit, golden and end-to-end tests, and the offline proof. The unit, golden and end-to-end tests were also run on the builder's Mac.
 - An evaluation page rendered from data (docs/EVAL.md, slides 12 and 13) is covered by its own unit tests; its numbers come from `scripts/eval_docs.py`, not from that check.
 - Known gap: after a voice correction the Listen button still replays the original read-back sentence, with the old value.
-- If shortlisted for Round 3 (13 Dec 2026): sessions with real users; more visit types; word error measured on real recordings; encrypted storage; an optional cloud speech path behind a consent screen. Without Round 3, the same items start in Days 1-30.
-- Next 6 months: commercial Hindi voice; a second language; export and platform integration; the pilot.
+- If shortlisted for Round 3 (13 Dec 2026): sessions with real users; more visit types; word error measured on real recordings; encrypted storage; an optional cloud speech path behind a consent screen. Without Round 3, sessions with real users and word error on real recordings start in Days 1-30 (slide 10); more visit types, encrypted storage and the optional cloud speech path are planned but not yet dated.
+- Next 6 months: commercial Hindi voice and export mapping (Days 31-60 on slide 10), the 20-ASHA pilot (Days 61-90), then a second language and platform integration (not yet dated).
 - Later: supervisor view; offline sync.
 
 ## 15. About the builder
 
-Sairam Ugge, solo entrant. Software engineer who builds open-source tooling for AI agents. Why this problem: ASHA workers carry much of India's community health work and still record visits by hand in several registers; she already speaks Hindi to the family, so speaking is the natural way to fill the record. I kept to one flow that works end to end. Built during the hackathon window. GitHub: sairam0424. Contact: GitHub sairam0424, issues on the repository.
+Sairam Ugge, solo entrant. Software engineer who builds open-source tooling for AI agents. Why this problem: ASHA workers carry much of India's community health work, and a 2026 study in Rajasthan (Health Policy and Planning, doi 10.1093/heapol/czag015) describes visit data recorded first in paper registers; she already speaks Hindi to the family, so speaking is the natural way to fill the record. I kept to one flow that works end to end. Built during the hackathon window. GitHub: sairam0424. Contact: GitHub sairam0424, issues on the repository.
 
 One person, one repository: https://github.com/sairam0424/boldiary. Our own code is licensed Apache-2.0; the third-party parts and their licences are on slide 6.
 
