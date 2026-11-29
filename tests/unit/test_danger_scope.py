@@ -401,7 +401,10 @@ def test_a_blocked_look_alike_is_not_a_symptom_either():
 
 
 def test_signs_apply_to_every_given_visit_type():
-    assert flags("बच्चा दूध नहीं पी रहा", "antenatal") == {}
+    assert flags("बच्चा दूध नहीं पी रहा", "antenatal") == {
+        "CH_CANNOT_DRINK": "check",
+        "NB_NOT_FEEDING": "check",
+    }
     assert flags("बच्चा दूध नहीं पी रहा", "antenatal", ("newborn",)) == red("NB_NOT_FEEDING")
     assert flags("खून आ रहा है", "child", ("antenatal",)) == red("ANC_BLEEDING")
     assert flags("खून आ रहा है", "child") == {}

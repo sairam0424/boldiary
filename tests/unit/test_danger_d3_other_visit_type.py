@@ -4,10 +4,12 @@ With a visit-type button or a household card the signs of that type stay as they
 red). A sign that belongs to a DIFFERENT type ("बच्चे की आँख से पीप आ रही है" said in an antenatal
 visit) used to be dropped silently; it is now a yellow check with the reason `other_visit_type`.
 
-The over-flagging guard: wording that two types share is no sign of the other type. "खून आ रहा
-है" in an antenatal visit is the antenatal bleeding sign and nothing else; a foreign sign is raised
-only when its words are not already a hit of a sign of the visit's own types. The controls pin
-that, a denied sign, a blood test, an unscoped visit, and the number rule for blood pressure.
+The over-flagging guard: the sentence has to name the person of the foreign sign (the baby in an
+antenatal visit, the mother in a child or newborn visit); the baby's signs of the other age (a
+newborn's in a child visit) stay silent as the earlier rounds pinned them; and wording that two
+types share is no sign of the other type ("खून आ रहा है" in an antenatal visit is the antenatal
+bleeding sign and nothing else). The controls pin that, a denied sign, a blood test, an unscoped
+visit, and the number rule for blood pressure.
 """
 
 import pytest
@@ -71,10 +73,7 @@ FOREIGN_ROWS = [  # (sentence, visit type, signs raised: all yellow, none red)
     ("बहू के पैर सूज गए हैं", "newborn", {"ANC_SWELLING": "check"}),
     ("बहू को आँखों के आगे अँधेरा छा रहा है", "newborn", {"ANC_HEADACHE_VISION": "check"}),
     ("बहू के पेट में बहुत तेज दर्द है", "newborn", {"ANC_SEVERE_ABD_PAIN": "check"}),
-    ("बच्चा लगातार उल्टी कर रहा है", "newborn", {"CH_VOMITS_EVERYTHING": "check"}),
     ("बहू के पैर सूज गए हैं", "child", {"ANC_SWELLING": "check"}),
-    ("बच्चे की नाभि से मवाद निकल रहा है", "child", {"NB_CORD_PUS": "check"}),
-    ("बच्चे की आँख से पीप आ रही है", "child", {"NB_EYE_PUS": "check"}),
     ("बहू के पेट में बहुत तेज दर्द है", "child", {"ANC_SEVERE_ABD_PAIN": "check"}),
 ]
 
@@ -283,6 +282,24 @@ GUARD_ROWS = [  # (sentence, visit type, signs raised): what the over-flagging g
 
 @pytest.mark.parametrize("text,vt,want", GUARD_ROWS)
 def test_the_guard_keeps_shared_and_bare_wording_quiet(text, vt, want):
+    assert levels(text, vt) == want
+
+
+PERSON_ROWS = [  # the person of the sign is not named, or it is the baby's of the other age
+    ("बच्चे की नाभि से मवाद निकल रहा है", "child", {}),
+    ("बच्चे की आँख से पीप आ रही है", "child", {}),
+    ("बच्चा लगातार उल्टी कर रहा है", "newborn", {}),
+    ("बच्चा खाया पिया सब उल्टी कर देता है", "newborn", {}),
+    ("पानी नहीं पी पा रही है", "antenatal", {}),
+    ("खून आ रहा है", "child", {}),
+    ("पेट में बहुत तेज दर्द है", "child", {}),
+]
+
+
+@pytest.mark.parametrize("text,vt,want", PERSON_ROWS)
+def test_a_sign_whose_person_is_not_named_or_is_the_baby_of_another_age_stays_silent(
+    text, vt, want
+):
     assert levels(text, vt) == want
 
 

@@ -120,7 +120,7 @@ def test_a_spoken_visit_word_in_a_reply_is_no_correction_of_the_visit_type():
 def test_a_button_type_still_decides_the_reply_signs():
     record = first_turn("टीकाकरण हो गया", "child", CARD_ANTENATAL)
     command, _ = reply(record, "नहीं खून आ रहा है")
-    assert added(command) == {"ANC_BLEEDING": "check", "PNC_HEAVY_BLEEDING": "check"}
+    assert added(command) == {}
     command, _ = reply(record, "नहीं झटके आ रहे हैं")
     assert added(command) == {"CH_CONVULSION": "red"}
 

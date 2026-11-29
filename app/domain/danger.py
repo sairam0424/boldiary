@@ -800,6 +800,10 @@ def _read_signs(
 
 
 _MOTHER_PREFIXES = ("ANC_", "PNC_")  # the mother's signs; every other sign is the baby's
+# The words that say a sentence is about the mother or about the baby. [assumption: needs clinician
+# review and a native-speaker read]
+_MOTHER_WORDS = _folds(("माँ", "मां", "माता", "बहू", "गर्भवती", "प्रसूता", "औरत", "महिला"))
+_BABY_WORDS = _folds(("बच्चा", "बच्चे", "बच्ची", "बच्चों", "नवजात", "शिशु", "बिटिया", "लल्ला"))
 SAME_THING_PHRASES = 5  # two signs that list this many phrases alike say the same thing
 STEM_MIN = 3  # letters a word needs to count as a stem of another
 
@@ -833,6 +837,26 @@ def _same_thing(signs: SignTable, owners: Mapping[str, set[str]]) -> dict[str, s
     return groups
 
 
+def _other_person_signs(
+    tokens: Sequence[Token], signs: SignTable, own: Sequence[SignDef]
+) -> list[SignDef]:
+    """The signs of another visit type that may be raised, when the sentence names their person:
+    the baby's in an antenatal visit ("बच्चे की आँख से पीप"), the mother's in a child or a newborn
+    visit ("माँ को खून आ रहा है"). The baby's signs of the other age are never raised in a visit
+    that has baby signs of its own (a newborn's in a child visit, a child's in a newborn visit):
+    the two lists overlap too much and the earlier rounds pinned them silent."""
+    has_baby_signs = any(not _is_mothers(sign.id) for sign in own)
+    words = {token.fold for token in tokens}
+    own_ids = {sign.id for sign in own}
+    return [
+        sign
+        for sign in signs.signs
+        if sign.id not in own_ids
+        and not (has_baby_signs and not _is_mothers(sign.id))
+        and not words.isdisjoint(_MOTHER_WORDS if _is_mothers(sign.id) else _BABY_WORDS)
+    ]
+
+
 def _read_foreign(
     tokens: Sequence[Token],
     signs: SignTable,
@@ -840,23 +864,25 @@ def _read_foreign(
     own_pass: tuple[list[_Reading], set[int]],
     lex: Lexicon,
 ) -> list[_Reading]:
-    """The readings of the signs that are NOT red in this visit (those of the other visit types),
-    read with every sign in play, as an unscoped visit would read them. The over-flagging guard, in
-    one sentence: a sign of another type is raised only through wording that is its own, never
-    through words that an own sign holds (`block` look-alikes included) or shares with it, never
-    through wording that does not say whom it is about (a phrase or a bare word that the other
-    person's signs use too: "बुखार", "दौरा"), and, where an own sign that says the same thing
-    is hit, never as a bare word or as the same person's twin sign (see `_same_thing`). So "खून आ
-    रहा है" in an antenatal visit is the antenatal sign alone, while "बच्चे की नाभि से मवाद"
-    there is the baby's own wording and a check. Symptom terms are not repeated: the own pass
-    has them."""
+    """The readings of the signs of the other visit types that are raised as a check. The
+    over-flagging guard, in one sentence: a sign of another type is raised only for a person
+    that the sentence names and, for a baby, that the visit has no baby sign for
+    (`_other_person_signs`), and then only through wording that is its own: not through words
+    that an own sign holds (`block` look-alikes included) or shares with it, not through a
+    phrase or bare word that the other person's signs use as well ("बुखार", "सूजन" name no one),
+    and not as a bare word ("अकड़", "सुस्त") of an own sign that is hit (see `_same_thing`). So
+    "खून आ रहा है" in an antenatal visit is the antenatal sign alone, while "बच्चे की नाभि से
+    मवाद" there is the baby's own wording and a check. Symptom terms are not repeated: the own
+    pass has them."""
     own_readings, own_words = own_pass
+    foreign = _other_person_signs(tokens, signs, own)
+    if not foreign:
+        return []
     own_ids = {sign.id for sign in own}
-    foreign = [sign for sign in signs.signs if sign.id not in own_ids]
     foreign_ids = {sign.id for sign in foreign}
     candidates = [
         reading
-        for reading in _read_signs(tokens, signs.signs, lex, foreign)[0]
+        for reading in _read_signs(tokens, [*own, *foreign], lex, foreign)[0]
         if reading.hit.owner in foreign_ids
         and own_words.isdisjoint(range(reading.hit.start_tok, reading.hit.end_tok))
     ]
@@ -872,6 +898,24 @@ def _read_foreign(
         and not _shares_wording(reading.hit, owners, same, own_ids)
         and not _repeats_own_sign(reading.hit, same, own_hit)
     ]
+
+
+def _names_its_person(hit: _Hit, owners: Mapping[str, set[str]]) -> bool:
+    """The phrase of `hit` says whom it is about: no sign of the other person (mother or baby)
+    lists it as well, and it is not one bare word ("सूजन", "तेज़ बुखार") that their signs use."""
+    mothers = _is_mothers(hit.owner)
+    if any(_is_mothers(other) != mothers for other in owners.get(hit.phrase, ())):
+        return False
+    words = _content_words(hit.phrase)
+    if len(words) != 1:
+        return True
+    theirs = {
+        word.rstrip("*")
+        for text, listed in owners.items()
+        if any(_is_mothers(other) != mothers for other in listed)
+        for word in text.split()
+    }
+    return not _is_word_of(words[0], theirs)
 
 
 def _content_words(phrase: str) -> list[str]:
@@ -893,24 +937,6 @@ def _is_word_of(word: str, vocabulary: Collection[str]) -> bool:
     )
 
 
-def _names_its_person(hit: _Hit, owners: Mapping[str, set[str]]) -> bool:
-    """The phrase of `hit` says whom it is about: no sign of the other person (mother or baby)
-    lists it as well, and it is not one bare word ("सूजन", "तेज़ बुखार") that their signs use."""
-    mothers = _is_mothers(hit.owner)
-    if any(_is_mothers(other) != mothers for other in owners.get(hit.phrase, ())):
-        return False
-    words = _content_words(hit.phrase)
-    if len(words) != 1:
-        return True
-    theirs = {
-        word.rstrip("*")
-        for text, listed in owners.items()
-        if any(_is_mothers(other) != mothers for other in listed)
-        for word in text.split()
-    }
-    return not _is_word_of(words[0], theirs)
-
-
 def _shares_wording(
     hit: _Hit,
     owners: Mapping[str, set[str]],
@@ -930,14 +956,10 @@ def _shares_wording(
     return all(_is_word_of(word, vocabulary) for word in _content_words(hit.phrase))
 
 
-def _repeats_own_sign(hit: _Hit, same: Mapping[str, set[str]], own_hit: Collection[str]) -> bool:
-    """An own sign that says the same thing is hit in the sentence, and `hit` is only a bare word
-    ("अकड़", "सुस्त") or the same person's twin sign (the baby's fits in a child visit)."""
-    bare = len(_content_words(hit.phrase)) == 1
-    return any(
-        other in own_hit and (bare or _is_mothers(other) == _is_mothers(hit.owner))
-        for other in same[hit.owner]
-    )
+def _repeats_own_sign(hit: _Hit, same: Mapping[str, set[str]], own_hit: set[str]) -> bool:
+    """`hit` is only a bare word ("अकड़", "सुस्त") and an own sign that says the same thing is hit
+    in the sentence."""
+    return len(_content_words(hit.phrase)) == 1 and not own_hit.isdisjoint(same[hit.owner])
 
 
 def detect_danger(
