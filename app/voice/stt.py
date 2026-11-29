@@ -4,6 +4,13 @@ runs a whole recording through a session (canonical contracts C1 and C8).
 ``vosk`` is imported lazily, because the Mac has no wheel for it. A session is driven by one
 coroutine at a time (``ws.py`` awaits it step by step), so a recogniser is never shared between
 threads at the same moment. The recogniser runs on a thread pool so it never blocks the event loop.
+
+A turn has a primary recogniser and, while ``NBEST_ALTERNATIVES`` is above 0, a secondary one. The
+primary is the recogniser the app always had: it alone gives the partial and final events, the text
+of the turn, the word confidences and the input of the endpointing clock. The secondary listens to
+the very same frames (inside the same executor call) and is asked for the best few hypotheses of
+each result; they become the ``alts`` of ``turn_end`` and nothing else. Vosk gives no word
+confidence for such N-best results, which is why one recogniser cannot do both jobs.
 """
 
 from __future__ import annotations
@@ -17,7 +24,7 @@ import sys
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from app.config import Settings
 from app.health import ComponentState
@@ -29,9 +36,9 @@ log = logging.getLogger(__name__)
 Event = dict[str, Any]
 
 BYTES_PER_MS = 32  # 16 kHz, 16-bit, mono
-# N-best: how many hypotheses Vosk gives for each result. With more than 0 a result has no top-level
-# "text": the top hypothesis is result["alternatives"][0], and the others of a turn go to the client
-# as `alts` in turn_end. 0 turns the feature off and restores the plain results of before.
+# N-best: how many hypotheses the secondary recogniser gives for each result (Vosk
+# SetMaxAlternatives). They go to the client as `alts` in turn_end. 0 turns the feature off: no
+# secondary recogniser exists and alts is always empty.
 NBEST_ALTERNATIVES = 5
 MAX_TURN_ALTS = 4  # alternatives a turn_end carries (the API takes the same number back)
 ALT_MAX_CHARS = 2000  # the longest alternative (the API's limit for one text)
@@ -66,13 +73,33 @@ def _bad_frame(msg: str) -> ProtocolError:
 
 
 def _new_recognizer(model: Any) -> Any:
+    """The primary recogniser: plain results with a confidence for every word."""
     from vosk import KaldiRecognizer  # lazy: no macOS wheel
 
     recognizer = KaldiRecognizer(model, SAMPLE_RATE)
     recognizer.SetWords(True)
-    if NBEST_ALTERNATIVES > 0:
-        recognizer.SetMaxAlternatives(NBEST_ALTERNATIVES)
     return recognizer
+
+
+def _new_alternatives_recognizer(model: Any) -> Any:
+    """The secondary recogniser: N-best results (no word confidence) used for ``alts`` only."""
+    from vosk import KaldiRecognizer  # lazy: no macOS wheel
+
+    recognizer = KaldiRecognizer(model, SAMPLE_RATE)
+    recognizer.SetMaxAlternatives(NBEST_ALTERNATIVES)
+    return recognizer
+
+
+def _new_recognizers(model: Any) -> tuple[Any, Any, str | None]:
+    """The recognisers of a new turn: (primary, secondary or None, class of the secondary's
+    failure). A failure of the primary is raised; one of the secondary only switches alts off."""
+    primary = _new_recognizer(model)
+    if NBEST_ALTERNATIVES <= 0:
+        return primary, None, None
+    try:
+        return primary, _new_alternatives_recognizer(model), None
+    except Exception as exc:  # the secondary must never take the turn down
+        return primary, None, type(exc).__name__
 
 
 def _accept(recognizer: Any, frame: bytes) -> tuple[bool, dict[str, Any]]:
@@ -82,43 +109,75 @@ def _accept(recognizer: Any, frame: bytes) -> tuple[bool, dict[str, Any]]:
     return False, json.loads(recognizer.PartialResult())
 
 
-def _alternatives(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """The hypotheses of a final result, best first; none when the result is a plain one."""
+def _hypotheses(data: dict[str, Any]) -> list[str]:
+    """The hypotheses of an N-best result, best first. Entries with no text are kept as empty
+    strings, so the rank of the others does not move; none when the result has no alternatives."""
     found = data.get("alternatives")
     if not isinstance(found, list):
         return []
-    return [item for item in found if isinstance(item, dict)]
+    return [str(item.get("text", "")).strip() for item in found if isinstance(item, dict)]
 
 
-def _hypotheses(data: dict[str, Any]) -> list[str]:
-    return [str(item.get("text", "")).strip() for item in _alternatives(data)]
+class _Fed(NamedTuple):
+    """What one frame gave: the primary's result and, when it has a secondary, the secondary's."""
+
+    is_final: bool
+    data: dict[str, Any]  # the primary's partial or final result
+    heard: list[str]  # the secondary's hypotheses when it ended a segment on this frame
+    failure: str | None  # class name of what the secondary raised
+
+
+def _feed(primary: Any, secondary: Any, frame: bytes) -> _Fed:
+    """Feed one frame to the primary and then to the secondary, in one call on one thread. Whatever
+    the secondary raises is returned as a class name, never raised: the primary's result stands."""
+    is_final, data = _accept(primary, frame)
+    if secondary is None:
+        return _Fed(is_final, data, [], None)
+    heard: list[str] = []
+    try:
+        if secondary.AcceptWaveform(frame):
+            heard = _hypotheses(json.loads(secondary.Result()))
+    except Exception as exc:  # the secondary must never take the turn down
+        return _Fed(is_final, data, [], type(exc).__name__)
+    return _Fed(is_final, data, heard, None)
+
+
+def _finish(primary: Any, secondary: Any) -> tuple[str, list[str], str | None]:
+    """Close both recognisers: (the primary's raw final result, the secondary's last hypotheses,
+    class name of what the secondary raised)."""
+    raw = primary.FinalResult()
+    if secondary is None:
+        return raw, [], None
+    try:
+        return raw, _hypotheses(json.loads(secondary.FinalResult())), None
+    except Exception as exc:  # the secondary must never take the turn down
+        return raw, [], type(exc).__name__
 
 
 def _final_event(data: dict[str, Any]) -> Event:
-    """The ``final`` event of a result. Its top hypothesis is ``alternatives[0]`` when the result
-    has alternatives, the result itself when it has not. Vosk's N-best entries carry no word
-    confidence, so there the list of words keeps only the words that have one (in practice none):
-    a made-up 0.0 would turn every sign heard into a low-confidence check."""
-    found = _alternatives(data)
-    top = found[0] if found else data
-    items = [item for item in top.get("result", []) if "conf" in item or not found]
     words = [
-        {"w": str(item["word"]), "c": round(float(item.get("conf", 0.0)), 3)} for item in items
+        {"w": str(item["word"]), "c": round(float(item.get("conf", 0.0)), 3)}
+        for item in data.get("result", [])
     ]
-    return {"t": "final", "text": str(top.get("text", "")).strip(), "words": words}
+    return {"t": "final", "text": str(data.get("text", "")).strip(), "words": words}
 
 
 def turn_alternatives(segments: Sequence[Sequence[str]], top: str) -> list[str]:
-    """The alternatives of a turn. ``segments`` holds, for each final result of the turn, its
-    hypotheses best first. Alternative k joins the k-th hypothesis of every segment that has one
-    (a segment without it, or with an empty one, adds nothing). Empty strings, repeats and the top
-    text itself are dropped, each is cut at ``ALT_MAX_CHARS`` and at most ``MAX_TURN_ALTS`` stay."""
+    """The alternatives of a turn. ``segments`` holds, for each final result of the secondary
+    recogniser, its hypotheses best first (the best one included: it can differ from ``top``, the
+    text of the primary). Alternative k joins the k-th hypothesis of every segment that has one (a
+    segment without it, or with an empty one, adds nothing). Empty strings, repeats and ``top``
+    itself are dropped, each is cut at ``ALT_MAX_CHARS`` and at most ``MAX_TURN_ALTS`` stay. A turn
+    the primary heard nothing in (``top`` empty) has no alternatives."""
     alternatives: list[str] = []
+    if not top:
+        return alternatives
     ranks = max((len(segment) for segment in segments), default=0)
-    for rank in range(1, ranks):
+    for rank in range(ranks):
         words = [segment[rank] for segment in segments if rank < len(segment) and segment[rank]]
-        text = " ".join(words)[:ALT_MAX_CHARS]
-        if text and text != top and text not in alternatives:
+        joined = " ".join(words)
+        text = joined[:ALT_MAX_CHARS]
+        if text and joined != top and text not in alternatives:
             alternatives.append(text)
         if len(alternatives) == MAX_TURN_ALTS:
             break
@@ -142,11 +201,13 @@ class Session:
         self._model_name = model_name
         self._max_turn_s = max_turn_s
         self._hello = False
-        self._recognizer: Any = None
+        self._recognizer: Any = None  # the primary recogniser of the open turn
+        # The secondary recogniser: None when the feature is off, when it failed, or between turns.
+        self._secondary: Any = None
         self._clock: TurnClock | None = None
         self._bytes = 0
         self._finals: list[str] = []
-        self._segments: list[list[str]] = []  # the hypotheses of each final result of the turn
+        self._segments: list[list[str]] = []  # the secondary's hypotheses of each final result
         self._last_partial = ""
 
     @property
@@ -155,7 +216,9 @@ class Session:
 
     def close(self) -> None:
         self._recognizer = None
+        self._secondary = None
         self._clock = None
+        self._segments = []
 
     async def _run(self, fn: Any, *args: Any) -> Any:
         return await asyncio.get_running_loop().run_in_executor(self._pool, fn, *args)
@@ -186,12 +249,16 @@ class Session:
         if not isinstance(mode, str) or mode not in LIMITS:
             raise _bad_frame("the mode must be report, confirm or correct")
         events = await self._end("client") if self.turn_open else []
-        self._recognizer = await self._run(_new_recognizer, self._model)
+        primary, secondary, failure = await self._run(_new_recognizers, self._model)
+        self._recognizer = primary
+        self._secondary = secondary
         self._clock = TurnClock(mode, max_turn_s=self._max_turn_s)
         self._bytes = 0
         self._finals = []
         self._segments = []
         self._last_partial = ""
+        if failure is not None:
+            self._drop_alternatives(failure)
         return events
 
     async def feed(self, frame: bytes) -> list[Event]:
@@ -204,12 +271,13 @@ class Session:
             return []
         self._bytes += len(frame)
         audio_ms = self._bytes // BYTES_PER_MS
-        is_final, data = await self._run(_accept, recognizer, frame)
+        fed = await self._run(_feed, recognizer, self._secondary, frame)
         if self._recognizer is not recognizer:  # the turn was closed while this frame ran
             return []
+        is_final, data = fed.is_final, fed.data
+        self._keep(fed.heard, fed.failure)
         events: list[Event] = []
         if is_final:
-            self._remember(data)
             final = _final_event(data)
             if final["text"]:
                 events.append(final)
@@ -228,14 +296,15 @@ class Session:
         return events
 
     async def _end(self, reason: str) -> list[Event]:
-        recognizer = self._recognizer
+        recognizer, secondary = self._recognizer, self._secondary
         self._recognizer = None
+        self._secondary = None
         self._clock = None
         events: list[Event] = []
         if recognizer is not None:
-            data = json.loads(await self._run(recognizer.FinalResult))
-            self._remember(data)
-            final = _final_event(data)
+            raw, heard, failure = await self._run(_finish, recognizer, secondary)
+            self._keep(heard, failure)
+            final = _final_event(json.loads(raw))
             if final["text"]:
                 events.append(final)
                 self._finals.append(final["text"])
@@ -246,11 +315,20 @@ class Session:
         self._segments = []
         return events
 
-    def _remember(self, data: dict[str, Any]) -> None:
-        """Keep the hypotheses of one final result for the alternatives of the turn."""
-        hypotheses = _hypotheses(data)
-        if hypotheses:
-            self._segments.append(hypotheses)
+    def _keep(self, heard: list[str], failure: str | None) -> None:
+        """Take what the secondary recogniser gave for one step: the hypotheses of a segment it
+        ended, or its failure."""
+        if failure is not None:
+            self._drop_alternatives(failure)
+        elif any(heard):
+            self._segments.append(heard)
+
+    def _drop_alternatives(self, failure: str) -> None:
+        """The secondary recogniser failed: no alternatives for the rest of this turn. Only the
+        class of the failure is logged, never text. The primary recogniser is not touched."""
+        log.warning("the alternatives recogniser failed with %s: no alts this turn", failure)
+        self._secondary = None
+        self._segments = []
 
 
 async def process_audio(

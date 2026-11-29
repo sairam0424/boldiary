@@ -1,20 +1,24 @@
 """A stand-in for a Vosk recogniser that answers with scripted hypotheses.
 
 It speaks the two JSON shapes of the real recogniser (checked against the Vosk 0.3.45 source):
-without ``SetMaxAlternatives`` a result is ``{"text", "result": [{"word", "conf", ...}]}``, and with
-it a result is ``{"alternatives": [{"text", "confidence", "result": [{"word", "start", "end"}]}]}``:
-no top-level ``text`` and no word confidence. Nothing here needs the Vosk model or its wheel.
+without ``SetMaxAlternatives`` a result is ``{"text", "result": [{"word", "conf", ...}]}`` (the
+``result`` list only after ``SetWords(True)``), and with it a result is
+``{"alternatives": [{"text", "confidence", "result": [{"word", "start", "end"}]}]}``: no top-level
+``text`` and no word confidence. The shape follows what the code under test asked for, so a
+recogniser built for the plain shape cannot be read as an N-best one by mistake. Nothing here needs
+the Vosk model or its wheel.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from collections.abc import Mapping, Sequence
 
 WORD_SECONDS = 0.3
 WORD_CONFIDENCE = 0.9
 EMPTY_ALTERNATIVES = '{"alternatives" : [{"text": "", "confidence" : 1.0}] }'
+SECRET_TEXT = "SECRET-WORDS the nurse said"  # what a failing recogniser puts in its message
 
 
 def word_items(text: str, *, conf: float | None) -> list[dict[str, object]]:
@@ -32,43 +36,64 @@ def word_items(text: str, *, conf: float | None) -> list[dict[str, object]]:
     return items
 
 
-def plain_result(text: str) -> str:
+def plain_result(text: str, *, words: bool) -> str:
     """A result as Vosk gives it with no alternatives asked for."""
     if not text:
         return json.dumps({"text": ""})
-    return json.dumps(
-        {"result": word_items(text, conf=WORD_CONFIDENCE), "text": text}, ensure_ascii=False
-    )
+    body: dict[str, object] = {"text": text}
+    if words:
+        body["result"] = word_items(text, conf=WORD_CONFIDENCE)
+    return json.dumps(body, ensure_ascii=False)
 
 
-def alternatives_result(hypotheses: Sequence[str], limit: int) -> str:
+def alternatives_result(hypotheses: Sequence[str], limit: int, *, words: bool) -> str:
     """A result as Vosk gives it after ``SetMaxAlternatives(limit)``: the best ``limit`` paths."""
     chosen = list(hypotheses)[:limit]
     if not chosen:
         return EMPTY_ALTERNATIVES
-    entries = [
-        {"confidence": 300.0 - rank, "result": word_items(text, conf=None), "text": text}
-        for rank, text in enumerate(chosen)
-    ]
+    entries = []
+    for rank, text in enumerate(chosen):
+        entry: dict[str, object] = {"confidence": 300.0 - rank, "text": text}
+        if words:
+            entry["result"] = word_items(text, conf=None)
+        entries.append(entry)
     return json.dumps({"alternatives": entries}, ensure_ascii=False)
 
 
 class FakeRecognizer:
-    """``segments`` maps the number of a ``AcceptWaveform`` call to the hypotheses of the final
-    result it returns (best first); ``closing`` is what ``FinalResult`` returns."""
+    """A scripted ``KaldiRecognizer``.
+
+    ``finals`` maps the number of an ``AcceptWaveform`` call (the first is 1) to the hypotheses of
+    the final result it returns, best first; a plain recogniser gives the first one. ``closing`` is
+    what ``FinalResult`` returns, ``partials`` what ``PartialResult`` returns after a call that did
+    not end a segment. ``fail_on_accept`` makes that call raise, ``fail_on_close`` makes
+    ``FinalResult`` raise, and ``on_accept(call)`` runs inside every ``AcceptWaveform``.
+    Every call is appended to ``trace`` (shared between recognisers) as ``name:call``."""
 
     def __init__(
         self,
-        segments: Mapping[int, Sequence[str]] | None = None,
+        finals: Mapping[int, Sequence[str]] | None = None,
         closing: Sequence[str] = (),
         *,
-        max_alternatives: int = 0,
+        partials: Mapping[int, str] | None = None,
+        name: str = "recognizer",
+        trace: list[str] | None = None,
+        fail_on_accept: int | None = None,
+        fail_on_close: bool = False,
+        on_accept: Callable[[int], None] | None = None,
     ) -> None:
-        self.segments = {call: list(texts) for call, texts in (segments or {}).items()}
+        self.finals = {call: list(texts) for call, texts in (finals or {}).items()}
         self.closing = list(closing)
-        self.max_alternatives = max_alternatives
+        self.partials = dict(partials or {})
+        self.name = name
+        self.trace = trace if trace is not None else []
+        self.fail_on_accept = fail_on_accept
+        self.fail_on_close = fail_on_close
+        self.on_accept = on_accept
+        self.max_alternatives = 0
         self.words = False
         self.calls = 0
+        self.closed = False
         self._last: list[str] = []
 
     def SetWords(self, enabled: bool) -> None:
@@ -79,29 +104,46 @@ class FakeRecognizer:
 
     def _render(self, hypotheses: Sequence[str]) -> str:
         if self.max_alternatives > 0:
-            return alternatives_result(hypotheses, self.max_alternatives)
-        return plain_result(hypotheses[0] if hypotheses else "")
+            return alternatives_result(hypotheses, self.max_alternatives, words=self.words)
+        return plain_result(hypotheses[0] if hypotheses else "", words=self.words)
 
     def AcceptWaveform(self, frame: bytes) -> bool:
         self.calls += 1
-        self._last = self.segments.get(self.calls, [])
-        return self.calls in self.segments
+        self.trace.append(f"{self.name}:{self.calls}")
+        if self.on_accept is not None:
+            self.on_accept(self.calls)
+        if self.fail_on_accept == self.calls:
+            raise RuntimeError(SECRET_TEXT)
+        self._last = self.finals.get(self.calls, [])
+        return self.calls in self.finals
 
     def Result(self) -> str:
         return self._render(self._last)
 
     def PartialResult(self) -> str:
-        return json.dumps({"partial": ""})
+        return json.dumps({"partial": self.partials.get(self.calls, "")}, ensure_ascii=False)
 
     def FinalResult(self) -> str:
+        self.closed = True
+        if self.fail_on_close:
+            raise RuntimeError(SECRET_TEXT)
         return self._render(self.closing)
 
 
-def fake_vosk_module(recognizers: list[FakeRecognizer]) -> SimpleNamespace:
-    """A ``vosk`` module whose ``KaldiRecognizer`` hands out the given recognisers in order."""
+def fake_vosk_module(recognizers: Sequence[FakeRecognizer | Exception]) -> SimpleNamespace:
+    """A ``vosk`` module whose ``KaldiRecognizer`` hands out the given recognisers in order (an
+    exception in the list is raised instead). ``created`` lists those handed out so far, and an
+    empty list means no recogniser was built. Asking for more than were given is an error."""
     queue = list(recognizers)
+    created: list[FakeRecognizer] = []
 
     def kaldi_recognizer(model: object, rate: int) -> FakeRecognizer:
-        return queue.pop(0)
+        if not queue:
+            raise AssertionError("the code under test built more recognisers than were scripted")
+        item = queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        created.append(item)
+        return item
 
-    return SimpleNamespace(KaldiRecognizer=kaldi_recognizer)
+    return SimpleNamespace(KaldiRecognizer=kaldi_recognizer, created=created)
