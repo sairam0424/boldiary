@@ -430,6 +430,7 @@ WEDGE_STOP_WORDS = frozenset(
 _COUNTED = frozenset(fold(word) for word in ("हर", "घंटे", "घंटा", "मिनट", "बार"))
 
 
+@cache  # the same phrases are asked for on every utterance
 def is_counted(phrase: str) -> bool:
     return any(fold(word.rstrip(_PREFIX_MARK)) in _COUNTED for word in phrase.split())
 
