@@ -173,7 +173,7 @@ The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck m
 
 - Not clinical validation and not field accuracy.
 - No real ASHA speech and no field noise: the speech tests use one synthetic voice and one machine; the FLEURS rows in `docs/EVAL.md` are real read speech by native speakers, not ASHA speech and not field audio.
-- The speech script is not unseen text: the red-level sentences and some of the blood-pressure sentences are the extractor's own golden test cases, and the rest were written for this test with the answer known in advance. The ceiling rows above show the extractor reading the same script as plain text, so the gap in the other rows is what the synthetic voice and the recogniser lose, not how well the app reads new speech.
+- The speech script is not unseen text: most of the script is the extractor's own golden test cases (all the red-level sentences are among them), and the 30 others are blood-pressure and weight sentences written for this test with the answer known in advance. The ceiling rows above show the extractor reading the same script as plain text, so the gap in the other rows is what the synthetic voice and the recogniser lose, not how well the app reads new speech.
 - The development and held-out test text is fictional, AI-written and AI-labelled; the authorship of the validation and sealed sets is not recorded in the repository; no native-speaker or clinician review yet.
 - The counts are small and the intervals wide.
 - The danger-sign list is [assumption: needs clinician review].
