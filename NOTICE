@@ -7,6 +7,6 @@ Distributed in this repository (URLs, sizes and checksums: models/MODELS.md):
 - fixtures/audio/*.wav are synthesised with that voice by scripts/make_fixtures.py. They are NOT under Apache-2.0; non-commercial use only. No real person is recorded.
 Installed at image build from pinned, hash-locked wheels:
 - Vosk API, Apache-2.0
-- piper-tts 1.8.0, GPL-3.0-or-later, run as a separate child process; the app never imports it
+- piper-tts 1.8.0, GPL-3.0-or-later, run as a separate child process; the app never imports it; source: https://github.com/OHF-Voice/piper1-gpl (GPL-3.0)
 - Noto Sans Devanagari, SIL OFL 1.1 (app/static/fonts/OFL.txt)
 This notice is not legal advice.

@@ -176,8 +176,9 @@ def format_report(
         f"({manifest.dataset}, config {manifest.config})",
         "licence strings as published: dataset card CC-BY-4.0; its sentences come from FLoRes "
         "(CC BY-SA 4.0)",
-        "what it is: read news-style speech by volunteers, not ASHA speech, not noisy field "
-        "audio; it says little about numbers, blood pressure or noise",
+        "what it is: read speech by native speakers of sentences from FLoRes (taken from "
+        "Wikipedia), not ASHA speech, not noisy field audio; it says little about numbers, "
+        "blood pressure or noise",
         f"pinned revision: {manifest.revision}",
         f"stack {url}; turn mode report; server turn limit {limit}",
         "These results are not comparable with the vendor's IITM or MUCS numbers (other test "

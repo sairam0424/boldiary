@@ -46,6 +46,10 @@ Dataset: https://github.com/AI4Bharat/indicnlp_corpus
 Trained by: https://github.com/PravalX
 ```
 
+The `Dataset` link in this card points to a text corpus (AI4Bharat IndicNLP), not to the speech
+recordings the voice was trained on; the card does not name those. The card is reproduced unchanged.
+BolDiary relies on the licence the card states (CC BY-NC-SA 4.0, non-commercial) for the voice.
+
 ## Swapping the voice
 
 1. Replace the two files under `piper/` with the new voice (same pair: `.onnx` and `.onnx.json`).
