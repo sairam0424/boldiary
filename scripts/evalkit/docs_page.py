@@ -157,7 +157,10 @@ NOTES = {
     "speech": (
         "The synthetic voice through the real speech path. The silence row is the floor (a "
         "harness that cannot fail is worthless); the text-only row is the ceiling (no audio). "
-        "The noise, phone and babble rows are for comparison with each other and show losses."
+        "The noise, phone and babble rows are for comparison with each other and show losses. "
+        "The recorded-clips row is for real recordings of the builder's own voice "
+        "(`scripts/record_fixture.sh`); they are kept out of git on purpose and none is in the "
+        "repository, so that row stays pending."
     ),
     "holdout": "Scored before and after the changes to blood-pressure and number-word reading.",
     "fleurs": (

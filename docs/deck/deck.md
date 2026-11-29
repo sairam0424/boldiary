@@ -4,7 +4,9 @@ BolDiary is an offline-first, voice-first web app. An ASHA community health work
 
 Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
 
-Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes): {{VIDEO_URL}}.
+Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes or less): the YouTube link in the submission form.
+
+Today it runs on a laptop or mini-PC with a browser, for example at a PHC or a supervisor's desk. The microphone needs localhost or HTTPS, so use on a phone needs a server with HTTPS; that is Round 3 work, not built.
 
 ## 2. Problem: record keeping by hand
 
@@ -18,7 +20,7 @@ Once the image is built it runs with `docker compose up` with no internet and no
 1. She speaks the visit in Hindi with English medical words mixed in.
 2. A live transcript appears as she speaks.
 3. The app fills a structured visit record (date, beneficiary, vitals such as BP, symptoms, follow-up date; final field list in the repo).
-4. A red banner highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. The list is [assumption: needs clinician review]. The app does not assess the patient and never diagnoses; no banner is not proof of safety.
+4. A red banner highlights words she said that match a reference list of NHM and WHO danger signs, for her to review. The list is [assumption: needs clinician review]. The app does not assess the patient and never diagnoses; no banner is not proof of safety. It also reads the recogniser's other guesses: a sign that only a lower-ranked guess contains is shown as a yellow check, never as red.
 5. The app reads the record back in spoken Hindi.
 6. She confirms by voice, हाँ (haan, "yes") or सही है (sahi hai, "it is correct"), or by a button.
 7. She corrects ONE field by voice, for example नहीं, follow-up परसों (nahin, follow-up parson, "no, follow-up the day after tomorrow").
@@ -30,9 +32,9 @@ Sample sentence with danger-sign words: बहुत तेज बुखार �
 
 No keys needed: speech recognition (Vosk) and speech synthesis (Piper) run inside the container, and there is no `.env` file and no `env_file` in `docker-compose.yml`. The screen shows "cloud key not set (not needed)"; no cloud speech feature is built yet.
 
-Measured on the builder's Mac (arm64) at commit fccfa11, printed and not gated: container image 247,057,449 bytes (about 247 MB); container memory (rss_mb) 257.6 MB. The automated tests feed pre-recorded synthetic Hindi speech, not a real microphone, real accents or real noise.
+Measured on the builder's Mac (arm64) at commit 7ec284f, printed and not gated: container image 247,328,169 bytes (about 247 MB); container memory (rss_mb) 218.4 MB right after start, before any visit, and about 388 MB after a long evaluation run of several hundred utterances. The automated tests feed pre-recorded synthetic Hindi speech, not a real microphone, real accents or real noise.
 
-{{TESTED_SENTENCE}}
+Not yet tested with outside users: nobody other than the builder has used this build, and the automated tests feed synthetic Hindi speech through the same recogniser, not a real microphone.
 
 ## 4. Who it is for: users and their day
 
@@ -125,7 +127,7 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 
 | Risk | Mitigation |
 |---|---|
-| Accuracy on real accents: the Vosk authors publish word error rates on public challenge sets (not our measurement, not repeated here), and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback. {{TESTED_SENTENCE}} |
+| Accuracy on real accents: the Vosk authors publish word error rates on public challenge sets (not our measurement, not repeated here), and our automated tests use synthetic speech | Confirm step, one-field correction, medical word list, button fallback, and the recogniser's other guesses are read too (a sign only they contain is a yellow check). Not yet tested with outside users. |
 | Missed danger sign (false negative) | The banner is an aid, not a diagnosis, and no banner is not proof of safety. It never replaces the ASHA's judgment or referral protocol. The list is [assumption: needs clinician review] |
 | False alarms | The banner lists the matched words so she can see why it appeared; there is no dismiss control yet |
 | No clinical advice | The app drafts a record and reads it back; it gives no advice, does not assess the patient and never diagnoses |
@@ -137,18 +139,18 @@ Days 61-90: 20-ASHA shadow pilot; publish results, including failures.
 
 ## 12. Evaluation: danger-sign words on test text, before and after
 
-Snapshot status: <!-- eval:status -->DRAFT: final numbers pending<!-- /eval -->. Every figure on this slide and the next is read from `docs/eval-snapshot.json` by `scripts/eval_docs.py`; none is typed. A rate is K of N with its 95% Wilson interval; the word error rate is a ratio with its interval.
+Snapshot status: <!-- eval:status -->final<!-- /eval -->. Every figure on this slide and the next is read from `docs/eval-snapshot.json` by `scripts/eval_docs.py`; none is typed. A rate is K of N with its 95% Wilson interval; the word error rate is a ratio with its interval.
 
 BolDiary highlights words the worker said that match a reference list of danger signs. We measured how often it does so, and how often it highlights a sign that was denied or a routine sentence, on Hindi test sentences written by AI agents that had not seen the app's rules (the held-out set). The set was scored once before the fixes and its failures then guided them, so the "Now" column is not text the app has never seen.
 
 | Held-out set | Before the fixes | Now |
 |---|---|---|
-| Red-level sign said, raised as red | <!-- eval:before.nlu.heldout.red_present_strict -->69/112 (95% CI 52.4-70.1%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_strict -->88/112 (95% CI 70.1-85.2%)<!-- /eval --> |
-| Red-level sign said, raised at any level | <!-- eval:before.nlu.heldout.red_present_any -->72/112 (95% CI 55.1-72.6%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_any -->92/112 (95% CI 74.0-88.1%)<!-- /eval --> |
-| Sign said to be absent, raised anyway (lower is better) | <!-- eval:before.nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> | <!-- eval:nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> |
-| Routine sentence, a flag raised (lower is better) | <!-- eval:before.nlu.heldout.normal_false_alarm -->3/40 (95% CI 2.6-19.9%)<!-- /eval --> | <!-- eval:nlu.heldout.normal_false_alarm -->2/40 (95% CI 1.4-16.5%)<!-- /eval --> |
+| Red-level sign said, raised as red | <!-- eval:before.nlu.heldout.red_present_strict -->69/112 (95% CI 52.4-70.1%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_strict -->103/112 (95% CI 85.4-95.7%)<!-- /eval --> |
+| Red-level sign said, raised at any level | <!-- eval:before.nlu.heldout.red_present_any -->72/112 (95% CI 55.1-72.6%)<!-- /eval --> | <!-- eval:nlu.heldout.red_present_any -->108/112 (95% CI 91.2-98.6%)<!-- /eval --> |
+| Sign said to be absent, raised anyway (lower is better) | <!-- eval:before.nlu.heldout.absent_false_alarm -->14/81 (95% CI 10.6-26.9%)<!-- /eval --> | <!-- eval:nlu.heldout.absent_false_alarm -->6/81 (95% CI 3.4-15.2%)<!-- /eval --> |
+| Routine sentence, a flag raised (lower is better) | <!-- eval:before.nlu.heldout.normal_false_alarm -->3/40 (95% CI 2.6-19.9%)<!-- /eval --> | <!-- eval:nlu.heldout.normal_false_alarm -->0/40 (95% CI 0.0-8.8%)<!-- /eval --> |
 
-A sealed set, kept outside the repository, is meant to be scored once at the end and to give the figure for text nobody tuned against. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->pending<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->pending<!-- /eval -->.
+A sealed set, kept outside the repository, is meant to be scored once at the end and to give the figure for text nobody tuned against. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->119/151 (95% CI 71.6-84.6%)<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->4/40 (95% CI 4.0-23.1%)<!-- /eval -->.
 
 ## 13. Evaluation: speech, and what the numbers do not show
 
@@ -156,15 +158,17 @@ Speech goes through the real path: the app's own synthetic voice (Piper) reads a
 
 | Clean synthetic speech | Result |
 |---|---|
-| Word error rate (lower is better) | <!-- eval:speech.clean.wer -->pending<!-- /eval --> |
-| Number words kept | <!-- eval:speech.clean.number_words -->pending<!-- /eval --> |
-| Blood pressure read exactly | <!-- eval:speech.clean.bp_exact -->pending<!-- /eval --> |
-| Red-level signs recalled | <!-- eval:speech.clean.red_recall -->pending<!-- /eval --> |
-| Blood pressure read exactly from the script text, no audio (ceiling) | <!-- eval:speech.text_only.bp_exact -->pending<!-- /eval --> |
-| Blood pressure read exactly from silence (the check that must fail) | <!-- eval:speech.silence.bp_exact -->pending<!-- /eval --> |
-| Private blood-pressure speech holdout, before and after | <!-- eval:bp_holdout.before -->pending<!-- /eval --> then <!-- eval:bp_holdout.after -->pending<!-- /eval --> |
+| Word error rate (lower is better) | <!-- eval:speech.clean.wer -->0.151 (95% CI 0.123-0.180, 614 reference units)<!-- /eval --> |
+| Number words kept | <!-- eval:speech.clean.number_words -->40/50 (95% CI 67.0-88.8%)<!-- /eval --> |
+| Blood pressure read exactly | <!-- eval:speech.clean.bp_exact -->37/39 (95% CI 83.1-98.6%)<!-- /eval --> |
+| Red-level signs recalled | <!-- eval:speech.clean.red_recall -->28/36 (95% CI 61.9-88.3%)<!-- /eval --> |
+| Blood pressure read exactly from the script text, no audio (ceiling) | <!-- eval:speech.text_only.bp_exact -->39/39 (95% CI 91.0-100.0%)<!-- /eval --> |
+| Blood pressure read exactly from silence (the check that must fail) | <!-- eval:speech.silence.bp_exact -->0/39 (95% CI 0.0-9.0%)<!-- /eval --> |
+| Private blood-pressure speech holdout, before and after | <!-- eval:bp_holdout.before -->39/60 (95% CI 52.4-75.8%)<!-- /eval --> then <!-- eval:bp_holdout.after -->54/60 (95% CI 79.9-95.3%)<!-- /eval --> |
 
-The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck makes no claim about noise. Limits:
+The recogniser's other guesses, measured on the same synthetic speech asked twice and pooled over seven conditions (clean, phone line, three noise levels, two competing-voice levels): red-level signs that were said, flagged at any level, <!-- eval:nbest.red_any_top -->116/252 (95% CI 40.0-52.2%)<!-- /eval --> without the other guesses and <!-- eval:nbest.red_any_alts -->151/252 (95% CI 53.8-65.8%)<!-- /eval --> with them. They are never raised as red. Routine utterances with any flag: <!-- eval:nbest.routine_top -->105/448 (95% CI 19.8-27.6%)<!-- /eval --> and <!-- eval:nbest.routine_alts -->114/448 (95% CI 21.6-29.7%)<!-- /eval -->. The same utterances are in both columns, so the intervals overlap.
+
+The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck makes no claim about noise. Run-to-run noise: the recogniser gives slightly different results for the same speech on two identical runs, so a figure can move by a few utterances. Limits:
 
 - Not clinical validation and not field accuracy.
 - No real ASHA speech and no real noise: one synthetic voice and one machine.
@@ -174,20 +178,21 @@ The noise rows in `docs/EVAL.md` are for comparison and show losses; this deck m
 
 ## 14. Roadmap
 
-- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys. Checked against the repository on commit fccfa11 (end-to-end tests and the offline proof passed there).
-- Added after that check: an evaluation page rendered from data (docs/EVAL.md, slides 12 and 13). It is covered by its own unit tests, not by that end-to-end check or the offline proof.
+- Built for this submission: offline Hindi dictation with live transcript, structured record, danger-sign banner, Hindi read-back, voice confirm and one-field correction, save, docker compose with no keys, and a second reading of the recogniser's other guesses. Checked against the repository on commit 7ec284f: a cold build and `docker compose up`, the unit, golden and end-to-end tests, and the offline proof, in CI on Linux amd64 and on the builder's Mac.
+- An evaluation page rendered from data (docs/EVAL.md, slides 12 and 13) is covered by its own unit tests; its numbers come from `scripts/eval_docs.py`, not from that check.
+- Known gap: after a voice correction the Listen button still replays the original read-back sentence, with the old value.
 - Round 3, 13 Dec 2026: sessions with real users; more visit types; word error measured on real recordings; encrypted storage; an optional cloud speech path behind a consent screen.
 - Next 6 months: commercial Hindi voice; a second language; export and platform integration; the pilot.
 - Later: supervisor view; offline sync.
 
 ## 15. About the builder
 
-{{BUILDER_NAME}}, solo entrant. {{ONE_LINE_BACKGROUND}}. Why this problem: {{WHY_THIS_PROBLEM}}. Built during the hackathon window. GitHub: sairam0424. Contact: {{CONTACT}}.
+Sairam Ugge, solo entrant. Software engineer who builds open-source tooling for AI agents. Why this problem: ASHA workers carry much of India's community health work and still record visits by hand in several registers; she already speaks Hindi to the family, so speaking is the natural way to fill the record. I kept to one flow that works end to end. Built during the hackathon window. GitHub: sairam0424. Contact: GitHub sairam0424, issues on the repository.
 
 One person, one repository: https://github.com/sairam0424/boldiary. Our own code is licensed Apache-2.0; the third-party parts and their licences are on slide 6.
 
 ## 16. Links and asks
 
-Repository https://github.com/sairam0424/boldiary. Run: `docker compose up --build`, then open http://localhost:3000. Video {{VIDEO_URL}}. Live link (optional, until 2 Dec): {{LIVE_URL}}.
+Repository https://github.com/sairam0424/boldiary. Run: `docker compose up --build`, then open http://localhost:3000. Demo video: the YouTube link in the submission form. No live link: the app runs from the repository.
 
 Asks: an introduction to an NGO or district health team; a clinician to review the danger-sign list; a commercially licensed Hindi voice; ASHA testers.
