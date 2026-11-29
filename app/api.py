@@ -19,6 +19,11 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import AfterValidator, BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.domain.alternatives import (
+    MAX_ALTERNATIVES,
+    add_alternative_checks,
+    add_alternative_checks_to_reply,
+)
 from app.domain.confirm import allows_confirm, interpret_reply
 from app.domain.correct import apply_command, missing_required
 from app.domain.dates import today_ist
@@ -103,6 +108,8 @@ def _not_blank(text: str) -> str:
 
 Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValidator(_not_blank)]
 WordConfs = Annotated[list[WordConfIn], Field(max_length=MAX_WORDS)]
+# The other hearings of a voice turn (N-best): each one is a Text, at most MAX_ALTERNATIVES of them.
+Alternatives = Annotated[list[Text], Field(max_length=MAX_ALTERNATIVES)]
 
 
 class BoundedVisitRecord(VisitRecord):
@@ -123,6 +130,7 @@ class ExtractIn(BaseModel):
     visit_type: VisitType | None = None
     beneficiary_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,16}$")] | None = None
     word_conf: WordConfs | None = None
+    alternatives: Alternatives | None = None
 
 
 class ReplyIn(BaseModel):
@@ -130,6 +138,7 @@ class ReplyIn(BaseModel):
     record: BoundedVisitRecord
     state: Annotated[str, Field(pattern=r"^[a-z-]{1,20}$")]
     word_conf: WordConfs | None = None
+    alternatives: Alternatives | None = None
 
 
 class VisitIn(BaseModel):
@@ -233,6 +242,14 @@ def extract_route(body: ExtractIn, request: Request) -> dict[str, Any]:
         word_conf=_conf(body.word_conf),
         selected_id=body.beneficiary_id,
     )
+    record = add_alternative_checks(
+        record,
+        body.alternatives or (),
+        now,
+        visit_type=body.visit_type,
+        roster=request.app.state.roster,
+        selected_id=body.beneficiary_id,
+    )
     return {
         "record": record.model_dump(mode="json"),
         "readback_hi": build_readback(record, today_ist(now)).text,
@@ -257,6 +274,9 @@ def reply_route(body: ReplyIn, request: Request) -> dict[str, Any]:
         allow_confirm=allows_confirm(body.state),
         word_conf=_conf(body.word_conf),
         roster=request.app.state.roster,
+    )
+    command = add_alternative_checks_to_reply(
+        command, body.record, body.alternatives or (), roster=request.app.state.roster
     )
     record = apply_command(body.record, command)
     return {
