@@ -24,7 +24,7 @@ The first build needs the internet: it downloads the base image, a system packag
    Listen to the Hindi read-back, then say `हाँ, सही है` to save the visit, or correct one field by voice, for example `नहीं, फॉलो अप परसों`.
 4. All names and data are fictional. A saved visit stays in a SQLite file on this machine.
 
-- The microphone needs `localhost` (or `127.0.0.1`) or HTTPS (a browser rule: the page must be a secure context); over plain HTTP on another address it does not work. Without one, use the sample-voice button (`नमूना आवाज़ चलाइए`, "Play a sample voice") or type the visit.
+- The microphone needs `localhost` (or `127.0.0.1`) or HTTPS (a browser rule: the page must be a secure context); over plain HTTP on another address it does not work. Without a microphone, use the sample-voice button (`नमूना आवाज़ चलाइए`, "Play a sample voice") or type the visit.
 - Needs a laptop or mini-PC with Docker. A phone needs HTTPS or `adb reverse tcp:3000 tcp:3000` (not tested here). Browser-only offline use is not built.
 - Check the repository rules: `make check-repo`. Run the fast tests: `make test`. Run the extraction corpus: `make golden`.
 - Evaluation: how the app was measured, with every figure shown in this README and its limits, is in [docs/EVAL.md](docs/EVAL.md). `make eval` reproduces the test-sentence and number-grid figures; the page lists which figures cannot be rebuilt from the repository.
