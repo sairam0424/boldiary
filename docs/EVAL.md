@@ -19,8 +19,9 @@ check can be for a sign she did not say.
 
 Each test set has one role, and the role decides what its numbers can mean.
 
-- DEV set: written for tuning. The rules were adjusted against it, so its numbers show the effect
-  of tuning and say little about text the app has not seen.
+- DEV set: written for tuning, and filtered like the held-out set below (only sentences the
+  labellers agreed on were kept). The rules were adjusted against it, so its numbers show the
+  effect of tuning and say little about text the app has not seen.
 - Held-out set: Hindi test sentences written by AI agents that were told the sign names and
   meanings from the public NHM and WHO lists but never saw the app, its trigger words or its
   rules. The labels are the author's. Two other agents each saw only the text and labelled it
