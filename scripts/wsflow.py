@@ -21,6 +21,14 @@ def wav_pcm(path: str) -> bytes:
         return w.readframes(w.getnframes())
 
 
+def turn_alts(result: dict) -> list[str]:
+    """The other hypotheses (N-best) a run_clip result's turn_end carries; [] when it has none."""
+    alts = (result.get("turn_end") or {}).get("alts")
+    if not isinstance(alts, list):
+        return []
+    return [alt for alt in alts if isinstance(alt, str) and alt]
+
+
 def _take(out: dict, msg: dict) -> None:
     kind = msg.get("t")
     if kind == "ready":

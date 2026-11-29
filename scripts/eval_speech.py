@@ -44,7 +44,14 @@ from scripts.evalkit.metrics import Outcome, Summary, summarise
 from scripts.evalkit.report import real_voice_line, render_report
 from scripts.evalkit.results import write_json
 from scripts.evalkit.speech_export import run_document
-from scripts.evalkit.stack import extract_fields, readyz, speak, transcribe, transcribe_file
+from scripts.evalkit.stack import (
+    Heard,
+    extract_fields,
+    readyz,
+    speak,
+    transcribe,
+    transcribe_file,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_URL = "http://localhost:3000"
@@ -84,10 +91,10 @@ class Bench:
         return real_clips.ws_url(self.base)
 
 
-def _heard(bench: Bench, index: int, utterance: Utterance, name: str) -> tuple[str, bool]:
+def _heard(bench: Bench, index: int, utterance: Utterance, name: str) -> Heard:
     """What the stack heard for one utterance in condition ``name``, and whether it failed."""
     if name == "text-only":
-        return utterance.text, False
+        return Heard(utterance.text, False)
     rival = b""
     if name in BABBLE_SNR_DB:  # a different sentence: half a corpus further on
         other = bench.corpus[(index + len(bench.corpus) // 2) % len(bench.corpus)]
@@ -97,16 +104,27 @@ def _heard(bench: Bench, index: int, utterance: Utterance, name: str) -> tuple[s
     return transcribe(bench.ws, pcm, bench.workdir)
 
 
+def _extract(base: str, heard: Sequence[Any], visit_type: str | None) -> Any:
+    """The fields of one heard text. The other hypotheses of its turn (the third value of a heard
+    turn, when there is one) go to the extract call only when there are any, so a turn with none is
+    asked exactly as it always was."""
+    text = heard[0]
+    alternatives = heard[2] if len(heard) > 2 else ()
+    if alternatives:
+        return extract_fields(base, text, visit_type, alternatives=alternatives)
+    return extract_fields(base, text, visit_type)
+
+
 def _tally(
-    bench: Bench, utterances: Sequence[Utterance], heard: Sequence[tuple[str, bool]]
+    bench: Bench, utterances: Sequence[Utterance], heard: Sequence[Sequence[Any]]
 ) -> tuple[Summary, int]:
     outcomes = []
-    for utterance, (text, _) in zip(utterances, heard, strict=True):
-        bp, uncertain, red = extract_fields(bench.base, text, utterance.visit_type)
+    for utterance, one in zip(utterances, heard, strict=True):
+        bp, uncertain, red = _extract(bench.base, one, utterance.visit_type)
         outcomes.append(
-            Outcome(utterance.text, text, utterance.bp, utterance.red, bp, uncertain, red)
+            Outcome(utterance.text, one[0], utterance.bp, utterance.red, bp, uncertain, red)
         )
-    return summarise(outcomes, bench.seed), sum(failed for _, failed in heard)
+    return summarise(outcomes, bench.seed), sum(one[1] for one in heard)
 
 
 def run_condition(bench: Bench, name: str, utterances: Sequence[Utterance]) -> tuple[Summary, int]:
