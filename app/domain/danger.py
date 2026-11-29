@@ -71,6 +71,7 @@ Reason = Literal[
     "hypothetical",
     "split_phrase",
     "other_visit_type",
+    "alternative_hearing",
 ]
 
 LOW_CONFIDENCE = 0.6  # a recognised word below this makes its hit a "check"
