@@ -73,8 +73,9 @@ Each test set has one role, and the role decides what its numbers can mean.
   on the signs that were present, past or hypothetical (an extra sign said to be absent did not
   count against it). Sentences where they disagreed were dropped, and the number dropped is not
   recorded in the set's file. Keeping only agreed sentences probably favours clear-cut wording; by
-  how much was not measured. The set was scored once before any fix and is burned: its failures
-  guided later work, so a later score on it is not unseen text.
+  how much was not measured. The set was first scored at the baseline, before the fixes that its
+  failures then guided (the baseline commit is named at the top of this page), and is burned: a
+  later score on it is not unseen text.
 - Validation set: meant to decide which changes are merged. A set that is scored again and again
   to accept or reject changes is selected on, so its score is not a figure for unseen text.
 - Sealed set: kept outside the repository. It is meant to be scored once, at the end, by the
@@ -115,27 +116,34 @@ sign.
     "results": """## Results
 
 Each cell is K of N with its 95% Wilson interval, or a measure with its interval. `pending` means
-the figure is not in the snapshot yet. A higher number is better unless the row says otherwise.
+the figure is not in the snapshot yet. A higher number is better unless the row or the table's note
+says otherwise.
+
+In the danger-sign tables N counts sign mentions, and one sentence can hold more than one. The rows
+"a sign raised that the case does not list" and "routine sentence: a flag raised" count cases
+instead: each case is one sentence.
 """,
     "limits": """## What these numbers do not show
 
 - No clinical validity: the danger-sign list and the test labels have had no clinician review.
 - No field accuracy: nothing here says how the app does with a real ASHA in a real home.
-- No real ASHA speech and no field noise: the speech table and the private blood-pressure holdout
-  use one synthetic voice (Piper hi_IN-priyamvada-medium), and their noise is added by a program.
-  The FLEURS Hindi rows are real recordings of native speakers reading sentences aloud, made in
-  quiet or noisy surroundings the dataset does not control. They are not ASHA speech and not field
-  audio.
+- No real ASHA speech and no field noise: the speech table uses one synthetic voice (Piper
+  hi_IN-priyamvada-medium), and the noise in its noise rows is added by a program. The voice and
+  the noise condition of the private blood-pressure holdout are not recorded in this repository, so
+  nothing here says whether that audio was clean or noisy. The FLEURS Hindi rows are real
+  recordings of native speakers reading sentences aloud, made in quiet or noisy surroundings the
+  dataset does not control. They are not ASHA speech and not field audio.
 - The development and held-out test text is AI-authored and AI-labelled (the provenance block of
   each file says so), and only sentences the labellers agreed on were kept, which probably favours
   clear-cut wording. Who wrote and labelled the validation and sealed sets is not recorded in the
   repository. No set has had native-speaker or clinician review yet. Authors and labellers of the
   development and held-out sets are the same model family, so shared blind spots are possible and
   agreement is not proof.
-- Each speech cell is one run. The recogniser gives different results for the same speech on two
-  identical runs, and the synthetic voice adds random noise to every take, so a figure can move
-  between runs. The intervals count the utterances only and do not include that, and no repeat
-  run of the speech suite on one build is recorded, so how far a figure moves is not measured.
+- Each speech cell is one run. On one test clip (followup_corrected) the recogniser gave different
+  partial and final text on two identical runs, and the synthetic voice adds random noise to every
+  take, so a figure can move between runs. The intervals count the utterances only and do not
+  include that, and no repeat run of the speech suite on one build is recorded, so how far a
+  figure moves is not measured.
 - The validation set decided which changes were merged, so its score is not unseen. Only the
   sealed set is meant as a figure for text nobody tuned against, and its commit is given under
   How it is measured.
@@ -143,10 +151,13 @@ the figure is not in the snapshot yet. A higher number is better unless the row 
   hand-entered: no commit, script or result file for them is in this repository.
 - An alternative hearing can add a yellow check for a sign she did not say: the other hearings
   are guesses of the speech engine, and the extractor reads them like the best one.
-- The counts are small and the intervals wide: read the interval, not the point; it covers the
-  choice of utterances, not run-to-run variation.
+- The counts are small and the intervals wide: read the interval, not the point. Each interval
+  treats the counted items as independent: sign mentions or cases in the danger-sign tables (a
+  sentence can hold more than one mention), renderings in the recogniser's-guesses table, and
+  utterances in the speech counts. It does not include run-to-run variation.
 - The danger-sign sets are typed text, not speech; the speech rows other than FLEURS use one
-  synthetic voice; every number comes from one machine.
+  synthetic voice; the result files do not record which machine or operating system produced
+  them.
 """,
     "reproduce": """## How to reproduce
 
@@ -208,11 +219,13 @@ NOTES = {
         "about unseen text."
     ),
     "sealed": (
-        "Sealed: meant to be unseen at the time of scoring, and scored once at the end; it is the "
-        "figure for text nobody tuned against. Validation: its aggregate scores decide which "
-        "changes are merged, so it is scored again and again and is not a figure for unseen text; "
-        "read it as a check on tuning. Aggregate counts only: no sentence, no case id and no "
-        "per-sign row is kept for either."
+        "Sealed: meant to be unseen at the time of scoring and scored once at the end, so it is "
+        "meant as the figure for text nobody tuned against; the repository holds only its pin and "
+        "cannot show that this held (how often it was run and who wrote and labelled it are not "
+        "recorded), so read this column as the author's report. Validation: its aggregate scores "
+        "decide which changes are merged, so it is scored again and again and is not a figure for "
+        "unseen text; read it as a check on tuning. Aggregate counts only: no sentence, no case "
+        "id and no per-sign row is kept for either."
     ),
     "grid": (
         "Exact: the grid's sentences read as expected. Control: look-alike sentences that must "
@@ -227,12 +240,18 @@ NOTES = {
         "Most of the script is golden cases, the extractor's own conformance tests, and every "
         "utterance behind the red-sign column is one of them, so the gap between an audio row and "
         "the text-only row is speech loss on text the rules were written around, not evidence "
-        "about unseen wording. The utterance is the unit of every column: number words kept "
-        "counts utterances in which every number word was kept in order, and the red-sign column "
-        "counts utterances in which every expected red-level sign was raised as red. Each cell is "
-        "one run; the intervals count the utterances only, not run-to-run variation. The noise "
-        "and babble rows are for comparison with each other and show losses; the phone-line row "
-        "is not distinguishable from clean in this run (the intervals overlap in every column). "
+        "about unseen wording. Every column except WER counts utterances; WER counts reference "
+        "words, with its interval bootstrapped over utterances. Number words kept counts "
+        "utterances in which every number word was kept in order, and the red-sign column counts "
+        "utterances in which every expected red-level sign was raised as red. Each cell is one "
+        "run; the intervals count the utterances only, not run-to-run variation. Conditions: "
+        "`noiseN` is computer-made white noise N dB below the speech level. `babbleN` is the "
+        "same synthetic voice saying a different test sentence, N dB below: one voice over "
+        "itself, not several people talking. Phone line is a band limit like a telephone's (low "
+        "and high pitches cut, then sampled at a lower rate and brought back), with no phone "
+        "codec, packet loss or line noise. The noise and babble rows are for comparison with each "
+        "other and show losses; the phone-line row is not distinguishable from clean in this run "
+        "(the intervals overlap in every column). "
         "The recorded-clips row is for real recordings of the builder's own voice "
         "(`scripts/record_fixture.sh`); they are kept out of git on purpose and none is in the "
         "repository, so that row stays pending."
@@ -241,13 +260,15 @@ NOTES = {
         "Hand-entered counts from a private blood-pressure speech check run outside this "
         "repository. No commit, script, seed or result file is recorded here, so the two cells "
         "cannot be reproduced or checked from the repository: read them as the author's report, "
-        "not as a measurement the repository backs."
+        "not as a measurement the repository backs. Which two builds Before and After are, and "
+        "the voice and noise used, are not recorded here."
     ),
     "nbest": (
         "Hand-entered counts, like the table above: no commit, script or result file for them is "
         "recorded in this repository, so they cannot be reproduced from it. The same synthetic "
         "test sentences were spoken in seven conditions (clean, phone line, three noise levels, "
-        "two competing-voice levels) and every rendering is counted, so N counts renderings, not "
+        "two babble levels; the speech table's note says what each is, and how this run made "
+        "them is not recorded) and every rendering is counted, so N counts renderings, not "
         "independent utterances, and the intervals are too narrow. The same renderings are in "
         "both columns, so the columns are paired; no paired test was run, so read the difference "
         "as indicative only. A sign that only a lower-ranked guess contains is shown as a yellow "
@@ -295,7 +316,12 @@ def tables() -> list[Table]:
     holdout = [["blood pressure read exactly", "bp_holdout.before", "bp_holdout.after"]]
     guesses = [
         ["red-level sign said: flagged at any level", "nbest.red_any_top", "nbest.red_any_alts"],
-        ["no red-level sign said: any flag raised", "nbest.routine_top", "nbest.routine_alts"],
+        [
+            "no red-level sign said: any flag raised (neither higher nor lower is better: it mixes "
+            "meant yellow checks with flags for signs not said)",
+            "nbest.routine_top",
+            "nbest.routine_alts",
+        ],
     ]
     return [
         _nlu("Held-out set (burned by its first use)", "heldout", held),
