@@ -1,12 +1,13 @@
 """The speech WebSocket ``/ws/stt`` (canonical contract C1).
 
-Server events: ``ready``, ``partial``, ``final``, ``turn_end``, ``error``. Every error is fatal: the
-server sends it and closes. Two timers bound a session: ``settings.idle_s`` runs before ``hello``
-and inside an open turn, and ``BETWEEN_TURN_IDLE_S`` runs between turns, so no socket holds one of
-the few session slots for ever. The between-turn timer starts when a turn ends (or at ``hello``)
-and only a new turn restarts it; a message that changes nothing does not. A slot is given back
-before the close handshake starts, because a peer that does not answer the handshake would
-otherwise keep it for seconds.
+Server events: ``ready``, ``partial``, ``final``, ``turn_end``, ``error``. ``turn_end`` carries
+``alts``: up to four other hypotheses of the turn (an empty list when there are none or N-best is
+off, see ``stt.NBEST_ALTERNATIVES``). Every error is fatal: the server sends it and closes. Two
+timers bound a session: ``settings.idle_s`` runs before ``hello`` and inside an open turn, and
+``BETWEEN_TURN_IDLE_S`` runs between turns, so no socket holds one of the few session slots for
+ever. The between-turn timer starts when a turn ends (or at ``hello``) and only a new turn restarts
+it; a message that changes nothing does not. A slot is given back before the close handshake
+starts, because a peer that does not answer the handshake would otherwise keep it for seconds.
 """
 
 from __future__ import annotations

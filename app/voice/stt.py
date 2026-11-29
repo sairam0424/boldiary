@@ -29,6 +29,12 @@ log = logging.getLogger(__name__)
 Event = dict[str, Any]
 
 BYTES_PER_MS = 32  # 16 kHz, 16-bit, mono
+# N-best: how many hypotheses Vosk gives for each result. With more than 0 a result has no top-level
+# "text": the top hypothesis is result["alternatives"][0], and the others of a turn go to the client
+# as `alts` in turn_end. 0 turns the feature off and restores the plain results of before.
+NBEST_ALTERNATIVES = 5
+MAX_TURN_ALTS = 4  # alternatives a turn_end carries (the API takes the same number back)
+ALT_MAX_CHARS = 2000  # the longest alternative (the API's limit for one text)
 REPORT_MAX_TURN_S = LIMITS["report"].max_turn_ms // 1000
 SAMPLE_WIDTH = 2
 HELLO_VERSION = 1
@@ -64,6 +70,8 @@ def _new_recognizer(model: Any) -> Any:
 
     recognizer = KaldiRecognizer(model, SAMPLE_RATE)
     recognizer.SetWords(True)
+    if NBEST_ALTERNATIVES > 0:
+        recognizer.SetMaxAlternatives(NBEST_ALTERNATIVES)
     return recognizer
 
 
@@ -74,12 +82,47 @@ def _accept(recognizer: Any, frame: bytes) -> tuple[bool, dict[str, Any]]:
     return False, json.loads(recognizer.PartialResult())
 
 
+def _alternatives(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The hypotheses of a final result, best first; none when the result is a plain one."""
+    found = data.get("alternatives")
+    if not isinstance(found, list):
+        return []
+    return [item for item in found if isinstance(item, dict)]
+
+
+def _hypotheses(data: dict[str, Any]) -> list[str]:
+    return [str(item.get("text", "")).strip() for item in _alternatives(data)]
+
+
 def _final_event(data: dict[str, Any]) -> Event:
+    """The ``final`` event of a result. Its top hypothesis is ``alternatives[0]`` when the result
+    has alternatives, the result itself when it has not. Vosk's N-best entries carry no word
+    confidence, so there the list of words keeps only the words that have one (in practice none):
+    a made-up 0.0 would turn every sign heard into a low-confidence check."""
+    found = _alternatives(data)
+    top = found[0] if found else data
+    items = [item for item in top.get("result", []) if "conf" in item or not found]
     words = [
-        {"w": str(item["word"]), "c": round(float(item.get("conf", 0.0)), 3)}
-        for item in data.get("result", [])
+        {"w": str(item["word"]), "c": round(float(item.get("conf", 0.0)), 3)} for item in items
     ]
-    return {"t": "final", "text": str(data.get("text", "")).strip(), "words": words}
+    return {"t": "final", "text": str(top.get("text", "")).strip(), "words": words}
+
+
+def turn_alternatives(segments: Sequence[Sequence[str]], top: str) -> list[str]:
+    """The alternatives of a turn. ``segments`` holds, for each final result of the turn, its
+    hypotheses best first. Alternative k joins the k-th hypothesis of every segment that has one
+    (a segment without it, or with an empty one, adds nothing). Empty strings, repeats and the top
+    text itself are dropped, each is cut at ``ALT_MAX_CHARS`` and at most ``MAX_TURN_ALTS`` stay."""
+    alternatives: list[str] = []
+    ranks = max((len(segment) for segment in segments), default=0)
+    for rank in range(1, ranks):
+        words = [segment[rank] for segment in segments if rank < len(segment) and segment[rank]]
+        text = " ".join(words)[:ALT_MAX_CHARS]
+        if text and text != top and text not in alternatives:
+            alternatives.append(text)
+        if len(alternatives) == MAX_TURN_ALTS:
+            break
+    return alternatives
 
 
 class Session:
@@ -103,6 +146,7 @@ class Session:
         self._clock: TurnClock | None = None
         self._bytes = 0
         self._finals: list[str] = []
+        self._segments: list[list[str]] = []  # the hypotheses of each final result of the turn
         self._last_partial = ""
 
     @property
@@ -146,6 +190,7 @@ class Session:
         self._clock = TurnClock(mode, max_turn_s=self._max_turn_s)
         self._bytes = 0
         self._finals = []
+        self._segments = []
         self._last_partial = ""
         return events
 
@@ -164,6 +209,7 @@ class Session:
             return []
         events: list[Event] = []
         if is_final:
+            self._remember(data)
             final = _final_event(data)
             if final["text"]:
                 events.append(final)
@@ -188,13 +234,23 @@ class Session:
         events: list[Event] = []
         if recognizer is not None:
             data = json.loads(await self._run(recognizer.FinalResult))
+            self._remember(data)
             final = _final_event(data)
             if final["text"]:
                 events.append(final)
                 self._finals.append(final["text"])
-        events.append({"t": "turn_end", "text": " ".join(self._finals), "reason": reason})
+        text = " ".join(self._finals)
+        alts = turn_alternatives(self._segments, text)
+        events.append({"t": "turn_end", "text": text, "reason": reason, "alts": alts})
         self._finals = []
+        self._segments = []
         return events
+
+    def _remember(self, data: dict[str, Any]) -> None:
+        """Keep the hypotheses of one final result for the alternatives of the turn."""
+        hypotheses = _hypotheses(data)
+        if hypotheses:
+            self._segments.append(hypotheses)
 
 
 async def process_audio(
