@@ -63,7 +63,12 @@ main > * {
   margin: 0;
 }
 
+/* The title and its English line share a row; the second wraps under the first only when the window is narrow. */
 h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
   font-size: 1.7rem;
   line-height: 1.2;
 }
@@ -149,6 +154,30 @@ button[aria-pressed="true"] .gloss {
 
 #confirm-button .gloss {
   color: var(--bg);
+}
+
+/* The engine report is one line that wraps only when it must, not a block of four lines and a heading.
+   Every line stays on the page (ids, data-ready and the one English line are what the tests and the reader use). */
+#engine-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-size: 16px;
+}
+
+#engine-status h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+#engine-status .gloss {
+  display: inline;
+  margin-inline-start: 0.5rem;
+}
+
+#engine-status p {
+  margin: 0;
 }
 
 #capture {
@@ -497,12 +526,52 @@ button[aria-pressed="true"] .gloss {
   main > #status,
   main > #error-banner,
   main > #net-banner,
+  main > #engine-status,
   main > #danger-banner,
   main > #transcript,
   main > #record-card,
   main > #typed,
   main > p {
     grid-column: 1 / -1;
+  }
+
+  /* While no draft is open the households fill the empty cell beside the mic, so the work queue is on the
+     first screen. Dense placement lets the list (later in the markup) take the cell the mic stack leaves
+     free, so the households sit beside the mic although they follow the card in the markup: that is
+     acceptable for a secondary control, and the mic is still first for the keyboard. Keep this block
+     together: a new full-width item between #capture and #household-list is fine, a new half-width one
+     is not. With a draft open the rules do not apply, so the typed box stays above the households. */
+  main:has(#record-card[hidden]) {
+    grid-auto-flow: row dense;
+  }
+
+  main:has(#record-card[hidden]) > #capture {
+    grid-column: 1;
+  }
+
+  main:has(#record-card[hidden]) > #household-list {
+    grid-column: 2;
+  }
+
+  main:has(#record-card[hidden]) > #saved-list {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 600px) {
+  /* From a tablet up the timer and the waveform share a row and the two helper buttons sit side by side;
+     the mic and the sample label keep a row of their own. Phones keep one column of full-width buttons. */
+  #capture {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #capture > #mic-button,
+  #capture > #sample-pill {
+    grid-column: 1 / -1;
+  }
+
+  #capture > #timer {
+    align-self: center;
   }
 }
 
