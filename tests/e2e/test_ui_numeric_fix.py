@@ -8,13 +8,18 @@ browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.e2e
 
+HI = json.loads(
+    (Path(__file__).resolve().parents[2] / "app/static/i18n/hi.json").read_text(encoding="utf-8")
+)
 LAXMI = "लक्ष्मी देवी"
 # A report that says nothing about the pressure, so the BP row is empty and the button is the way in.
 REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
@@ -111,3 +116,12 @@ def test_a_number_that_does_not_fit_is_refused_in_the_panel_and_nothing_is_sent(
     expect(page.locator("#numeric-fix")).to_be_visible()
     expect(page.locator("#record-bp")).to_have_attribute("data-value", "")
     assert sent == []
+
+
+def test_an_empty_bp_row_says_not_recorded_and_points_to_its_button(open_ui, base_url):
+    page = open_with_draft(open_ui, base_url)
+    row = page.locator("#record-bp")
+    expect(row).to_contain_text(HI["field.none_said"])
+    expect(row.locator(".hint")).to_have_text(HI["numfix.hint"])
+    expect(row.locator("button")).to_have_count(1)
+    expect(page.locator("#record-danger_signs .hint")).to_have_count(0)

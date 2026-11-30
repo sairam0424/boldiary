@@ -16,6 +16,7 @@ const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
 const UNSURE_GLYPH = "?";
+const NONE_SAID_KEY = "field.none_said"; // the value key of an empty BP (and of an empty danger list)
 const FIX_OPEN_ID = "bp-fix-open";
 const FIX_PANEL_ID = "numeric-fix";
 const FIX_MESSAGE_ID = "numfix-message";
@@ -142,6 +143,12 @@ function fixButton(t, onOpen) {
   return button;
 }
 
+// A BP row with no number reads "not recorded" (the value key view-model.js gives it, the one the empty
+// danger row shares) and then says what to do about it. The hint is a line of its own after the other
+// lines of the row, so the button that it points to still comes last.
+const fixHint = (t) =>
+  node("dd", { text: t("numfix.hint"), attrs: { class: "hint" } });
+
 function recordRow(row, t, onFixNumber) {
   const parts = [node("dd", { text: rowText(row, t) })];
   if (row.markerKey) parts.push(unsureNote(t(row.markerKey)));
@@ -158,7 +165,10 @@ function recordRow(row, t, onFixNumber) {
       node("dd", { text: t(row.sourceKey), attrs: { class: "source" } }),
     );
   }
-  if (row.key === BP_FIX.rowKey) parts.push(fixButton(t, onFixNumber));
+  if (row.key === BP_FIX.rowKey) {
+    if (row.valueKey === NONE_SAID_KEY) parts.push(fixHint(t));
+    parts.push(fixButton(t, onFixNumber));
+  }
   const id = `record-${row.key}`;
   return node(
     "div",
