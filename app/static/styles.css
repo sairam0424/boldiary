@@ -437,8 +437,11 @@ button[aria-pressed="true"] .gloss {
 
 /* The BP fix. Its button ends the BP row. Its panel is one block under the rows, not in them, because the
    rows are drawn again after every change. A message about a number is amber, like the page's other
-   notes: the red of the danger banner is kept for the danger banner. */
+   notes: the red of the danger banner is kept for the danger banner. From 900 px the heard quote and its
+   source are inline, so the button is a block: it takes a line of its own under the text, not the end of
+   the quote's line. */
 #record-rows .row-fix {
+  display: block;
   margin-top: 0.5rem;
 }
 
