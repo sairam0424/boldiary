@@ -30,9 +30,6 @@
 <button id="sample-button" data-testid="sample-button" type="button" disabled><span data-i18n="sample.button">नमूना आवाज़ चलाइए</span><small class="gloss" lang="en">Play a sample voice</small></button>
 <p id="sample-pill" data-testid="sample-pill" data-i18n="sample.label" hidden>कंप्यूटर से बनी नमूना आवाज़</p>
 <button id="mute-toggle" data-testid="mute-toggle" type="button" aria-pressed="false"><span data-i18n="mute.mute">आवाज़ बंद कीजिए</span><small class="gloss" lang="en">Mute the voice</small></button>
-<label for="typed-input"><span data-i18n="typed.label">लिखकर बताइए</span><small class="gloss" lang="en">Tell by typing</small></label>
-<textarea id="typed-input" data-testid="typed-input" rows="3"></textarea>
-<button id="typed-submit" data-testid="typed-submit" type="button"><span data-i18n="typed.submit">रिकॉर्ड बनाइए</span><small class="gloss" lang="en">Make the record</small></button>
 </section>
 <p id="transcript" data-testid="transcript" aria-live="polite"></p>
 <div id="danger-banner" data-testid="danger-banner" role="alert" data-level="red" aria-label="ख़तरे का संकेत! ANM या PHC को तुरंत बताइए" hidden>
@@ -57,6 +54,11 @@
 <button id="sample-confirm-button" data-testid="sample-confirm-button" type="button" hidden><span data-i18n="sample.confirm">नमूना हाँ चलाइए</span><small class="gloss" lang="en">Play sample yes</small></button>
 <button id="cancel-draft" data-testid="cancel-draft" type="button"><span data-i18n="draft.cancel">रद्द कीजिए</span><small class="gloss" lang="en">Cancel</small></button>
 </div>
+</section>
+<section id="typed">
+<label for="typed-input"><span data-i18n="typed.label">लिखकर बताइए</span><small class="gloss" lang="en">Tell by typing</small></label>
+<textarea id="typed-input" data-testid="typed-input" rows="3"></textarea>
+<button id="typed-submit" data-testid="typed-submit" type="button"><span data-i18n="typed.submit">रिकॉर्ड बनाइए</span><small class="gloss" lang="en">Make the record</small></button>
 </section>
 <section id="household-list" data-testid="household-list">
 <h2><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small></h2>

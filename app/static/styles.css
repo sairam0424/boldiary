@@ -169,6 +169,15 @@ button[aria-pressed="true"] .gloss {
   color: var(--ok);
 }
 
+/* The typed box follows the record card, where the buttons it belongs to are. Before a draft it is a row
+   of its own under the mic; the width is capped so a long fix does not run across the whole page. */
+#typed {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 40rem);
+  justify-self: start;
+}
+
 #typed-input {
   width: 100%;
   min-height: 6rem;
@@ -492,6 +501,7 @@ button[aria-pressed="true"] .gloss {
   main > #danger-banner,
   main > #transcript,
   main > #record-card,
+  main > #typed,
   main > p {
     grid-column: 1 / -1;
   }

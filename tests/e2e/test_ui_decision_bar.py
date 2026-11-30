@@ -1,7 +1,7 @@
 """The decision bar and the scrolling around it in a real browser at 1280x720: after a draft the banner and
 the buttons are on one screen, the bar covers neither the mic nor the typed submit, a typed change brings
 the changed row into view above the bar, a save brings the households into view, and the bar stays in the
-flow on a phone. Typed flow only: it needs no speech engine.
+flow on a phone. The typed box follows the record card. Typed flow only: it needs no speech engine.
 """
 
 from __future__ import annotations
@@ -33,6 +33,12 @@ HIT_TEST_JS = """(selector) => {
   return Boolean(hit) && (hit === el || el.contains(hit));
 }"""
 POSITION_JS = "(selector) => getComputedStyle(document.querySelector(selector)).position"
+PAGE_TOP_JS = (
+    "(selector) => document.querySelector(selector).getBoundingClientRect().top + window.scrollY"
+)
+PAGE_BOTTOM_JS = (
+    "(selector) => document.querySelector(selector).getBoundingClientRect().bottom + window.scrollY"
+)
 
 
 def open_with_draft(open_ui, base_url: str, size: dict[str, int] = DESKTOP):
@@ -113,3 +119,24 @@ def test_after_a_save_the_households_are_in_view(open_ui, base_url):
     page.locator("#confirm-button").click()
     expect(page.locator("#status")).to_have_attribute("data-state", "saved", timeout=DRAFT_WAIT_MS)
     expect(page.locator("#household-list li[data-id] button").first).to_be_in_viewport()
+
+
+def test_before_a_draft_the_typed_box_is_a_row_under_the_mic(open_ui, base_url):
+    page = open_ui(base_url).page
+    expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
+    expect(page.locator("#typed-input")).to_be_visible()
+    assert (
+        box(page, "#typed-input")["y"]
+        > box(page, "#mic-button")["y"] + box(page, "#mic-button")["height"] - 1
+    )
+    page.locator("#typed-input").fill(REPORT)
+    expect(page.locator("#typed-submit")).to_be_enabled()
+
+
+def test_after_a_draft_the_typed_box_comes_after_the_card_and_before_the_households(
+    open_ui, base_url
+):
+    page = open_with_draft(open_ui, base_url).page
+    typed_top = page.evaluate(PAGE_TOP_JS, "#typed-input")
+    assert typed_top >= page.evaluate(PAGE_BOTTOM_JS, "#record-card") - 1
+    assert typed_top < page.evaluate(PAGE_TOP_JS, "#household-list")
