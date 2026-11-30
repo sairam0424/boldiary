@@ -135,7 +135,7 @@ function go(name, note = null) {
 }
 
 function renderStatusLine() {
-  $("status").textContent = model.t(
+  const text = model.t(
     statusKey({
       state,
       note: statusNote,
@@ -145,6 +145,8 @@ function renderStatusLine() {
       engine: engineReadiness(model.status),
     }),
   );
+  $("status").textContent = text;
+  ui.setStatusMirror(text);
 }
 
 // An open turn changes what the status line may ask of her, so the line is drawn again.

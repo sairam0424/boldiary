@@ -327,6 +327,13 @@ export function showCardAlert(text, tone = "warn") {
     alert.scrollIntoView({ block: "nearest" });
 }
 
+// The decision bar repeats the status line in one line of its own, next to the buttons, so the instruction
+// is where she is looking. It is a copy for the eye only (aria-hidden): #status stays the live region.
+export function setStatusMirror(text) {
+  const mirror = byId("status-mirror");
+  if (mirror) mirror.textContent = text || "";
+}
+
 export function showError(text, tone = "error") {
   const banner = byId("error-banner");
   banner.dataset.tone = tone;

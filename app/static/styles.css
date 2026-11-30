@@ -223,6 +223,7 @@ button[aria-pressed="true"] .gloss {
 /* A failed or refused save, written in the card directly above its buttons. */
 #card-alert {
   margin: 0.75rem 0;
+  scroll-margin-bottom: 8rem;
   padding: 0.75rem 1rem;
   border: 2px solid var(--amber-border);
   border-radius: 10px;
@@ -302,6 +303,7 @@ button[aria-pressed="true"] .gloss {
   display: grid;
   gap: 0.5rem;
   margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
 }
 
 #record-rows > div {
@@ -369,10 +371,31 @@ button[aria-pressed="true"] .gloss {
   font-size: 20px;
 }
 
-#record-card > div {
+/* The card's buttons form one bar. From 600 px up it stays at the bottom of the window while the card is
+   on screen (see the media query below); under 600 px it stays in the flow, because the buttons are full
+   width there and would stack up to a third of the screen. */
+#decision-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
+  padding: 0.25rem 0;
+}
+
+/* The status line again, next to the buttons it speaks of. */
+#status-mirror {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Cancel is set apart at the far end and is quieter than the buttons that save or change; it keeps the
+   48 px target of every button. */
+#cancel-draft {
+  margin-inline-start: auto;
+  border-color: var(--muted);
+  color: var(--muted);
+  font-weight: 400;
 }
 
 #household-list ul,
@@ -466,12 +489,39 @@ button[aria-pressed="true"] .gloss {
   }
 }
 
+@media (min-width: 600px) {
+  /* A focused control or a row brought into view is kept clear of the bar (about 6.5 rem tall). */
+  html {
+    scroll-padding-bottom: 8rem;
+  }
+
+  #decision-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem;
+    border-top: 2px solid var(--muted);
+    background: var(--bg);
+  }
+
+  #decision-bar button {
+    padding-block: 0.25rem;
+  }
+
+  #status-mirror {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 599px) {
   main {
     padding: 0.75rem;
   }
 
-  #record-card > div button {
+  #decision-bar button {
     flex: 1 1 100%;
   }
 }
