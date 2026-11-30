@@ -9,7 +9,11 @@ import { AudioHub, MicCapture } from "./modules/mic.js";
 import { turnAlternatives } from "./modules/nbest.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
-import { afterHouseholdChange, hasReadback } from "./modules/readback-state.js";
+import {
+  afterHouseholdChange,
+  hasReadback,
+  withoutReadback,
+} from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { statusKey } from "./modules/status-line.js";
 import { TurnGate } from "./modules/turn-gate.js";
@@ -531,8 +535,10 @@ const replyIo = {
   getDraft: () => model.draft,
   seq: () => draftSeq,
   adopt(draft, { counted }) {
+    // A counted fix makes the sentence read back before it untrue of the card: it is dropped, never
+    // replayed, and the spoken answer to the fix has already said what changed.
     update({
-      draft,
+      draft: counted ? withoutReadback(draft) : draft,
       ...(counted ? { corrections: model.corrections + 1 } : {}),
     });
     saveAlert.clear(); // an edit: this is no longer the draft that failed to save
