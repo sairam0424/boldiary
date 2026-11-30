@@ -5,8 +5,8 @@ import {
   dangerBanner,
   dangerTexts,
   dueChip,
-  formatDate,
   formatTimer,
+  savedRowModel,
 } from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
@@ -209,27 +209,39 @@ export function renderDanger(flags, t) {
   banner.hidden = false;
 }
 
+// The parts of one saved row. Every word is one the page already has: the field label of the BP, the
+// word for a correction (with its count) and the danger chip. A part the visit lacks is left out.
+function savedParts(model, t) {
+  const meta = (text) => node("span", { text, attrs: { class: "meta" } });
+  const parts = [node("span", { text: model.name }), meta(model.dateText)];
+  if (model.time) parts.push(meta(model.time));
+  if (model.bp) parts.push(meta(`${t("field.bp")} ${model.bp}`));
+  if (model.corrections > 0)
+    parts.push(meta(`${t("src.correction")}: ${model.corrections}`));
+  if (model.hasDanger) parts.push(chip(t("chip.danger"), "danger"));
+  if (model.dangerQuote) {
+    parts.push(
+      node("span", {
+        text: model.dangerQuote,
+        attrs: { class: "saved-quote" },
+      }),
+    );
+  }
+  return parts;
+}
+
 export function renderSaved({ visits, todayIso, t }) {
   byId("saved-empty").hidden = visits.length > 0;
-  const items = visits.map((visit) => {
-    const parts = [
-      node("span", { text: visit.beneficiary_name }),
-      node("span", {
-        text: formatDate(visit.visit_date, todayIso),
-        attrs: { class: "meta" },
-      }),
-    ];
-    if (visit.danger && visit.danger.length > 0)
-      parts.push(chip(t("chip.danger"), "danger"));
-    return node(
+  const items = visits.map((visit) =>
+    node(
       "li",
       {
         attrs: { "data-testid": "saved-item" },
         data: { confirmedVia: visit.confirmed_via },
       },
-      parts,
-    );
-  });
+      savedParts(savedRowModel(visit, todayIso), t),
+    ),
+  );
   byId("saved-list")
     .querySelector("ul")
     .replaceChildren(...items);

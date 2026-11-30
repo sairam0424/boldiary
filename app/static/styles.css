@@ -395,6 +395,13 @@ button[aria-pressed="true"] .gloss {
   border-radius: 8px;
 }
 
+/* The first danger quote of a saved visit sits on a line of its own, under the facts of the row. */
+#saved-list .saved-quote {
+  flex: 1 1 100%;
+  font-size: 16px;
+  color: var(--muted);
+}
+
 #record-rows > div.flash {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

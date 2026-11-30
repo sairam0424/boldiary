@@ -54,6 +54,26 @@ export function formatDate(iso, todayIso) {
     : plain;
 }
 
+const SAVED_TIME = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/;
+
+// What one saved visit shows, from what the server already returns for it. `created_at` is written in
+// IST, so the clock time is read off the text as it is (no time zone arithmetic). A part that the visit
+// does not have is null or 0, never a placeholder: the row simply does not show it.
+export function savedRowModel(visit, todayIso) {
+  const time = SAVED_TIME.exec(visit.created_at || "");
+  const bp = visit.record && visit.record.bp ? visit.record.bp.value : null;
+  const danger = visit.danger || [];
+  return {
+    name: visit.beneficiary_name,
+    dateText: formatDate(visit.visit_date, todayIso),
+    time: time ? time[1] : null,
+    bp: bp ? `${bp.sys}/${bp.dia}` : null,
+    corrections: visit.corrections || 0,
+    hasDanger: danger.length > 0,
+    dangerQuote: danger.length > 0 ? danger[0].source_quote || null : null,
+  };
+}
+
 export function formatTimer(ms) {
   const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000));
   const minutes = String(Math.floor(total / 60)).padStart(2, "0");
