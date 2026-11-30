@@ -18,14 +18,14 @@
 <div id="net-banner" data-testid="net-banner" role="status" data-i18n="net.offline" hidden>इंटरनेट बंद है, कोई बात नहीं। ऐप चलता रहेगा</div>
 <section id="engine-status" data-testid="engine-status" data-ready="loading">
 <h2><span data-i18n="status.title">इंजन की स्थिति</span><small class="gloss" lang="en">Engine status</small></h2>
-<p><span data-i18n="status.stt">बोली पहचान</span>: <output id="engine-stt"></output></p>
-<p><span data-i18n="status.tts">आवाज़</span>: <output id="engine-tts"></output></p>
+<p><span data-i18n="status.stt">बोली पहचान</span>: <output id="engine-stt" aria-live="off"></output></p>
+<p><span data-i18n="status.tts">आवाज़</span>: <output id="engine-tts" aria-live="off"></output></p>
 <p id="engine-models"></p>
 <p id="engine-cloud"></p>
 </section>
 <section id="capture">
 <button id="mic-button" data-testid="mic-button" type="button" aria-pressed="false" disabled><span data-i18n="mic.start">बोलकर बताइए</span><small class="gloss" lang="en">Tell the visit by speaking</small></button>
-<output id="timer" data-testid="timer">00:00</output>
+<output id="timer" data-testid="timer" aria-live="off">00:00</output>
 <canvas id="waveform" data-testid="waveform" width="240" height="48" aria-hidden="true"></canvas>
 <button id="sample-button" data-testid="sample-button" type="button" disabled><span data-i18n="sample.button">नमूना आवाज़ चलाइए</span><small class="gloss" lang="en">Play a sample voice</small></button>
 <p id="sample-pill" data-testid="sample-pill" data-i18n="sample.label" hidden>कंप्यूटर से बनी नमूना आवाज़</p>

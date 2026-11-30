@@ -601,6 +601,7 @@ function finishSave() {
     timeouts: 0,
   });
   showTranscript();
+  ui.resetCapture();
   ui.hideRecord();
   ui.renderDanger([], model.t);
   ui.clearTypedBox();
@@ -640,6 +641,7 @@ function onCancelDraft() {
     timeouts: 0,
   });
   showTranscript();
+  ui.resetCapture();
   ui.hideRecord();
   ui.renderDanger([], model.t);
   ui.clearTypedBox();

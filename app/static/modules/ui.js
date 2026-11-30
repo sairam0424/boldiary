@@ -6,6 +6,7 @@ import {
   dangerTexts,
   dueChip,
   formatDate,
+  formatTimer,
 } from "./view-model.js";
 
 const WAVE_BAR_PX = 4;
@@ -235,20 +236,38 @@ export function renderSaved({ visits, todayIso, t }) {
     .replaceChildren(...items);
 }
 
+// The words heard so far. Each kind keeps one span of its own in the page. A partial changes many times
+// a second, so it is hidden from assistive technology; the final text is touched only when it grows, so
+// a screen reader says each final stretch of words once and never the same sentence again.
+function transcriptSpan(target, kind) {
+  const found = target.querySelector(`.${kind}`);
+  if (found) return found;
+  const attrs =
+    kind === "partial"
+      ? { class: kind, "aria-hidden": "true" }
+      : { class: kind };
+  const created = node("span", { attrs });
+  target.append(created);
+  return created;
+}
+
+const setTextIfChanged = (element, text) => {
+  if (element.textContent !== text) element.textContent = text;
+};
+
 export function renderTranscript({ finalText, partialText }) {
   const target = byId("transcript");
-  const parts = [];
-  if (finalText)
-    parts.push(node("span", { text: finalText, attrs: { class: "final" } }));
-  if (partialText) {
-    parts.push(
-      node("span", {
-        text: `${finalText ? " " : ""}${partialText}`,
-        attrs: { class: "partial" },
-      }),
-    );
-  }
-  target.replaceChildren(...parts);
+  setTextIfChanged(transcriptSpan(target, "final"), finalText || "");
+  setTextIfChanged(
+    transcriptSpan(target, "partial"),
+    partialText ? `${finalText ? " " : ""}${partialText}` : "",
+  );
+}
+
+// The timer and the waveform belong to a turn: once the visit is saved or dropped they read as at rest.
+export function resetCapture() {
+  byId("timer").textContent = formatTimer(0);
+  drawWaveform(byId("waveform"), []);
 }
 
 export function drawWaveform(canvas, levels) {
