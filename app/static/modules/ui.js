@@ -56,14 +56,13 @@ export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
     .replaceChildren(...items);
 }
 
+// A visit saved today is shown by the done chip alone: "today" beside "today's visit is done" would
+// contradict itself.
 function dueChips(row, doneIds, t) {
-  const chips = [];
-  if (row.due_days !== null && row.due_days !== undefined) {
-    const due = dueChip(row.due_days);
-    chips.push(chip(t(due.key, { n: due.n }), "due"));
-  }
-  if (doneIds.has(row.id)) chips.push(chip(t("household.done"), "done"));
-  return chips;
+  if (doneIds.has(row.id)) return [chip(t("household.done"), "done")];
+  if (row.due_days === null || row.due_days === undefined) return [];
+  const due = dueChip(row.due_days);
+  return [chip(t(due.key, { n: due.n }), "due")];
 }
 
 // The page waits for the speech engine only while it says "loading"; typed input never waits.
