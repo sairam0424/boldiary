@@ -200,6 +200,20 @@ export function focusHousehold(id) {
   if (card) card.querySelector("button").focus();
 }
 
+// dangerBanner() lists the red flags first and the checks after them, one chip each; the level of each
+// chip follows in the same order, so the style sheet can draw a check differently from a red sign. A level
+// is written as the flag has it, and a flag without one writes nothing (it keeps the plain look).
+const chipLevels = (flags) =>
+  [
+    ...flags.filter((flag) => flag.level === "red"),
+    ...flags.filter((flag) => flag.level !== "red"),
+  ].map((flag) => flag.level);
+
+function dangerChip(quote, level) {
+  const attrs = level ? { "data-level": level } : {};
+  return node("li", { text: quote, attrs });
+}
+
 export function renderDanger(flags, t) {
   const banner = byId("danger-banner");
   const model = dangerBanner(flags);
@@ -216,8 +230,9 @@ export function renderDanger(flags, t) {
   banner.querySelector('[data-i18n="danger.action"]').textContent = t(
     texts.action,
   );
+  const levels = chipLevels(flags);
   byId("danger-chips").replaceChildren(
-    ...model.chips.map((quote) => node("li", { text: quote })),
+    ...model.chips.map((quote, index) => dangerChip(quote, levels[index])),
   );
   banner.hidden = false;
 }

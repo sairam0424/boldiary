@@ -320,6 +320,29 @@ button[aria-pressed="true"] .gloss {
   background: var(--bg);
 }
 
+/* A rule-based check is not a red sign: its chip has a dashed outline and a question mark, drawn here from
+   the data-level that ui.js writes. A red chip keeps the plain look above, and the words in every chip are
+   the heard quote. The first content line is for a browser that does not know the second, which gives the
+   mark an empty alternative text so a screen reader does not say it. */
+#danger-chips li[data-level="check"] {
+  border-style: dashed;
+}
+
+#danger-chips li[data-level="check"]::before {
+  content: "?";
+  content: "?" / "";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: 0.4rem;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+}
+
 #transcript {
   min-height: 1.5em;
   white-space: pre-wrap;
