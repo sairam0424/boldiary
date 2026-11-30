@@ -122,6 +122,14 @@ button[aria-pressed="true"] .gloss {
   color: var(--ok);
 }
 
+/* The id rule above would keep the green on a disabled mic (the engine is loading, or the page is not a
+   secure origin), so it looks ready. This one has the same weight as the pressed rule below, which
+   comes later and still wins. */
+#mic-button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
 #mic-button[aria-pressed="true"] {
   background: var(--ok);
   border-color: var(--ok);
