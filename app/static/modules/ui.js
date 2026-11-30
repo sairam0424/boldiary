@@ -315,6 +315,18 @@ export function showToast(
   }, TOAST_MS);
 }
 
+// A failed or a refused save is written in the card too, directly above the buttons she pressed: the
+// banner at the top of the page is out of sight from there. Bringing it into view is a courtesy that
+// only a browser can do.
+export function showCardAlert(text, tone = "warn") {
+  const alert = byId("card-alert");
+  alert.dataset.tone = tone;
+  alert.textContent = text || "";
+  alert.hidden = !text;
+  if (text && typeof alert.scrollIntoView === "function")
+    alert.scrollIntoView({ block: "nearest" });
+}
+
 export function showError(text, tone = "error") {
   const banner = byId("error-banner");
   banner.dataset.tone = tone;

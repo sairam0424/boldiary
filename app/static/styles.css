@@ -208,6 +208,35 @@ button[aria-pressed="true"] .gloss {
   color: var(--amber-fg);
 }
 
+/* A message is a layer over the page, at the top of the window: it is seen wherever she is on a page that
+   is two screens long, and it takes no room in the layout. */
+#toast {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: min(32rem, 92vw);
+  transform: translateX(-50%);
+}
+
+/* A failed or refused save, written in the card directly above its buttons. */
+#card-alert {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--amber-border);
+  border-radius: 10px;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+  font-weight: 700;
+}
+
+#card-alert[data-tone="error"] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 #error-banner[data-tone="error"] {
   border-color: var(--danger);
   background: var(--danger-bg);
@@ -432,7 +461,6 @@ button[aria-pressed="true"] .gloss {
   main > #danger-banner,
   main > #transcript,
   main > #record-card,
-  main > #toast,
   main > p {
     grid-column: 1 / -1;
   }

@@ -84,12 +84,20 @@ const update = (patch) => {
 };
 // A failed save stays in the alert region until the draft is edited, saved or dropped.
 const saveAlert = createSaveAlert({
-  show: () => ui.showError(model.t("save.failed")),
+  show: () => {
+    ui.showError(model.t("save.failed"));
+    ui.showCardAlert(model.t("save.failed"), "error"); // she is at the card, not at the top
+  },
   clear: () => {
     if ($("error-banner").textContent === model.t("save.failed"))
       ui.showError("");
   },
 });
+// The card's alert goes wherever the failed-save alert goes: an edit, a new draft, a save or a cancel.
+const clearSaveFeedback = () => {
+  saveAlert.clear();
+  ui.showCardAlert("");
+};
 
 let state = "booting";
 let statusNote = null;
@@ -345,7 +353,7 @@ function applyHouseholdToDraft() {
   abandonTurn();
   draftSeq += 1; // a reply sent before the pick still carries the old household
   update({ draft: next });
-  saveAlert.clear();
+  clearSaveFeedback();
   renderDraft();
   go("review");
 }
@@ -389,7 +397,7 @@ async function makeDraft({ text, source, wordConf, alternatives }) {
       corrections: 0,
       timeouts: 0,
     });
-    saveAlert.clear();
+    clearSaveFeedback();
     // a red message from an earlier failure is not true of this draft, and
     // the report is a draft now: the box is for the next change
     ui.clearError();
@@ -541,7 +549,7 @@ const replyIo = {
       draft: counted ? withoutReadback(draft) : draft,
       ...(counted ? { corrections: model.corrections + 1 } : {}),
     });
-    saveAlert.clear(); // an edit: this is no longer the draft that failed to save
+    clearSaveFeedback(); // an edit: this is no longer the draft that failed to save
     renderDraft();
   },
   flash: (fields) => ui.flashRows(fields),
@@ -579,6 +587,7 @@ function failSave(error) {
   if (error instanceof ApiError && error.code === "missing_required") {
     ui.markRowsAmber(error.fields);
     ui.showToast(model.t("field.required"));
+    ui.showCardAlert(model.t("field.required"), "warn");
     backToAwaiting();
     return;
   }
@@ -588,7 +597,7 @@ function failSave(error) {
 
 function finishSave() {
   draftSeq += 1;
-  saveAlert.clear();
+  clearSaveFeedback();
   if (session) session.close();
   session = null;
   update({
@@ -629,7 +638,7 @@ function onCancelDraft() {
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
-  saveAlert.clear();
+  clearSaveFeedback();
   if (session) session.close();
   session = null;
   update({
