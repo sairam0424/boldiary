@@ -1,6 +1,7 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
 import { focusFallbacks } from "./focus-plan.js";
+import { BP_FIX } from "./numeric-fix.js";
 import {
   dangerBanner,
   dangerTexts,
@@ -15,6 +16,10 @@ const WAVE_MIN_BAR_PX = 2;
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
 const UNSURE_GLYPH = "?";
+const FIX_OPEN_ID = "bp-fix-open";
+const FIX_PANEL_ID = "numeric-fix";
+const FIX_MESSAGE_ID = "numfix-message";
+const FIX_SEND_ID = "numfix-send";
 
 const byId = (id) => document.getElementById(id);
 
@@ -32,6 +37,11 @@ function node(tag, { text, attrs = {}, data = {} } = {}, children = []) {
 function chip(text, kind) {
   return node("span", { text, attrs: { class: "chip" }, data: { kind } });
 }
+
+// The English line under a Hindi label, as the static page has it. A button made here is not in
+// index.html, so the test that counts the glosses there does not see it: each one is given by hand.
+const gloss = (text) =>
+  node("small", { text, attrs: { class: "gloss", lang: "en" } });
 
 export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
   const items = rows.map((row) => {
@@ -112,7 +122,27 @@ function unsureNote(text) {
   ]);
 }
 
-function recordRow(row, t) {
+// The button that opens the BP panel. It is the same on every BP row, whatever the row says, and it
+// comes last in the row: the rows are compared by their text before and after a change.
+function fixButton(t, onOpen) {
+  const button = node(
+    "button",
+    {
+      attrs: {
+        id: FIX_OPEN_ID,
+        "data-testid": FIX_OPEN_ID,
+        type: "button",
+        class: "row-fix",
+        "aria-controls": FIX_PANEL_ID,
+      },
+    },
+    [node("span", { text: t("numfix.open") }), gloss(t("numfix.open_gloss"))],
+  );
+  if (typeof onOpen === "function") button.addEventListener("click", onOpen);
+  return button;
+}
+
+function recordRow(row, t, onFixNumber) {
   const parts = [node("dd", { text: rowText(row, t) })];
   if (row.markerKey) parts.push(unsureNote(t(row.markerKey)));
   if (row.quote) {
@@ -128,6 +158,7 @@ function recordRow(row, t) {
       node("dd", { text: t(row.sourceKey), attrs: { class: "source" } }),
     );
   }
+  if (row.key === BP_FIX.rowKey) parts.push(fixButton(t, onFixNumber));
   const id = `record-${row.key}`;
   return node(
     "div",
@@ -143,10 +174,16 @@ function recordRow(row, t) {
   );
 }
 
-export function renderRecord({ rows, readbackText, t }) {
-  byId("record-rows").replaceChildren(...rows.map((row) => recordRow(row, t)));
+// `onFixNumber` is what the BP row's button does when pressed; a page that gives none still shows the button.
+export function renderRecord({ rows, readbackText, t, onFixNumber }) {
+  // The rows are drawn again after every change, so a button that has the focus is replaced by a new one.
+  const heldOpener = document.activeElement?.id === FIX_OPEN_ID;
+  byId("record-rows").replaceChildren(
+    ...rows.map((row) => recordRow(row, t, onFixNumber)),
+  );
   byId("readback-text").textContent = readbackText || "";
   byId("record-card").hidden = false;
+  if (heldOpener) focusNumericOpener();
 }
 
 // Scrolling is a courtesy only a browser can do. A page or a test double without the call is left alone.
@@ -189,7 +226,190 @@ export function hideRecord() {
   byId("record-card").hidden = true;
   byId("record-rows").replaceChildren();
   byId("readback-text").textContent = "";
+  // The panel is emptied after the focus is placed: while it is in the hidden card, a box that has the
+  // focus is seen to be unable to keep it; taken out of the page it could no longer be asked.
   keepFocus(held);
+  emptyNumericFix();
+}
+
+// ---- the BP panel: two number boxes under the rows ----
+// The panel stands outside #record-rows because the rows are drawn again after every change, and a panel
+// inside them would lose what was typed. It is built when it is opened and emptied when it is closed.
+
+const fieldId = (name) => `numfix-${name}`;
+
+function numberBox(field, t) {
+  const id = fieldId(field.name);
+  const input = node("input", {
+    attrs: {
+      id,
+      "data-testid": id,
+      type: "number",
+      inputmode: "numeric",
+      min: String(field.min),
+      max: String(field.max),
+      step: "1",
+      autocomplete: "off",
+    },
+  });
+  const label = node("label", { attrs: { for: id } }, [
+    node("span", { text: t(field.labelKey) }),
+    gloss(t(field.glossKey)),
+  ]);
+  return {
+    input,
+    group: node("div", { attrs: { class: "numfix-field" } }, [label, input]),
+  };
+}
+
+function panelButton(id, text, glossText) {
+  return node("button", { attrs: { id, "data-testid": id, type: "button" } }, [
+    node("span", { text }),
+    gloss(glossText),
+  ]);
+}
+
+function emptyNumericFix() {
+  const panel = byId(FIX_PANEL_ID);
+  if (!panel) return;
+  panel.hidden = true;
+  panel.replaceChildren();
+}
+
+function focusNumericOpener() {
+  const opener = byId(FIX_OPEN_ID);
+  if (!opener || cannotTakeFocus(opener)) return false;
+  opener.focus({ preventScroll: true });
+  return document.activeElement === opener;
+}
+
+// Opens the panel with empty boxes and the focus in the first. `onSend` gets what the boxes hold, as text
+// by field name; it is for the page to check it and to send it. Opened again, the panel is left as it is.
+export function openNumericFix({ spec, t, onSend }) {
+  const panel = byId(FIX_PANEL_ID);
+  if (!panel) return;
+  if (panel.hidden || panel.children.length === 0)
+    buildNumericFix(panel, spec, t, onSend);
+  scrollInto(panel, { block: "nearest" });
+  const first = byId(fieldId(spec.fields[0].name));
+  if (first) first.focus({ preventScroll: true });
+}
+
+function buildNumericFix(panel, spec, t, onSend) {
+  const boxes = spec.fields.map((field) => numberBox(field, t));
+  const inputs = Object.fromEntries(
+    spec.fields.map((field, index) => [field.name, boxes[index].input]),
+  );
+  const values = () =>
+    Object.fromEntries(
+      Object.entries(inputs).map(([name, input]) => [name, input.value]),
+    );
+  const preview = node("output", {
+    text: spec.preview(values()),
+    attrs: {
+      id: "numfix-preview",
+      "data-testid": "numfix-preview",
+      "aria-live": "off",
+    },
+  });
+  const message = node("p", {
+    attrs: {
+      id: FIX_MESSAGE_ID,
+      "data-testid": FIX_MESSAGE_ID,
+      class: "numfix-message",
+      role: "alert",
+      hidden: "",
+    },
+  });
+  const send = panelButton(
+    FIX_SEND_ID,
+    t("typed.submit_change"),
+    t("typed.submit_change_gloss"),
+  );
+  const close = panelButton(
+    "numfix-close",
+    t("numfix.close"),
+    t("numfix.close_gloss"),
+  );
+  send.addEventListener("click", () => onSend(values()));
+  close.addEventListener("click", closeNumericFix);
+  for (const input of Object.values(inputs)) {
+    input.addEventListener("input", () => {
+      showNumericFixMessage("");
+      preview.textContent = spec.preview(values());
+    });
+  }
+  const body = node("div", { attrs: { class: "numfix" } }, [
+    node("p", { attrs: { id: "numfix-title", class: "numfix-title" } }, [
+      node("span", { text: t(spec.titleKey) }),
+      gloss(t(spec.titleGlossKey)),
+    ]),
+    node(
+      "div",
+      { attrs: { class: "numfix-fields" } },
+      boxes.map((box) => box.group),
+    ),
+    node("p", { attrs: { class: "numfix-preview" } }, [
+      node("span", { text: t("numfix.preview") }),
+      preview,
+    ]),
+    message,
+    node("div", { attrs: { class: "numfix-actions" } }, [send, close]),
+  ]);
+  // Enter in a box sends (on a button it is the button's own press); Escape shuts the panel.
+  body.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeNumericFix();
+    } else if (
+      event.key === "Enter" &&
+      event.target &&
+      event.target.localName === "input"
+    ) {
+      event.preventDefault();
+      onSend(values());
+    }
+  });
+  panel.replaceChildren(body);
+  panel.hidden = false;
+}
+
+// Shuts the panel; a focus that was inside it goes back to the row's button, or else to the usual places.
+export function closeNumericFix() {
+  const panel = byId(FIX_PANEL_ID);
+  if (!panel || (panel.hidden && panel.children.length === 0)) return;
+  const held = document.activeElement;
+  const hadFocus = held !== document.body && panel.contains(held);
+  // Hidden first and emptied after, for the reason given in hideRecord.
+  panel.hidden = true;
+  if (hadFocus && !focusNumericOpener()) keepFocus(held);
+  emptyNumericFix();
+}
+
+// One line above the buttons of the panel, in words about the number at fault (the box named gets the
+// mark and the focus). An empty text takes the line and the marks down.
+export function showNumericFixMessage(text, fieldName = null) {
+  const message = byId(FIX_MESSAGE_ID);
+  if (!message) return;
+  message.textContent = text || "";
+  message.hidden = !text;
+  const panel = byId(FIX_PANEL_ID);
+  for (const input of panel.querySelectorAll("input"))
+    input.removeAttribute("aria-invalid");
+  if (!text || !fieldName) return;
+  const input = byId(fieldId(fieldName));
+  if (!input) return;
+  input.setAttribute("aria-invalid", "true");
+  input.focus();
+}
+
+// The send button is off while a reply is awaited, as the typed box's is, so a double press sends once.
+export function setNumericFixBusy(busy) {
+  const send = byId(FIX_SEND_ID);
+  if (!send) return;
+  const held = document.activeElement;
+  send.disabled = busy;
+  keepFocus(held, [fieldId(BP_FIX.fields[0].name), "typed-input"]);
 }
 
 // The focus goes back to a household card after the list was drawn again (its buttons are new).

@@ -7,6 +7,7 @@ import { createT, loadDict } from "./modules/i18n.js";
 import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { turnAlternatives } from "./modules/nbest.js";
+import { BP_FIX } from "./modules/numeric-fix.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
 import {
@@ -172,13 +173,14 @@ function syncControls() {
     hint: state === "correcting" ? model.t("correct.hint") : "",
   });
   ui.setTypedBox(
-    typedBoxView({
-      hasDraft: draft !== null,
-      busy: state === "thinking" || replyPending,
-    }),
+    typedBoxView({ hasDraft: draft !== null, busy: replyBusy() }),
     model.t,
   );
+  ui.setNumericFixBusy(replyBusy());
 }
+
+// While a report is made or a typed reply is awaited, the typed box and the BP panel send nothing more.
+const replyBusy = () => state === "thinking" || replyPending;
 
 function showTranscript() {
   ui.renderTranscript({
@@ -210,7 +212,12 @@ function renderDraft() {
     todayIso: todayIso(),
     draftSource: draft.source,
   });
-  ui.renderRecord({ rows, readbackText: draft.readback.text, t: model.t });
+  ui.renderRecord({
+    rows,
+    readbackText: draft.readback.text,
+    t: model.t,
+    onFixNumber: onOpenNumericFix,
+  });
   ui.renderDanger(draft.danger, model.t);
 }
 
@@ -404,6 +411,7 @@ async function makeDraft({ text, source, wordConf, alternatives }) {
     // the report is a draft now: the box is for the next change
     ui.clearError();
     ui.clearTypedBox();
+    ui.closeNumericFix(); // the panel of the record before is not for this one
     renderDraft();
     ui.focusRecord();
     go("review");
@@ -506,7 +514,12 @@ async function onTypedSubmit() {
   await makeDraft({ text, source: "typed" });
 }
 
-async function onTypedReply(text) {
+const onTypedReply = (text) => sendReply(text, { onReply: ui.clearTypedBox });
+
+// Sends one change to the server as a reply and applies the answer: the typed box and the BP panel both
+// end here. `onReply` runs when the answer is in and the draft is still the one it was sent for, before
+// the answer is applied. Nothing is cleared here: a half-typed box stays as it is unless `onReply` clears it.
+async function sendReply(text, { onReply = () => {}, io = replyIo } = {}) {
   const { draft } = model;
   const sentWhile = state;
   interruptSpeech();
@@ -522,8 +535,8 @@ async function onTypedReply(text) {
     });
     setReplyPending(false);
     if (seq !== draftSeq) return;
-    ui.clearTypedBox();
-    await applyReply(reply, "button");
+    onReply(reply);
+    await runReply(reply, "button", io);
   } catch (error) {
     setReplyPending(false);
     if (seq !== draftSeq) return;
@@ -536,6 +549,39 @@ async function onTypedReply(text) {
 function setReplyPending(pending) {
   replyPending = pending;
   syncControls();
+}
+
+// ---- the BP panel: two numbers, sent as the text the typed box would send ----
+
+// Opening it is the same as starting to type a change: nothing is spoken or heard while she writes. A
+// read-back that was playing, or a spoken change that was awaited, leaves the page waiting for her.
+function onOpenNumericFix() {
+  hub.ensure();
+  if (!model.draft) return;
+  interruptSpeech();
+  abandonTurn();
+  if (state === "readback" || state === "correcting") go("awaiting-confirm");
+  ui.openNumericFix({ spec: BP_FIX, t: model.t, onSend: onNumericSend });
+}
+
+async function onNumericSend(values) {
+  hub.ensure();
+  if (!model.draft || replyBusy()) return;
+  const result = BP_FIX.validate(values);
+  if (!result.ok) {
+    ui.showNumericFixMessage(
+      model.t(result.messageKey, result.params),
+      result.field,
+    );
+    return;
+  }
+  await sendReply(result.text, { onReply: onNumericReply, io: numericIo });
+}
+
+// A fix that was taken closes the panel; anything else is said in the panel and the numbers stay.
+function onNumericReply(reply) {
+  if (reply.command.kind === "patch") ui.closeNumericFix();
+  else ui.showNumericFixMessage(model.t("numfix.refused"));
 }
 
 // ---- replies: voice, sample and typed all end here ----
@@ -562,6 +608,9 @@ const replyIo = {
   backToAwaiting,
 };
 const applyReply = (reply, via) => runReply(reply, via, replyIo);
+// A refusal of a BP fix is said in the panel, in words about the BP. The toast that every other reply
+// gets for a refusal (field.required, correct.unclear) would be the wrong words for it.
+const numericIo = { ...replyIo, toast: () => {} };
 
 async function saveVisit(via) {
   const { draft } = model;

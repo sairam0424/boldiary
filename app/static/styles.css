@@ -435,6 +435,96 @@ button[aria-pressed="true"] .gloss {
   line-height: 1;
 }
 
+/* The BP fix. Its button ends the BP row. Its panel is one block under the rows, not in them, because the
+   rows are drawn again after every change. A message about a number is amber, like the page's other
+   notes: the red of the danger banner is kept for the danger banner. */
+#record-rows .row-fix {
+  margin-top: 0.5rem;
+}
+
+#numeric-fix {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--fg);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+#numeric-fix .numfix {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#numeric-fix p {
+  margin: 0;
+}
+
+#numeric-fix .numfix-title {
+  font-weight: 700;
+}
+
+#numeric-fix .numfix-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+#numeric-fix .numfix-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+#numeric-fix label {
+  font-weight: 700;
+}
+
+#numeric-fix input {
+  width: 8rem;
+  min-height: var(--target);
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--fg);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#numeric-fix input[aria-invalid="true"] {
+  border-color: var(--amber-border);
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+}
+
+#numeric-fix .numfix-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+#numeric-fix .numfix-preview output {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#numeric-fix .numfix-message {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--amber-border);
+  border-radius: 10px;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+  font-weight: 700;
+}
+
+#numeric-fix .numfix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 #readback-text {
   font-size: 20px;
 }
