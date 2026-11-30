@@ -299,6 +299,14 @@ button[aria-pressed="true"] .gloss {
   border-radius: 12px;
 }
 
+/* Where the page scrolls on purpose (see ui.js): a little room above the thing she is brought to. */
+#danger-banner,
+#record-card,
+#household-list,
+#record-rows > div {
+  scroll-margin-top: 0.5rem;
+}
+
 #record-rows {
   display: grid;
   gap: 0.5rem;

@@ -1,6 +1,7 @@
-"""The decision bar in a real browser at 1280x720: after a draft its buttons are on screen, the bar covers
-neither the mic nor the typed submit, and it stays in the flow on a phone. Typed flow only: it needs no
-speech engine.
+"""The decision bar and the scrolling around it in a real browser at 1280x720: after a draft the banner and
+the buttons are on one screen, the bar covers neither the mic nor the typed submit, a typed change brings
+the changed row into view above the bar, a save brings the households into view, and the bar stays in the
+flow on a phone. Typed flow only: it needs no speech engine.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ DRAFT_WAIT_MS = 30_000
 DESKTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 400, "height": 800}
 BAR_BUTTONS = ("#confirm-button", "#correct-button", "#cancel-draft")
+BANNER_NEAR_TOP_PX = 60
 
 # True when the element at the middle of `selector`, as it stands now, is that element or inside it.
 HIT_TEST_JS = """(selector) => {
@@ -76,3 +78,38 @@ def test_the_bar_covers_neither_the_mic_nor_the_typed_submit(open_ui, base_url, 
     page = open_with_draft(open_ui, base_url).page
     page.locator(selector).scroll_into_view_if_needed()
     assert page.evaluate(HIT_TEST_JS, selector), f"{selector} is under something else"
+
+
+def test_the_banner_and_the_decision_buttons_share_the_first_view(open_ui, base_url):
+    page = open_with_draft(open_ui, base_url).page
+    expect(page.locator("#danger-banner")).to_be_visible()
+    banner = box(page, "#danger-banner")
+    assert 0 <= banner["y"] <= BANNER_NEAR_TOP_PX, (
+        "the page lands on the banner, not in the middle of the card"
+    )
+    for selector in BAR_BUTTONS:
+        found = box(page, selector)
+        assert found["y"] + found["height"] <= DESKTOP["height"], (
+            f"{selector} is below the first view"
+        )
+    expect(page.locator("#record-heading")).to_be_focused()
+
+
+def test_a_typed_change_brings_the_changed_row_into_view_above_the_bar(open_ui, base_url):
+    page = open_with_draft(open_ui, base_url).page
+    page.locator("#typed-input").fill("नहीं, फ़ॉलो-अप परसों")
+    page.locator("#typed-submit").click()
+    row = page.locator("#record-follow_up_date")
+    expect(row).to_have_attribute("data-source", "correction")
+    expect(row).to_be_in_viewport()
+    changed = box(page, "#record-follow_up_date")
+    assert changed["y"] + changed["height"] <= box(page, "#decision-bar")["y"] + 1, (
+        "the changed row is under the bar"
+    )
+
+
+def test_after_a_save_the_households_are_in_view(open_ui, base_url):
+    page = open_with_draft(open_ui, base_url).page
+    page.locator("#confirm-button").click()
+    expect(page.locator("#status")).to_have_attribute("data-state", "saved", timeout=DRAFT_WAIT_MS)
+    expect(page.locator("#household-list li[data-id] button").first).to_be_in_viewport()

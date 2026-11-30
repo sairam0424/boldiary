@@ -149,8 +149,21 @@ export function renderRecord({ rows, readbackText, t }) {
   byId("record-card").hidden = false;
 }
 
+// Scrolling is a courtesy only a browser can do. A page or a test double without the call is left alone.
+const scrollInto = (element, options) => element?.scrollIntoView?.(options);
+
+// The focus goes to the heading for the keyboard and for screen readers, and must not scroll: the browser
+// would centre the heading, which leaves the amber row and the buttons below the first view. The page is
+// then scrolled on purpose, to the danger banner, or to the card when there is no banner.
 export function focusRecord() {
-  byId("record-heading").focus();
+  byId("record-heading").focus({ preventScroll: true });
+  const banner = byId("danger-banner");
+  scrollInto(banner.hidden ? byId("record-card") : banner, { block: "start" });
+}
+
+// After a save the next visit is what she looks at, and the list of households is a screen below the mic.
+export function revealHouseholds() {
+  scrollInto(byId("household-list"), { block: "start" });
 }
 
 const isHidden = (element) => Boolean(element.closest("[hidden]"));
@@ -367,14 +380,15 @@ export function clearError() {
   if (byId("error-banner").dataset.tone === "error") showError("");
 }
 
-// A correction is shown by briefly outlining the rows it changed (a static outline under reduced motion).
+// A correction is shown by briefly outlining the rows it changed (a static outline under reduced motion),
+// and the first of them is brought into view, because the box she typed in is no longer next to them.
 export function flashRows(fields, setTimeoutImpl = setTimeout) {
-  for (const field of fields) {
-    const row = byId(`record-${field}`);
-    if (!row) continue;
+  const rows = fields.map((field) => byId(`record-${field}`)).filter(Boolean);
+  for (const row of rows) {
     row.classList.add("flash");
     setTimeoutImpl(() => row.classList.remove("flash"), FLASH_MS);
   }
+  scrollInto(rows[0], { block: "nearest" });
 }
 
 // Rows the server refused to save for being empty turn amber; their text is already "required".

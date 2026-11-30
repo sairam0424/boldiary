@@ -617,6 +617,7 @@ function finishSave() {
   ui.renderDanger([], model.t);
   ui.clearTypedBox();
   go("saved");
+  ui.revealHouseholds();
   ui.showToast(model.t("save.done"));
   refreshLists();
 }
