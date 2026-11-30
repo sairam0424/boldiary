@@ -556,6 +556,24 @@ button[aria-pressed="true"] .gloss {
   main:has(#record-card[hidden]) > #saved-list {
     grid-column: 1 / -1;
   }
+
+  /* The record card is two columns of rows, and a heard quote and its source share a line, so the banner and
+     the buttons fit on one screen. minmax(0, 1fr) keeps a long Hindi value from pushing the page wide. The
+     dot between the two (a middle dot, written as an escape) is generated content: it is not text and no
+     test reads it. */
+  #record-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #record-rows .quote,
+  #record-rows .source {
+    display: inline;
+  }
+
+  #record-rows .quote + .source::before {
+    content: "\00b7";
+    margin-inline: 0.5rem;
+  }
 }
 
 @media (min-width: 600px) {
