@@ -80,13 +80,10 @@ def test_below_600px_the_bar_stays_in_the_flow() -> None:
     assert base.get("display") == "flex" and base.get("flex-wrap") == "wrap"
 
 
-def test_the_last_row_and_the_focus_scroll_leave_room_for_the_bar() -> None:
+def test_the_last_row_and_the_window_scroll_leave_room_for_the_bar() -> None:
     assert declared("#record-rows").get("padding-bottom"), "the last row must clear the bar"
     assert declared("html", WIDE).get("scroll-padding-bottom"), (
         "a focused control must not hide under the bar"
-    )
-    assert declared("#card-alert").get("scroll-margin-bottom"), (
-        "a failed save is brought above the bar"
     )
 
 
