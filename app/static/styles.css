@@ -115,6 +115,7 @@ body { margin: 0; background: var(--canvas); color: var(--fg); font-family: var(
 main { max-width: 75rem; margin: 0 auto; padding: var(--s4) var(--gutter) var(--s6); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 main > * { margin: 0; min-width: 0; }
 p { margin: 0; }
+.nobr { white-space: nowrap; }
 .gloss { display: block; font-size: 16px; font-weight: 400; line-height: 1.3; color: var(--muted); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
@@ -377,7 +378,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #numeric-fix input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 #numeric-fix .numfix-range { font-size: 16px; font-weight: 500; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
 #numeric-fix .numfix-preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: 18px; font-weight: 600; }
-#numeric-fix .numfix-preview output { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#numeric-fix .numfix-preview output { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #numeric-fix .numfix-message { padding: var(--s2) var(--s3); border: 2px dashed var(--amber-border); border-radius: var(--r1); background: var(--amber-bg); color: var(--amber-fg); font-weight: 700; }
 #numeric-fix .numfix-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 #numfix-send { min-height: 66px; border-color: var(--ok); background: var(--ok); color: var(--bg); font-weight: 700; --icon: var(--i-send); }
@@ -434,7 +435,7 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 /* saved records */
 #saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-left: 4px solid var(--edge); border-radius: var(--r2); background: var(--bg); }
 #saved-list li > :first-child { font-size: 22px; font-weight: 600; }
-#saved-list li .meta { font-size: 18px; font-weight: 500; color: var(--muted); }
+#saved-list li .meta { font-size: 18px; font-weight: 500; color: var(--muted); text-wrap: balance; }
 #saved-list li .meta[data-missing] { display: inline-flex; align-items: center; gap: var(--s1); color: var(--amber-fg); --icon: var(--i-dash); }
 #saved-list .saved-quote { flex: 1 1 100%; padding-top: var(--s1); border-top: 1px dotted var(--line); font-size: 18px; font-weight: 600; color: var(--fg); }
 

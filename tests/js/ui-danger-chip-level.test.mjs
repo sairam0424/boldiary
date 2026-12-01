@@ -54,12 +54,18 @@ test("a check-only banner marks every chip as a check", () => {
 
 test("the text of a chip is the quote and nothing is added inside it", () => {
   renderDanger([HEADACHE, BP], t);
-  for (const li of chips()) {
-    assert.equal(li.children.length, 0, "a chip holds only its text");
-    assert.equal(li.childNodes.length, 1);
-  }
-  assert.equal(chips()[0].textContent, HEADACHE.source_quote);
-  assert.equal(chips()[1].textContent, BP.source_quote);
+  const [plain, withPair] = chips();
+  assert.equal(plain.children.length, 0, "a chip holds only its text");
+  assert.equal(plain.childNodes.length, 1);
+  assert.equal(plain.textContent, HEADACHE.source_quote);
+  // a pair of numbers with a space beside its slash is held in one run that does not wrap (R2-8); the run
+  // is the quote's own words, and nothing else is inside the chip
+  assert.equal(withPair.textContent, BP.source_quote);
+  assert.deepEqual(
+    withPair.children.map((run) => [run.localName, run.classList.contains("nobr"), run.textContent]),
+    [["span", true, BP.source_quote]],
+  );
+  assert.equal(withPair.childNodes.length, 1);
 });
 
 test("a level that is neither red nor check is written as it is, and one without a level gets no attribute", () => {

@@ -1,6 +1,7 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
 import { focusFallbacks } from "./focus-plan.js";
+import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
 import {
   dangerBanner,
@@ -49,6 +50,15 @@ function chip(text, kind) {
 // index.html, so the test that counts the glosses there does not see it: each one is given by hand.
 const gloss = (text) =>
   node("small", { text, attrs: { class: "gloss", lang: "en" } });
+
+// The nodes of a text in which each pair of numbers (150/100, 150 / 100) is one run that does not wrap, so a
+// line never ends in the middle of it. The text itself, read back, is the text that was given.
+const together = (text) =>
+  numberRuns(String(text ?? "")).map((run) =>
+    run.whole
+      ? node("span", { text: run.text, attrs: { class: "nobr" } })
+      : run.text,
+  );
 
 export function renderHouseholds({
   rows,
@@ -169,14 +179,15 @@ const fixHint = (t) =>
   node("dd", { text: t("numfix.hint"), attrs: { class: "hint" } });
 
 function recordRow(row, t, onFixNumber) {
-  const parts = [node("dd", { text: rowText(row, t) })];
+  const parts = [node("dd", {}, together(rowText(row, t)))];
   if (row.markerKey) parts.push(unsureNote(t(row.markerKey)));
   if (row.quote) {
     parts.push(
-      node("dd", {
-        text: `${t("field.said")}: ${row.quote}`,
-        attrs: { class: "quote" },
-      }),
+      node(
+        "dd",
+        { attrs: { class: "quote" } },
+        together(`${t("field.said")}: ${row.quote}`),
+      ),
     );
   }
   if (row.sourceKey) {
@@ -549,7 +560,7 @@ const chipLevels = (flags) =>
 
 function dangerChip(quote, level) {
   const attrs = level ? { "data-level": level } : {};
-  return node("li", { text: quote, attrs });
+  return node("li", { attrs }, together(quote));
 }
 
 const sameChip = (a, b) => a.quote === b.quote && a.level === b.level;
@@ -613,11 +624,11 @@ const dangerChipFrom = ({ quote, level }) => dangerChip(quote, level);
 // word for a correction (with its count) and the danger chip. A part the visit lacks is left out.
 function savedParts(model, t) {
   const meta = (text, missing = false) =>
-    node("span", {
-      text,
-      attrs: { class: "meta" },
-      data: missing ? { missing: "bp" } : {},
-    });
+    node(
+      "span",
+      { attrs: { class: "meta" }, data: missing ? { missing: "bp" } : {} },
+      together(text),
+    );
   const parts = [node("span", { text: model.name }), meta(model.dateText)];
   if (model.time) parts.push(meta(model.time));
   parts.push(
@@ -628,10 +639,11 @@ function savedParts(model, t) {
   if (model.hasDanger) parts.push(chip(t("chip.danger"), "danger"));
   if (model.dangerQuote) {
     parts.push(
-      node("span", {
-        text: model.dangerQuote,
-        attrs: { class: "saved-quote" },
-      }),
+      node(
+        "span",
+        { attrs: { class: "saved-quote" } },
+        together(model.dangerQuote),
+      ),
     );
   }
   return parts;
