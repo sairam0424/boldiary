@@ -16,6 +16,7 @@ const WAVE_GAP_PX = 2;
 const WAVE_MIN_BAR_PX = 3;
 const WAVE_GAIN = 3; // speech is a small part of full scale, so the bars are drawn larger than the level
 const TOAST_MS = 4000;
+const CARD_TOAST_MS = 6000; // a failed save is told for longer than a hint: she must not miss it
 const FLASH_MS = 1600;
 const UNSURE_GLYPH = "?";
 const NONE_SAID_KEY = "field.none_said"; // the value key of an empty BP (and of an empty danger list)
@@ -791,20 +792,54 @@ export function drawWaveform(canvas, levels) {
 
 let toastTimer = null;
 
+// A toast that is not about the page she is looking at (an empty box, a sound that failed) is drawn at the top
+// of the window, as it always was. One about the card (a failed save, a refusal) is drawn above the pinned
+// bar, where she pressed Save, so that it is never drawn over the red banner at the top.
 export function showToast(
   text,
   setTimeoutImpl = setTimeout,
   clearTimeoutImpl = clearTimeout,
   tone = "",
+  place = "",
 ) {
   const toast = byId("toast");
   toast.dataset.tone = tone; // "ok" draws the calm green confirmation of a save
+  if (place) toast.dataset.place = place;
+  else delete toast.dataset.place;
+  // the alert in the card carries the same words for a screen reader (role alert): the toast is for the eye
+  if (place) toast.setAttribute("aria-hidden", "true");
+  else toast.removeAttribute("aria-hidden");
   toast.textContent = text;
   toast.hidden = false;
   clearTimeoutImpl(toastTimer);
-  toastTimer = setTimeoutImpl(() => {
-    toast.hidden = true;
-  }, TOAST_MS);
+  toastTimer = setTimeoutImpl(
+    () => {
+      toast.hidden = true;
+    },
+    place ? CARD_TOAST_MS : TOAST_MS,
+  );
+}
+
+// The page scrolls to the card's alert unless that would push a red banner out of the window, and then the
+// alert stays below the fold. A failed save that nobody sees is the worst way for it to fail, so a failure
+// that is not in her window is told in a toast above the bar, which is: below the top of the window, and
+// above the pinned bar. A page without geometry (a test double) says nothing about where the alert is.
+const TOAST_ABOVE_BAR = "bar";
+
+function alertInWindow() {
+  const box = byId("card-alert").getBoundingClientRect?.();
+  if (!box) return true;
+  const barTop = byId("decision-bar")?.getBoundingClientRect?.()?.top;
+  const floor = Number.isFinite(barTop) ? barTop : globalThis.innerHeight;
+  return box.top >= 0 && (!Number.isFinite(floor) || box.bottom <= floor);
+}
+
+function syncCardToast(text) {
+  const toast = byId("toast");
+  const isOurs = toast.dataset.place === TOAST_ABOVE_BAR && !toast.hidden;
+  if (text && !alertInWindow())
+    showToast(text, undefined, undefined, "", TOAST_ABOVE_BAR);
+  else if (isOurs) toast.hidden = true;
 }
 
 // A failed or a refused save is written in the card too, directly above the buttons she pressed: the
@@ -827,6 +862,7 @@ export function showCardAlert(text, tone = "warn") {
       scrollInto(byId(SAVE_RETRY_ID), { block: "nearest" }),
     );
   }
+  syncCardToast(text);
 }
 
 // ---- a fault notice and what goes with it ----

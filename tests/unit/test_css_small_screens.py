@@ -43,3 +43,10 @@ def test_the_bp_sheet_is_a_strip_under_the_banner_in_a_short_wide_window() -> No
     assert sheet.get("left") == "0" and sheet.get("transform") == "none"
     assert declared("#numeric-fix .numfix-actions", SHORT_LANDSCAPE).get("grid-column") == "2"
     assert declared("#numeric-fix .numfix-fields", SHORT_LANDSCAPE).get("grid-column") == "1"
+
+
+def test_the_toast_about_the_card_stands_above_the_bar_not_at_the_top() -> None:
+    place = declared('#toast[data-place="bar"]')
+    assert place.get("top") == "auto"
+    assert "var(--bar-h)" in place.get("bottom", "")
+    assert declared("#toast").get("top") == "var(--s3)", "a plain toast keeps its place at the top"

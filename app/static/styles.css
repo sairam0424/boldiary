@@ -468,6 +468,8 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 #honesty { display: grid; gap: var(--s1); font-size: 16px; font-weight: 500; line-height: 1.5; }
 #toast { position: fixed; top: var(--s3); left: 50%; z-index: 40; width: max-content; max-width: min(32rem, 92vw); box-shadow: var(--e3); transform: translateX(-50%); }
 #toast[data-tone="ok"] { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); --icon: var(--i-check-circle); }
+/* a toast about the card (a failed save with a danger banner up, so that the card's own alert is below the fold) stands above the pinned bar, where she pressed Save, and never over the banner at the top */
+#toast[data-place="bar"] { top: auto; bottom: calc(var(--bar-h) + var(--s3)); }
 
 /* narrow phones: the header of a row (mark, label, source, BP button) gives back some room, and below 380 px the BP row's source (the word "सुधार") takes the line under the heard words, so the label is never hidden behind it and the BP button stays on the header line, above its value */
 @media (max-width: 419px) {
