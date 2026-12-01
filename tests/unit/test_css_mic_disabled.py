@@ -1,9 +1,11 @@
 """A disabled mic button must not look ready.
 
-`#mic-button` (specificity 1,0,0) sets the green text and border and beats `button:disabled`
-(0,1,1), so a disabled mic used to look like the ready one while the engine loaded. The page
-needs a rule of its own for the disabled mic, placed after the `#mic-button` rule and before the
-pressed rule (which has the same specificity as the new one and must keep winning).
+The mic is an orb drawn by `#mic-button::before` (green when ready) with its label under it, and the
+button itself has no border. `#mic-button` (specificity 1,0,0) and `#mic-button::before` (1,0,1) set the
+ready look and beat `button:disabled`, so a disabled mic used to look like the ready one while the engine
+loaded. The page needs rules of its own for the disabled mic: the label goes muted on the button, the orb
+goes grey on `::before`, placed after the ready orb rule and before the pressed orb rule (which has the
+same specificity as the new one and must keep winning).
 """
 
 from __future__ import annotations
@@ -13,6 +15,9 @@ from pathlib import Path
 
 CSS = Path(__file__).resolve().parents[2] / "app" / "static" / "styles.css"
 RULE = re.compile(r"(?P<selector>[^{}]+)\{(?P<body>[^{}]*)\}")
+ORB = "#mic-button::before"
+DISABLED_ORB = "#mic-button:disabled::before"
+PRESSED_ORB = '#mic-button[aria-pressed="true"]::before'
 
 
 def _rules() -> list[tuple[str, dict[str, str]]]:
@@ -39,18 +44,18 @@ def _index(selector: str) -> int:
 
 
 def test_the_disabled_mic_has_its_own_muted_rule() -> None:
-    body = dict(_rules())["#mic-button:disabled"]
-    assert body.get("color") == "var(--muted)"
-    assert body.get("border-color") == "var(--line)"
+    rules = dict(_rules())
+    assert rules["#mic-button:disabled"].get("color") == "var(--muted)"
+    assert rules[DISABLED_ORB].get("background") == "var(--line)"
 
 
 def test_the_disabled_mic_rule_comes_after_the_mic_rule_and_before_the_pressed_rule() -> None:
-    disabled = _index("#mic-button:disabled")
-    assert _index("#mic-button") < disabled
-    assert disabled < _index('#mic-button[aria-pressed="true"]')
+    disabled = _index(DISABLED_ORB)
+    assert _index(ORB) < disabled
+    assert disabled < _index(PRESSED_ORB)
 
 
 def test_the_ready_mic_keeps_its_green() -> None:
-    body = dict(_rules())["#mic-button"]
-    assert body.get("color") == "var(--ok)"
-    assert body.get("border-color") == "var(--ok)"
+    orb = dict(_rules())[ORB]
+    assert orb.get("background") == "var(--ok)"
+    assert "var(--ok)" in orb.get("box-shadow", ""), "the ring round the orb is green too"

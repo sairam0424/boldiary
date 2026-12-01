@@ -1,8 +1,10 @@
-"""The typed box sits after the record card, in its own section, with the same ids and markup.
+"""The typed box sits after the record card, in its own section of the workbench, with the same ids and markup.
 
-It used to sit in #capture, about one and a half screens above the buttons it belongs to. It must stay
-outside the card (it is there before any draft too), keep its ids and its label/span/small markup, and come
-after the card in the markup so the reading order and the tab order equal the visual order.
+It used to sit in #capture, about one and a half screens above the buttons it belongs to. It is now the second
+section of #workbench (after #capture), and #workbench comes right after the record card and before the
+households. It must stay outside the card (it is there before any draft too), keep its ids and its
+label/span/small markup, and come after the card in the markup so the reading order and the tab order equal
+the visual order.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ import re
 from tests.helpers.page_markup import declared, index_html, parse_page, style_rules
 
 TYPED_PARTS = ("typed-input", "typed-submit")
-WIDE = "@media (min-width: 900px)"
+TABLET = "@media (min-width: 600px)"
 SPAN_THEN_SMALL = (
     r'<span data-i18n="{key}">[^<]+</span><small class="gloss" lang="en">[^<]+</small>'
 )
@@ -33,15 +35,21 @@ def test_every_id_is_still_on_the_page_exactly_once() -> None:
     assert page.by_id("typed-submit").tag == "button"
 
 
-def test_the_typed_box_is_its_own_section_between_the_card_and_the_households() -> None:
+def test_the_typed_box_is_a_section_of_the_workbench_between_the_card_and_the_households() -> None:
     page = parse_page()
     section = page.by_id("typed")
     assert section.tag == "section"
+    workbench = page.by_id("workbench")
+    assert section.parent is workbench
     main = page.by_id("record-card").parent
     assert main is not None and main.tag == "main"
-    assert section.parent is main
+    assert workbench.parent is main
     order = [c.attrs.get("id") for c in main.children]
-    assert order.index("record-card") + 1 == order.index("typed") < order.index("household-list")
+    assert (
+        order.index("record-card") + 1 == order.index("workbench") < order.index("household-list")
+    )
+    inside_workbench = [c.attrs.get("id") for c in workbench.children]
+    assert inside_workbench.index("capture") < inside_workbench.index("typed")
     inside = {e.attrs.get("id") for e in section.walk()}
     assert set(TYPED_PARTS) <= inside
     assert [e.attrs.get("for") for e in section.walk() if e.tag == "label"] == ["typed-input"]
@@ -73,15 +81,18 @@ def test_the_label_and_the_button_keep_their_span_then_small_markup_and_test_ids
         assert page.by_id(name).attrs.get("data-testid") == name
 
 
-def test_the_typed_section_is_a_capped_grid_that_starts_at_the_left() -> None:
-    rule = declared("#typed")
-    assert rule.get("display") == "grid"
-    assert rule.get("width") == "min(100%, 40rem)"
-    assert rule.get("justify-self") == "start"
+def test_the_typed_section_is_a_grid_whose_row_cannot_push_the_page_wide() -> None:
+    assert declared("#typed").get("display") == "grid"
+    row = declared(".typed-row")
+    assert row.get("display") == "grid"
+    assert row.get("grid-template-columns") == "minmax(0, 1fr)", "one column that can shrink"
+    assert declared("#typed-input").get("width") == "100%", "the box fills its column"
 
 
-def test_on_a_wide_screen_the_typed_section_takes_a_row_of_the_grid() -> None:
-    assert declared("main > #typed", WIDE).get("grid-column") == "1 / -1"
+def test_from_600px_up_the_input_and_the_button_share_a_row_unless_a_draft_is_open() -> None:
+    assert declared(".typed-row", TABLET).get("grid-template-columns") == "minmax(0, 1fr) auto"
+    open_draft = declared("#record-card:not([hidden]) ~ #workbench .typed-row")
+    assert open_draft.get("grid-template-columns") == "minmax(0, 1fr)", "narrow panel: stacked"
 
 
 def test_no_rule_reorders_the_page_with_css_order() -> None:

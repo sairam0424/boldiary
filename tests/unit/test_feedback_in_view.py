@@ -3,7 +3,9 @@
 The toast used to be the last element of the page, below both lists, and a failed save wrote only to
 the banner at the top. The toast is now a fixed layer at the top of the window, and the record card
 holds an alert of its own above its buttons. The ids, roles and the hidden start of every message
-element stay (the other tests of the page pin them).
+element stay (the other tests of the page pin them). Every notice of the page, the card alert included, is
+one slate-blue family (`--notice-*`), never red: red is kept for the danger banner, and the card alert
+is told apart by a heavier border instead.
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
+
+from tests.helpers.page_markup import declared, style_rules
 
 STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
 VOID_TAGS = {"meta", "link", "input", "br", "hr", "img", "source", "area", "base", "col", "wbr"}
@@ -124,9 +128,12 @@ def test_the_toast_is_no_longer_a_grid_row() -> None:
     assert "main > #toast" not in css
 
 
-def test_the_card_alert_is_styled_with_the_page_tokens_and_has_an_error_tone() -> None:
-    rules = _rules()
-    assert "var(--amber-fg)" in rules["#card-alert"].get("color", "")
-    error = rules['#card-alert[data-tone="error"]']
-    assert error.get("color") == "var(--danger)"
-    assert error.get("background") == "var(--danger-bg)"
+def test_the_card_alert_is_styled_with_the_notice_tokens_and_is_never_red() -> None:
+    alert = declared("#card-alert")
+    assert alert.get("color") == "var(--notice-fg)"
+    assert alert.get("background") == "var(--notice-bg)"
+    assert "var(--notice-edge)" in alert.get("border", "")
+    assert alert.get("border-width") == "3px", "the heaviest notice is told apart by its weight"
+    for _, selectors, body in style_rules():
+        if any(selector.startswith("#card-alert") for selector in selectors):
+            assert "--danger" not in " ".join(body.values()), (selectors, body)

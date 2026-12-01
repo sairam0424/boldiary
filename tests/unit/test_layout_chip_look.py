@@ -2,8 +2,9 @@
 
 ui.js writes `data-level` on each chip; the style sheet draws a check with a dashed outline and a decorative
 question mark (the same mark the unsure rows use). A red chip, and the banner itself, keep the look they
-had. The question mark is generated content, written with an empty alternative text so a screen reader does
-not say it.
+had: a solid outline in the dark red (`--danger-ink`, which the redesign uses for the banner's text and the
+chip's outline, so both read at 10:1 on the pink body) and the banner's 3 px red border. The question mark
+is generated content, written with an empty alternative text so a screen reader does not say it.
 """
 
 from __future__ import annotations
@@ -27,7 +28,8 @@ def test_a_check_chip_carries_a_decorative_question_mark() -> None:
 
 def test_a_red_chip_keeps_its_look() -> None:
     chip = declared("#danger-chips li")
-    assert chip.get("border") == "2px solid currentcolor"
+    assert chip.get("border") == "2px solid var(--danger-ink)"
+    assert chip.get("color") == "var(--danger-ink)", "the outline follows the text colour"
     assert chip.get("border-radius") == "999px"
     assert chip.get("background") == "var(--bg)"
     assert "border-style" not in chip
@@ -41,7 +43,9 @@ def test_a_red_chip_keeps_its_look() -> None:
 def test_the_banner_keeps_its_own_rules() -> None:
     banner = declared("#danger-banner")
     assert banner.get("border") == "3px solid var(--danger)"
-    assert banner.get("color") == "var(--danger)"
+    assert banner.get("color") == "var(--danger-ink)", (
+        "the text is the dark red, 10:1 on the pink body"
+    )
     assert banner.get("background") == "var(--danger-bg)"
     assert declared('#danger-banner[data-level="check"]').get("border-color") == (
         "var(--amber-border)"

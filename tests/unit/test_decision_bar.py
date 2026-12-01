@@ -1,16 +1,20 @@
-"""The decision bar: Listen, Stop, Save, Change and Cancel stay on screen while the record is long.
+"""The decision bar: Save and the open-items line stay on screen while the record is long.
 
-The buttons of the record card sit in one bar. From 600 px up the bar is pinned to the bottom of the
-window while the card is on screen (position sticky, so it stops at the end of the card); below 600 px it
-stays in the flow, because the full-width buttons stack there. One line above the buttons repeats the
-status text so the instruction is next to them. Cancel is set apart at the end with less emphasis.
+The bar holds two controls, `#open-items` and `#confirm-button`. Listen, Stop, Change and Cancel stand in
+`#draft-actions` and the sample buttons in `#tools`, both inside `#workbench`. The bar is pinned to the
+bottom of the window at every width (position sticky, so it stops at the end of the card). One line above
+it, in the card, repeats the status text so the instruction is next to the buttons. Rows and the BP button
+carry a scroll margin as tall as the bar, so a row scrolled into view is never under it. Cancel is set
+apart at the end of the draft actions with less emphasis.
 """
 
 from __future__ import annotations
 
-from tests.helpers.page_markup import declared, parse_page, style_rules
+from tests.helpers.page_markup import Element, declared, parse_page, style_rules
 
 WIDE = "@media (min-width: 600px)"
+# The seven buttons that used to stand in the bar; each now has exactly one home, see BAR_CHILDREN,
+# DRAFT_ACTION_BUTTONS and TOOL_BUTTONS.
 BAR_BUTTONS = (
     "readback-play",
     "stop-button",
@@ -20,18 +24,37 @@ BAR_BUTTONS = (
     "sample-confirm-button",
     "cancel-draft",
 )
-BANNER_LAYOUT_PROPERTIES = {"position", "order", "z-index", "font-size", "opacity", "display"}
+BAR_CHILDREN = ("open-items", "confirm-button")
+DRAFT_ACTION_BUTTONS = ("readback-play", "stop-button", "correct-button", "cancel-draft")
+TOOL_BUTTONS = ("sample-button", "mute-toggle", "sample-correct-button", "sample-confirm-button")
+# The banner is neither moved nor faded: the redesign gave it a grid display and a minimum height, so
+# those two are no longer pinned; what keeps it first in the page and on top is.
+BANNER_LAYOUT_PROPERTIES = {"position", "order", "z-index", "font-size", "opacity"}
 
 
-def test_the_buttons_are_in_one_bar_that_is_a_direct_child_of_the_card_below_the_alert() -> None:
+def _ids(element: Element) -> set[str | None]:
+    return {e.attrs.get("id") for e in element.walk()}
+
+
+def test_the_bar_sits_below_the_alert_and_holds_only_save_and_the_open_items_line() -> None:
     page = parse_page()
     card = page.by_id("record-card")
     bar = page.by_id("decision-bar")
     assert bar.parent is card
     assert card.children.index(page.by_id("card-alert")) < card.children.index(bar)
-    inside = {e.attrs.get("id") for e in bar.walk()}
+    assert [c.attrs.get("id") for c in bar.children] == list(BAR_CHILDREN)
+    workbench = page.by_id("workbench")
+    actions = page.by_id("draft-actions")
+    tools = page.by_id("tools")
+    assert actions.parent is workbench
+    assert tools.parent is workbench
+    assert [c.attrs.get("id") for c in actions.children if c.tag == "button"] == list(
+        DRAFT_ACTION_BUTTONS
+    )
+    assert [c.attrs.get("id") for c in tools.children if c.tag == "button"] == list(TOOL_BUTTONS)
+    homes = (_ids(bar), _ids(actions), _ids(tools))
     for name in BAR_BUTTONS:
-        assert name in inside, f"#{name} is not in the bar"
+        assert sum(name in ids for ids in homes) == 1, f"#{name} is not in exactly one place"
 
 
 def test_the_bar_keeps_every_button_and_adds_no_second_id() -> None:
@@ -42,10 +65,14 @@ def test_the_bar_keeps_every_button_and_adds_no_second_id() -> None:
         assert page.by_id(name).tag == "button"
 
 
-def test_the_status_mirror_is_the_first_line_of_the_bar_and_hidden_from_screen_readers() -> None:
+def test_the_status_mirror_is_the_line_above_the_bar_and_hidden_from_screen_readers() -> None:
     page = parse_page()
+    card = page.by_id("record-card")
     mirror = page.by_id("status-mirror")
-    assert page.by_id("decision-bar").children[0] is mirror
+    assert mirror.parent is card
+    at = card.children.index(mirror)
+    assert card.children[at + 1] is page.by_id("card-alert")
+    assert card.children[at + 2] is page.by_id("decision-bar")
     assert mirror.attrs.get("aria-hidden") == "true"
     assert "role" not in mirror.attrs and "aria-live" not in mirror.attrs, (
         "the real #status is the live region"
@@ -53,18 +80,19 @@ def test_the_status_mirror_is_the_first_line_of_the_bar_and_hidden_from_screen_r
     assert "data-i18n" not in mirror.attrs, "its text is copied from #status, not looked up"
 
 
-def test_cancel_is_the_last_thing_in_the_bar_and_set_apart_with_less_emphasis() -> None:
+def test_cancel_is_the_last_of_the_draft_actions_and_set_apart_with_less_emphasis() -> None:
     page = parse_page()
-    assert page.by_id("decision-bar").children[-1] is page.by_id("cancel-draft")
+    assert page.by_id("draft-actions").children[-1] is page.by_id("cancel-draft")
     rule = declared("#cancel-draft")
-    assert rule.get("margin-inline-start") == "auto", "Cancel is pushed to the far end"
-    assert rule.get("font-weight") == "400", "less emphasis than the bold buttons"
+    assert rule.get("font-weight") == "500", "less emphasis than the bold buttons"
+    assert rule.get("border-color") == "transparent", "no box round it"
+    assert rule.get("background") == "transparent"
     assert rule.get("min-height", "var(--target)") == "var(--target)", "the 48 px target stays"
     assert rule.get("min-width", "var(--target)") == "var(--target)"
 
 
-def test_from_600px_up_the_bar_is_pinned_to_the_bottom_with_a_background_and_a_top_border() -> None:
-    pinned = declared("#decision-bar", WIDE)
+def test_the_bar_is_pinned_to_the_bottom_with_a_background_and_a_top_border() -> None:
+    pinned = declared("#decision-bar")
     assert pinned.get("position") == "sticky"
     assert pinned.get("bottom") == "0"
     assert pinned.get("background") == "var(--bg)"
@@ -72,25 +100,30 @@ def test_from_600px_up_the_bar_is_pinned_to_the_bottom_with_a_background_and_a_t
     assert int(pinned.get("z-index", "0")) >= 1
 
 
-def test_below_600px_the_bar_stays_in_the_flow() -> None:
+def test_no_width_lets_the_bar_fall_back_into_the_flow() -> None:
     for media, selectors, body in style_rules():
-        if "#decision-bar" in selectors and media is None:
-            assert "position" not in body, "the base rule must not pin the bar"
+        if "#decision-bar" in selectors:
+            assert body.get("position", "sticky") == "sticky", (media, body)
     base = declared("#decision-bar")
-    assert base.get("display") == "flex" and base.get("flex-wrap") == "wrap"
-
-
-def test_the_last_row_and_the_window_scroll_leave_room_for_the_bar() -> None:
-    assert declared("#record-rows").get("padding-bottom"), "the last row must clear the bar"
-    assert declared("html", WIDE).get("scroll-padding-bottom"), (
-        "a focused control must not hide under the bar"
+    assert base.get("display") == "flex" and base.get("flex-direction") == "column", (
+        "on a phone the two buttons stack"
     )
+    assert declared("#decision-bar", WIDE).get("flex-direction") == "row"
 
 
-def test_the_mirror_is_one_line_from_600px_up() -> None:
-    wide = declared("#status-mirror", WIDE)
-    assert wide.get("white-space") == "nowrap"
-    assert wide.get("text-overflow") == "ellipsis"
+def test_the_rows_and_the_bp_button_leave_room_for_the_bar_when_scrolled_into_view() -> None:
+    assert declared(":root").get("--bar-h"), "the clearance token is not declared"
+    assert declared(":root", WIDE).get("--bar-h"), "the bar is shorter in a row, so is the token"
+    for selector in ("#record-rows > div", "#record-rows .row-fix"):
+        margin = declared(selector).get("scroll-margin-bottom", "")
+        assert "var(--bar-h)" in margin, f"{selector} does not clear the bar"
+
+
+def test_the_mirror_adds_nothing_to_the_pinned_bar_and_takes_no_room_when_empty() -> None:
+    page = parse_page()
+    assert page.by_id("status-mirror") not in page.by_id("decision-bar").walk()
+    assert "position" not in declared("#status-mirror"), "the mirror is not pinned itself"
+    assert declared("#status-mirror:empty").get("display") == "none"
 
 
 def test_the_danger_banner_keeps_its_place_and_its_look() -> None:
@@ -98,7 +131,12 @@ def test_the_danger_banner_keeps_its_place_and_its_look() -> None:
     main = page.by_id("danger-banner").parent
     assert main is not None and main.tag == "main"
     order = [c.attrs.get("id") for c in main.children]
-    assert order.index("transcript") < order.index("danger-banner") < order.index("record-card")
+    assert (
+        order.index("topbar")
+        < order.index("danger-banner")
+        < order.index("record-card")
+        < order.index("workbench")
+    )
     for media, selectors, body in style_rules():
         if "#danger-banner" in selectors:
             assert not BANNER_LAYOUT_PROPERTIES & body.keys(), (media, body)
