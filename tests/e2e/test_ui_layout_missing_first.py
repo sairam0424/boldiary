@@ -295,6 +295,35 @@ def test_the_pinned_bar_hides_no_word_of_the_bp_row_in_a_draft(open_ui, base_url
         )
 
 
+TITLE_AND_ROW = [
+    *FIVE,
+    pytest.param(360, 640, id="360x640"),
+    pytest.param(360, 568, id="360x568"),
+    pytest.param(390, 600, id="390x600"),
+]
+
+
+@pytest.mark.parametrize(("width", "height"), TITLE_AND_ROW)
+def test_the_banner_title_and_the_whole_bp_row_are_on_screen_together_in_a_draft(
+    open_ui, base_url, width, height
+):
+    """The red title is the main alarm word: the room the BP row needs above the bar must not cost it."""
+    page = open_draft(open_ui, base_url, width, height)
+    title = banner_parts(page)["title"]
+    assert title["inside"], (
+        f"at {width}x{height} the banner's title is at {title['top']:.0f}-{title['bottom']:.0f}px "
+        f"in a window {height}px tall"
+    )
+    assert title["covered"] == 0, f"at {width}x{height} something covers the banner's title"
+    found = geometry(page)
+    bar = found["bar"]
+    for name, box in [("row", found["row"]), *found["parts"].items()]:
+        assert apart(box, bar), (
+            f"at {width}x{height} the BP {name} ends at {box['bottom']:.0f}px; the bar starts at "
+            f"{bar['top']:.0f}px"
+        )
+
+
 # ---- R2-4: the BP panel never hides the banner ----
 
 

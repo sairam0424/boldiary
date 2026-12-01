@@ -485,8 +485,17 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 @media (max-width: 359px) {
   #danger-chips li { padding-inline: var(--s2); }
 }
-/* a phone no taller than 640 px: a Save button of 56 px and a tighter bar leave more of the record in view */
+/* a phone 600 px tall or less cannot show the whole banner (278 px at 320 wide), the BP row under it (169 px) and the pinned bar (145 px) at once. The banner's padding and gaps give back 34 px, its title goes from 32 to 28 px (its floor), the BP row 8 and the gap above it 4, so the title of the banner is in the window with the BP row whole above the bar */
+@media (max-width: 599px) and (max-height: 600px) {
+  main { gap: var(--s3); }
+  .danger-head { padding-block: var(--s2); }
+  .danger-head strong { font-size: 28px; }
+  .danger-body { padding-block: var(--s2); gap: var(--s1); }
+  #record-rows > #record-bp[data-status="amber"] { padding-block: var(--s2); }
+}
+/* a phone no taller than 640 px: a Save button of 56 px and a tighter bar leave more of the record in view; the bar is 145 px tall there, so the room kept for it starts at 146 */
 @media (max-width: 599px) and (max-height: 640px) {
+  :root { --bar-h: max(146px, var(--bar-live, 0px)); }
   #decision-bar { padding-block: var(--s2); }
   #confirm-button { min-height: 56px; }
 }
