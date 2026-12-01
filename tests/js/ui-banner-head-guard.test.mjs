@@ -127,10 +127,12 @@ test("with no red banner a scroll is taken as far as it goes", () => {
 });
 
 // ---- a draft that opens: the banner is scrolled to, and the BP row is scrolled to only as far as it allows ----
+// (a BP that was heard and is not in doubt has no data-status "amber" and no source "correction")
 
-function heardBpRow() {
+function heardBpRow(attributes = {}) {
   const row = doc.createElement("div");
   row.setAttribute("id", "record-bp");
+  for (const [name, value] of Object.entries(attributes)) row.setAttribute(name, value);
   const label = doc.createElement("dt");
   const hint = doc.createElement("dd");
   const button = doc.createElement("button");
@@ -188,4 +190,44 @@ test("a BP row that can be had above the bar without costing the banner its head
   focusRecord();
   assert.deepEqual(jumps, []);
   assert.equal(globalThis.scrollY, START_Y + 8);
+});
+
+// ---- the BP row that is the open item (missing, in doubt, just corrected): its button has to be had ----
+
+const OPEN_ITEMS = [
+  ["a BP in doubt", { "data-status": "amber" }],
+  ["a BP that is not recorded", { "data-status": "amber", "data-value": "" }],
+  ["a BP just corrected", { "data-status": "ok", "data-source": "correction" }],
+];
+
+for (const [name, attributes] of OPEN_ITEMS) {
+  test(`${name} keeps the button's and the row's scroll when the banner's head goes: the bottom edge holds it`, () => {
+    const jumps = bannerPage({ top: BANNER_TOP });
+    const { hint, button } = heardBpRow(attributes);
+    globalThis.innerHeight = 568;
+    button.scrollIntoView = () => {
+      globalThis.scrollY += 30; // title 18 -> -12: out; the banner's bottom 244 -> 214: in
+    };
+    hint.scrollIntoView = () => {
+      globalThis.scrollY += 30;
+    };
+    focusRecord();
+    assert.deepEqual(jumps, []);
+    assert.equal(globalThis.scrollY, START_Y + 60);
+  });
+}
+
+test("a BP that is an open item does not take the banner out of the window either", () => {
+  const jumps = bannerPage({ top: BANNER_TOP });
+  const { hint, button } = heardBpRow({ "data-status": "amber" });
+  globalThis.innerHeight = 568;
+  button.scrollIntoView = () => {
+    globalThis.scrollY += 30;
+  };
+  hint.scrollIntoView = () => {
+    globalThis.scrollY += 300; // the banner's bottom 214 -> -86: out
+  };
+  focusRecord();
+  assert.deepEqual(jumps, [[0, START_Y + 30]], "the row's scroll is taken back, the button's is kept");
+  assert.equal(globalThis.scrollY, START_Y + 30);
 });

@@ -296,6 +296,7 @@ export function focusRecord() {
 // What she reads first of it is its head: the title and the chips. A scroll that was showing them and would
 // no longer show them is taken back too, even if most of the banner is still in the window (the BP row of
 // a heard BP stands below the date, and scrolling it above the pinned bar took the red head off the screen).
+// The one exception is the scroll for the BP row that is an open item, see `keepHead` below.
 const MIN_BANNER_VISIBLE_PX = 96;
 
 // The parts of the banner she has to read first: its title, and its chips (which stand beside the title on a
@@ -320,31 +321,47 @@ function dangerBannerView() {
   };
 }
 
-function scrollKeepingDangerBanner(scroll) {
+// `keepHead` is the strict half of the rule. A scroll made for the one thing she has to act on, the BP row that
+// is missing, in doubt or just corrected, holds the banner by its bottom edge only: with a tall banner (five
+// chips on a 320 px screen) its button still has to be had above the pinned bar.
+function scrollKeepingDangerBanner(scroll, { keepHead = true } = {}) {
   const before = globalThis.scrollY;
   const was = dangerBannerView();
   scroll();
   const now = dangerBannerView();
   const lostBanner = was.inWindow && !now.inWindow;
-  const lostHead = was.headShown && !now.headShown;
+  const lostHead = keepHead && was.headShown && !now.headShown;
   if (lostBanner || lostHead) globalThis.scrollTo?.(0, before);
+}
+
+// The BP row that is the open item of the draft: missing, in doubt or just corrected. On a small screen it is
+// the first row, directly under the banner (the style sheet puts it there), and its button is what she has to
+// press. A BP that was heard and is not in doubt stands below the date and is not worth the banner's head.
+function bpRowIsOpenItem() {
+  const { status, source } = byId(`record-${BP_FIX.rowKey}`)?.dataset ?? {};
+  return status === "amber" || source === "correction";
 }
 
 // With large text or a small window the BP button can end up under the pinned bar. The button keeps a
 // scroll margin as tall as the bar, so this moves the page only when the bar would cover it, and never so
-// far that the danger banner leaves the window or loses its head. The row it belongs to follows it, as far
-// as the banner allows: the button stands on the header line of the row on a phone, so the value and the
-// hint under it would otherwise be left behind the bar. It has a guard of its own, so that a row which
-// cannot be had without the banner's head does not cost the page the button's scroll.
+// far that the danger banner leaves the window; with a BP that is not an open item, nor so far that the banner
+// loses its head. The row it belongs to follows it, as far as the banner allows: the button stands on the
+// header line of the row on a phone, so the value and the hint under it would otherwise be left behind the
+// bar. It has a guard of its own, so that a row which cannot be had without the banner's head does not cost
+// the page the button's scroll.
 function revealBpButton({ withRow = false } = {}) {
-  scrollKeepingDangerBanner(() =>
-    scrollInto(byId(FIX_OPEN_ID), { block: "nearest" }),
+  const guard = { keepHead: !bpRowIsOpenItem() };
+  scrollKeepingDangerBanner(
+    () => scrollInto(byId(FIX_OPEN_ID), { block: "nearest" }),
+    guard,
   );
   if (withRow)
-    scrollKeepingDangerBanner(() =>
-      scrollInto(lowestPartOf(byId(`record-${BP_FIX.rowKey}`)), {
-        block: "nearest",
-      }),
+    scrollKeepingDangerBanner(
+      () =>
+        scrollInto(lowestPartOf(byId(`record-${BP_FIX.rowKey}`)), {
+          block: "nearest",
+        }),
+      guard,
     );
 }
 
