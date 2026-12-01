@@ -1,7 +1,8 @@
 """After a BP fix the BP row shows the value, the heard quote, the source ("सुधार") and the fix button.
-From 900 px the quote and source are inline, and the button used to flow onto the same line right after
-them, hanging above and below the text. It must sit on a line of its own, below all of the row's text, at
-every width.
+
+The button's place depends on the width. Below 1000 px it stands in the row's header line, next to the label
+and the source chip and above the value, so the text under it is not pushed down. From 1000 px, where the
+rows are narrow columns beside the side panel, it sits on a line of its own below all of the row's text.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
 browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
@@ -10,6 +11,7 @@ browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import pytest
 from playwright.sync_api import expect
@@ -22,7 +24,8 @@ HOUSEHOLDS = 6
 REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
-WIDTHS = (390, 900, 1280)
+HEADER_WIDTHS = (390, 900)
+OWN_LINE_WIDTHS = (1000, 1280)
 TOLERANCE_PX = 1
 
 BOXES_JS = """() => {
@@ -33,16 +36,16 @@ BOXES_JS = """() => {
   };
   return {
     row: box(row),
+    label: box(row.querySelector('dt')),
+    value: box(row.querySelector('dd:not([class])')),
     button: box(row.querySelector('.row-fix')),
     text: [...row.querySelectorAll('dt, dd')].map(box),
   };
 }"""
 
 
-@pytest.mark.parametrize("width", WIDTHS)
-def test_the_fix_button_sits_on_its_own_line_below_the_text_of_the_bp_row(
-    open_ui, base_url: str, width: int
-) -> None:
+def boxes_after_a_bp_fix(open_ui, base_url: str, width: int) -> dict[str, Any]:
+    """Open a draft with no BP at this width, fix it to 150/100 and measure the BP row."""
     page = open_ui(base_url).page
     page.set_viewport_size({"width": width, "height": 900})
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
@@ -60,7 +63,31 @@ def test_the_fix_button_sits_on_its_own_line_below_the_text_of_the_bp_row(
     page.locator("#numfix-send").click()
     expect(page.locator("[data-testid='record-bp']")).to_contain_text("150/100")
 
-    boxes = page.evaluate(BOXES_JS)
+    found: dict[str, Any] = page.evaluate(BOXES_JS)
+    return found
+
+
+@pytest.mark.parametrize("width", HEADER_WIDTHS)
+def test_below_1000px_the_fix_button_is_in_the_header_line_above_the_value_of_the_bp_row(
+    open_ui, base_url: str, width: int
+) -> None:
+    boxes = boxes_after_a_bp_fix(open_ui, base_url, width)
+    button, label, value = boxes["button"], boxes["label"], boxes["value"]
+    assert button["bottom"] <= value["top"] + TOLERANCE_PX, (
+        f"at {width}px the fix button ends at {button['bottom']:.0f}px but the value starts at "
+        f"{value['top']:.0f}px: the button is not above the value"
+    )
+    assert button["top"] < label["bottom"] and label["top"] < button["bottom"], (
+        f"at {width}px the fix button is not on the line of the label"
+    )
+    assert button["bottom"] <= boxes["row"]["bottom"] + TOLERANCE_PX
+
+
+@pytest.mark.parametrize("width", OWN_LINE_WIDTHS)
+def test_the_fix_button_sits_on_its_own_line_below_the_text_of_the_bp_row(
+    open_ui, base_url: str, width: int
+) -> None:
+    boxes = boxes_after_a_bp_fix(open_ui, base_url, width)
     lowest_text = max(box["bottom"] for box in boxes["text"])
     assert boxes["button"]["top"] >= lowest_text - TOLERANCE_PX, (
         f"at {width}px the fix button starts at {boxes['button']['top']:.0f}px but the row's text "

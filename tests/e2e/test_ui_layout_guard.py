@@ -1,7 +1,7 @@
 """A layout guard in a real browser: the page does not run sideways at a phone width or at 150 percent zoom
 on a small laptop, the mic is in the first view, the households stand beside it, and in a draft the banner
-and the decision buttons share the first view with the record rows in two columns. Typed flow only: it
-needs no speech engine.
+and the decision buttons share the first view with the record rows in three columns on a laptop (two on a
+tablet, one on a phone). Typed flow only: it needs no speech engine.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
 browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
@@ -26,6 +26,7 @@ DRAFT_WAIT_MS = 30_000
 DESKTOP = {"width": 1280, "height": 720}
 LAPTOP_AT_150_PERCENT = {"width": 853, "height": 480}
 PHONE = {"width": 390, "height": 844}
+TABLET = {"width": 768, "height": 1024}
 IDLE_SIZES = [
     pytest.param(PHONE, id="390x844"),
     pytest.param(LAPTOP_AT_150_PERCENT, id="853x480"),
@@ -132,8 +133,16 @@ def test_the_banner_and_the_decision_buttons_share_the_first_view_in_a_draft(ope
         assert button["bottom"] <= shown["height"], f"{button['id']} is below the first view"
 
 
-def test_the_record_rows_are_two_columns_on_a_wide_screen_and_one_on_a_phone(open_ui, base_url):
-    wide = open_with_draft(open_ui, base_url, DESKTOP)
-    assert len(set(wide.evaluate(ROW_COLUMNS_JS))) == 2
-    phone = open_with_draft(open_ui, base_url, PHONE)
-    assert len(set(phone.evaluate(ROW_COLUMNS_JS))) == 1
+@pytest.mark.parametrize(
+    ("size", "columns"),
+    [
+        pytest.param(DESKTOP, 3, id="1280x720-three"),
+        pytest.param(TABLET, 2, id="768x1024-two"),
+        pytest.param(PHONE, 1, id="390x844-one"),
+    ],
+)
+def test_the_record_rows_are_in_three_columns_on_a_laptop_two_on_a_tablet_and_one_on_a_phone(
+    open_ui, base_url, size, columns
+):
+    page = open_with_draft(open_ui, base_url, size)
+    assert len(set(page.evaluate(ROW_COLUMNS_JS))) == columns

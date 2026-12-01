@@ -1,5 +1,5 @@
 """A disabled mic button must look disabled: while the engine loads, the green of the ready button
-(text and border) must not stay on it."""
+(the orb above its label) must not stay on it, and its label goes muted."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ LOADING = {
     "cloud": {"key_set": False},
 }
 COLORS_JS = """() => {
-  const style = getComputedStyle(document.getElementById('mic-button'));
-  return [style.color, style.borderTopColor];
+  const mic = document.getElementById('mic-button');
+  return [getComputedStyle(mic).color, getComputedStyle(mic, '::before').backgroundColor];
 }"""
 
 
@@ -41,7 +41,7 @@ def test_the_mic_is_muted_while_it_is_disabled(open_ui, base_url):
     ui.page.reload()
     expect(ui.page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
     expect(ui.page.locator("#mic-button")).to_be_disabled()
-    color, border = ui.page.evaluate(COLORS_JS)
+    color, orb = ui.page.evaluate(COLORS_JS)
     assert color == MUTED_TEXT, color
-    assert border == LINE, border
-    assert color != READY_GREEN
+    assert orb == LINE, orb
+    assert orb != READY_GREEN

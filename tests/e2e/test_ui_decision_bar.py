@@ -1,7 +1,8 @@
 """The decision bar and the scrolling around it in a real browser at 1280x720: after a draft the banner and
 the buttons are on one screen, the bar covers neither the mic nor the typed submit, a typed change brings
-the changed row into view above the bar, a save brings the households into view, and the bar stays in the
-flow on a phone. The typed box follows the record card. Typed flow only: it needs no speech engine.
+the changed row into view above the bar, a save brings the households into view, and the bar is pinned on a
+phone too. The typed box is beside the card from 1000 px and under it below that. Typed flow only: it needs
+no speech engine.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
 DESKTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 400, "height": 800}
+TYPED_BESIDE_FROM_PX = 1000
 BAR_BUTTONS = ("#confirm-button", "#correct-button", "#cancel-draft")
 BANNER_NEAR_TOP_PX = 60
 
@@ -33,12 +35,12 @@ HIT_TEST_JS = """(selector) => {
   return Boolean(hit) && (hit === el || el.contains(hit));
 }"""
 POSITION_JS = "(selector) => getComputedStyle(document.querySelector(selector)).position"
-PAGE_TOP_JS = (
-    "(selector) => document.querySelector(selector).getBoundingClientRect().top + window.scrollY"
-)
-PAGE_BOTTOM_JS = (
-    "(selector) => document.querySelector(selector).getBoundingClientRect().bottom + window.scrollY"
-)
+# Where the element is in the page (not in the window), so a scrolled page gives the same numbers.
+PAGE_BOX_JS = """(selector) => {
+  const r = document.querySelector(selector).getBoundingClientRect();
+  return { left: r.left + window.scrollX, right: r.right + window.scrollX,
+           top: r.top + window.scrollY, bottom: r.bottom + window.scrollY };
+}"""
 
 
 def open_with_draft(open_ui, base_url: str, size: dict[str, int] = DESKTOP):
@@ -72,11 +74,11 @@ def test_the_decision_buttons_and_the_status_mirror_are_on_screen_after_a_draft(
     expect(page.locator("#status-mirror")).to_have_text(page.locator("#status").inner_text())
 
 
-def test_the_bar_is_pinned_on_a_wide_screen_and_in_the_flow_on_a_phone(open_ui, base_url):
+def test_the_bar_is_pinned_on_a_wide_screen_and_on_a_phone(open_ui, base_url):
     wide = open_with_draft(open_ui, base_url).page
     assert wide.evaluate(POSITION_JS, "#decision-bar") == "sticky"
     phone = open_with_draft(open_ui, base_url, PHONE).page
-    assert phone.evaluate(POSITION_JS, "#decision-bar") == "static"
+    assert phone.evaluate(POSITION_JS, "#decision-bar") == "sticky"
 
 
 @pytest.mark.parametrize("selector", ["#mic-button", "#typed-submit"])
@@ -133,10 +135,21 @@ def test_before_a_draft_the_typed_box_is_a_row_under_the_mic(open_ui, base_url):
     expect(page.locator("#typed-submit")).to_be_enabled()
 
 
-def test_after_a_draft_the_typed_box_comes_after_the_card_and_before_the_households(
-    open_ui, base_url
+@pytest.mark.parametrize("width", [400, 999, 1000, 1280])
+def test_after_a_draft_the_typed_box_is_beside_the_card_from_1000px_and_under_it_below(
+    open_ui, base_url, width
 ):
-    page = open_with_draft(open_ui, base_url).page
-    typed_top = page.evaluate(PAGE_TOP_JS, "#typed-input")
-    assert typed_top >= page.evaluate(PAGE_BOTTOM_JS, "#record-card") - 1
-    assert typed_top < page.evaluate(PAGE_TOP_JS, "#household-list")
+    page = open_with_draft(open_ui, base_url, {"width": width, "height": 800}).page
+    card = page.evaluate(PAGE_BOX_JS, "#record-card")
+    typed = page.evaluate(PAGE_BOX_JS, "#typed-input")
+    households = page.evaluate(PAGE_BOX_JS, "#household-list")
+    assert typed["top"] < households["top"], "the typed box is not above the households"
+    if width >= TYPED_BESIDE_FROM_PX:
+        assert card["top"] <= typed["top"] < card["bottom"], (
+            "the typed box is not level with the card"
+        )
+        assert typed["left"] >= card["right"] - 1, (
+            "the typed box is not in the column right of the card"
+        )
+    else:
+        assert typed["top"] >= card["bottom"] - 1, "the typed box is not under the card"
