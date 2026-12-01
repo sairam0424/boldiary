@@ -345,6 +345,10 @@ function bindEvents() {
   $("readback-play").addEventListener("click", onReadbackPlay);
   $("stop-button").addEventListener("click", onStopClick);
   $("confirm-button").addEventListener("click", onConfirmClick);
+  // the next steps of the fault notices: the typed box (it needs neither engine nor microphone), and the
+  // save that failed, sent again exactly as the Save button sends it
+  $("error-action").addEventListener("click", ui.focusTypedBox);
+  $("save-retry").addEventListener("click", onConfirmClick);
   $("correct-button").addEventListener("click", onCorrectClick);
   $("mute-toggle").addEventListener("click", onMuteToggle);
   document.addEventListener("keydown", onKeyDown);

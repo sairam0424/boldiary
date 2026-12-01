@@ -22,6 +22,8 @@ const FIX_OPEN_ID = "bp-fix-open";
 const FIX_PANEL_ID = "numeric-fix";
 const FIX_MESSAGE_ID = "numfix-message";
 const FIX_SEND_ID = "numfix-send";
+const FAULT_TONE = "error"; // the tone of a notice that tells of a fault
+const SAVE_RETRY_ID = "save-retry";
 
 const byId = (id) => document.getElementById(id);
 
@@ -716,8 +718,40 @@ export function showCardAlert(text, tone = "warn") {
   alert.dataset.tone = tone;
   alert.textContent = text || "";
   alert.hidden = !text;
+  syncFault();
   if (text && typeof alert.scrollIntoView === "function")
     alert.scrollIntoView({ block: "nearest" });
+  // The button that saves again stands right below the alert (the style sheet shows it with the alert),
+  // so it is brought into view too: the pinned bar must not cover it.
+  if (text && tone === FAULT_TONE)
+    scrollInto(byId(SAVE_RETRY_ID), { block: "nearest" });
+}
+
+// ---- a fault notice and what goes with it ----
+// A notice of tone "error" is a fault: the banner (the engine did not start, the link was lost, the microphone
+// is blocked, a save failed) or the alert in the card. While one is up the page must not also read as all
+// clear, so the body says so (data-fault) and the style sheet draws the ready dot of the status strip as a
+// grey outline. The next-step buttons are not set here: the style sheet shows each one by the attributes of
+// its own notice, so no button can stay behind when the notice goes.
+const isFault = (id) => {
+  const notice = byId(id);
+  return (
+    Boolean(notice) && !notice.hidden && notice.dataset.tone === FAULT_TONE
+  );
+};
+
+function syncFault() {
+  document.body.dataset.fault = String(
+    isFault("error-banner") || isFault("card-alert"),
+  );
+}
+
+// The next step of a notice about the engine or the microphone: the typed box works without either.
+export function focusTypedBox() {
+  const box = byId("typed-input");
+  if (!box) return;
+  scrollInto(box, { block: "center" });
+  box.focus({ preventScroll: true });
 }
 
 // The decision bar repeats the status line in one line of its own, next to the buttons, so the instruction
@@ -736,6 +770,7 @@ export function showError(text, tone = "error") {
   banner.dataset.tone = tone;
   banner.textContent = text || "";
   banner.hidden = !text;
+  syncFault();
 }
 
 // The typed box and its button, for the mode typedBoxView() chose.

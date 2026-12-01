@@ -141,6 +141,8 @@ p { margin: 0; }
 #readback-text::before,
 #card-alert::before,
 #error-banner::before,
+#error-action::before,
+#save-retry::before,
 #net-banner::before,
 #toast::before,
 #demo-chip::before,
@@ -240,6 +242,15 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #sample-pill { padding: 0 var(--s3); border: 2px solid var(--notice-edge); border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); font-size: 16px; font-weight: 600; }
 #error-banner { width: 100%; text-align: left; }
 #error-banner[data-tone="error"] { border-width: 3px; }
+/* the next step of a fault notice: a button of its own in the notice colours. The notice's own attributes show it, so it comes and goes with the notice and no script has to remember it */
+#error-action,
+#save-retry { display: none; justify-self: start; border-color: var(--notice-edge); background: var(--bg); color: var(--notice-fg); }
+#error-action { --icon: var(--i-keyboard); }
+#save-retry { --icon: var(--i-check-circle); scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
+#error-banner[data-tone="error"]:not([hidden]) + #error-action,
+#card-alert[data-tone="error"]:not([hidden]) + #save-retry { display: inline-grid; }
+#error-action:hover:not(:disabled),
+#save-retry:hover:not(:disabled) { background: var(--surface); }
 #typed { display: grid; gap: var(--s2); }
 #typed label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
 #typed label > span { font-size: 18px; font-weight: 600; line-height: 1.5; }
@@ -430,6 +441,8 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 #status-pills #status[data-state="error"]::before,
 #status-pills #status[data-state="mic-blocked"]::before,
 #status-pills #status[data-state="no-speech"]::before { color: var(--notice-edge); }
+/* a fault notice is up (ui.js sets data-fault on the body): the ready dot is an outline, not a green fill beside "could not save" */
+body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([data-state="mic-blocked"]):not([data-state="no-speech"])::before { box-sizing: border-box; border: 2px solid var(--edge); background: transparent; color: var(--edge); }
 #offline-ok { --icon: var(--i-wifi-off); }
 #engine-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); color: var(--muted); font-size: 16px; font-weight: 500; line-height: 1.5; }
 #engine-status h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--fg); }

@@ -37,7 +37,7 @@ test("the mirror sits in the card just above the alert and the decision bar, and
     assert.equal(mirror.parentNode.id, "record-card");
     const ids = card.children.map((child) => child.id);
     const at = ids.indexOf("status-mirror");
-    assert.deepEqual(ids.slice(at, at + 3), ["status-mirror", "card-alert", "decision-bar"]);
+    assert.deepEqual(ids.slice(at, at + 4), ["status-mirror", "card-alert", "save-retry", "decision-bar"]);
     assert.equal(app.byId("decision-bar").contains(mirror), false, "the pinned bar stays two buttons tall");
     assert.equal(app.byId("status").getAttribute("role"), "status", "the real line is still the live region");
   } finally {

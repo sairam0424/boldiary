@@ -72,7 +72,10 @@ def test_the_status_mirror_is_the_line_above_the_bar_and_hidden_from_screen_read
     assert mirror.parent is card
     at = card.children.index(mirror)
     assert card.children[at + 1] is page.by_id("card-alert")
-    assert card.children[at + 2] is page.by_id("decision-bar")
+    assert card.children[at + 2] is page.by_id("save-retry"), (
+        "the button that saves again follows the alert"
+    )
+    assert card.children[at + 3] is page.by_id("decision-bar")
     assert mirror.attrs.get("aria-hidden") == "true"
     assert "role" not in mirror.attrs and "aria-live" not in mirror.attrs, (
         "the real #status is the live region"
