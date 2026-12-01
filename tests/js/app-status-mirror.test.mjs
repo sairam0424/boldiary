@@ -1,5 +1,5 @@
-// The decision bar repeats the status line in one aria-hidden line next to the buttons, so the instruction
-// is where she is looking. The real #status stays the live region; the mirror only copies its text.
+// The card repeats the status line in one aria-hidden line just above the alert and the decision bar, so the
+// instruction is where she is looking. The real #status stays the live region; the mirror only copies its text.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -26,15 +26,19 @@ async function typedReport(app) {
   await app.click("typed-submit");
 }
 
-test("the mirror sits in the decision bar, inside the card, and is hidden from assistive technology", async () => {
+test("the mirror sits in the card just above the alert and the decision bar, and is hidden from assistive technology", async () => {
   const app = await startApp({ routes: ROUTES, secure: true });
   try {
     const mirror = app.byId("status-mirror");
     assert.ok(mirror, "the page has no #status-mirror");
     assert.equal(mirror.getAttribute("aria-hidden"), "true");
     assert.equal(mirror.getAttribute("role"), null);
-    assert.ok(app.byId("decision-bar").contains(mirror));
-    assert.ok(app.byId("record-card").contains(app.byId("decision-bar")));
+    const card = app.byId("record-card");
+    assert.equal(mirror.parentNode.id, "record-card");
+    const ids = card.children.map((child) => child.id);
+    const at = ids.indexOf("status-mirror");
+    assert.deepEqual(ids.slice(at, at + 3), ["status-mirror", "card-alert", "decision-bar"]);
+    assert.equal(app.byId("decision-bar").contains(mirror), false, "the pinned bar stays two buttons tall");
     assert.equal(app.byId("status").getAttribute("role"), "status", "the real line is still the live region");
   } finally {
     app.stop();

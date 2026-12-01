@@ -28,7 +28,7 @@ test("with a draft the same box says it is for the change, and has a placeholder
     labelGlossKey: "typed.label_change_gloss",
     submitKey: "typed.submit_change",
     submitGlossKey: "typed.submit_change_gloss",
-    placeholderKey: "typed.placeholder_change",
+    placeholderKey: "typed.placeholder_change_bp",
     disabled: false,
   });
 });
@@ -78,7 +78,7 @@ test("the page shows the mode of the box: label, gloss, button, placeholder and 
     labelGloss: DICT["typed.label_change_gloss"],
     submit: DICT["typed.submit_change"],
     submitGloss: DICT["typed.submit_change_gloss"],
-    placeholder: DICT["typed.placeholder_change"],
+    placeholder: DICT["typed.placeholder_change_bp"],
     disabled: true,
   });
   setTypedBox(typedBoxView({ hasDraft: false, busy: false }), t);

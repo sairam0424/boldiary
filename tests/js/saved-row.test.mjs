@@ -102,10 +102,22 @@ test("the BP carries its existing label, and the rows keep their test hooks and 
   assert.deepEqual(rows.map((li) => li.dataset.confirmedVia), ["button", "voice"]);
 });
 
-test("a visit with no BP, no corrections and no danger shows a short row", () => {
+test("a visit with no BP, no corrections and no danger shows a short row, with the BP marked as not recorded", () => {
   renderSaved({ visits: [visit({ record: {}, corrections: 0, danger: [] })], todayIso: TODAY, t });
   const [row] = items();
-  assert.deepEqual(rowText(row), ["लक्ष्मी देवी", "आज (सोम 30 नव)", "16:12"]);
+  const notRecorded = `${DICT["field.bp"]} ${DICT["field.none_said"]}`;
+  assert.deepEqual(rowText(row), ["लक्ष्मी देवी", "आज (सोम 30 नव)", "16:12", notRecorded]);
+  const marked = row.querySelectorAll("span").filter((span) => span.dataset.missing === "bp");
+  assert.deepEqual(marked.map((span) => span.textContent), [notRecorded], "only the BP part is marked");
+  assert.equal(row.querySelectorAll(".chip").length, 0, "no danger chip");
+  assert.ok(!row.textContent.includes(DICT["src.correction"]), "no correction word");
+});
+
+test("a BP that was recorded is shown as it is and is not marked as missing", () => {
+  renderSaved({ visits: [visit({ corrections: 0, danger: [] })], todayIso: TODAY, t });
+  const [row] = items();
+  assert.deepEqual(rowText(row), ["लक्ष्मी देवी", "आज (सोम 30 नव)", "16:12", `${DICT["field.bp"]} 150/100`]);
+  assert.equal(row.querySelectorAll("span").filter((span) => span.dataset.missing !== undefined).length, 0);
 });
 
 test("the empty note shows only while there are no rows", () => {

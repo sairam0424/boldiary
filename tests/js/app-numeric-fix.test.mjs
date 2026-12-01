@@ -144,10 +144,11 @@ test("a visit that is not antenatal has no BP row, so no button and no panel to 
 
 // ---- the panel ----
 
-test("the panel is one container in the card, outside the rows, and starts hidden", async () => {
+test("the panel is one container in the workbench, beside the card and outside the rows, and starts hidden", async () => {
   await withApp((app) => {
     const panel = app.byId("numeric-fix");
-    assert.equal(panel.parentNode.id, "record-card");
+    assert.equal(panel.parentNode.id, "workbench");
+    assert.equal(app.byId("record-card").contains(panel), false);
     assert.equal(app.byId("record-rows").contains(panel), false);
     assert.equal(panel.hidden, true);
     assert.equal(panel.children.length, 0);

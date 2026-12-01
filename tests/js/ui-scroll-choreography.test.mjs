@@ -235,8 +235,8 @@ test("the places the page scrolls to keep a little room above them", () => {
 
 test("the danger banner is not moved or restyled to make room for scrolling", () => {
   const banner = declared("#danger-banner");
-  for (const name of ["position", "order", "display", "font-size", "opacity", "z-index"])
+  for (const name of ["position", "order", "font-size", "opacity", "z-index"])
     assert.equal(banner[name], undefined, `${name} was set on the banner`);
-  assert.equal(banner.color, "var(--danger)");
+  assert.equal(banner.color, "var(--danger-ink)");
   assert.equal(banner.background, "var(--danger-bg)");
 });

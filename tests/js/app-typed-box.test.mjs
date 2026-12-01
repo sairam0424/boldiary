@@ -47,7 +47,7 @@ test("after a draft the box is empty and is relabelled as the place to type the 
     assert.equal(app.byId("typed-input").value, "");
     assert.equal(label(app), HINDI["typed.label_change"]);
     assert.equal(submitLabel(app), HINDI["typed.submit_change"]);
-    assert.equal(app.byId("typed-input").placeholder, HINDI["typed.placeholder_change"]);
+    assert.equal(app.byId("typed-input").placeholder, HINDI["typed.placeholder_change_bp"]);
   } finally {
     app.stop();
   }
