@@ -1,7 +1,7 @@
 """Every fault and success state the page can be in tells it once, in a place that covers nothing.
 
 A failed save, a saved visit, a lost link, an engine that did not start and a blocked microphone are each
-reached through the page's own path (a save answered with 503, a save answered with 201, a socket closed in
+reached through the page's own path (a save answered with 503, a real save, a socket closed in
 the middle of a turn, a status call that fails, a microphone that is not allowed) at 1280x720 and 390x844.
 In each one: one notice is on the screen, no sentence is printed twice within 150 px, no text is under the
 notice, and a red danger banner that was in the window still is.
@@ -13,16 +13,26 @@ in the flow under the households, gone in about six seconds, and the visit itsel
 leave the microphone's caption empty rather than repeat the notice, and the button that says "type" is not
 printed over the box's own label of the same words.
 
-Nothing here saves anything: the saves are answered by the test, so the other browser tests find the store as
-they left it. No test depends on today's date: the date is read from the page. The file name starts with
-test_ui_ so that it sorts after the tests that use `open_app`.
+No test here saves into the store of the session: the failed saves are answered with 503 by the test, and the
+saved visit is a real save into a copy of the app of its own (the `private_app` fixture, an empty data folder on
+a free port), so the other browser tests find the store as they left it. No test depends on today's date: the
+page and the app work it out. The file name starts with test_ui_ so that it sorts after the tests that use
+`open_app`.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
+import socket
+import subprocess
+import sys
+import time
+from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from urllib.request import urlopen
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -40,9 +50,8 @@ from tests.helpers.ui_geometry import (
 
 pytestmark = pytest.mark.e2e
 
-HI = json.loads(
-    (Path(__file__).resolve().parents[2] / "app/static/i18n/hi.json").read_text(encoding="utf-8")
-)
+REPO = Path(__file__).resolve().parents[2]
+HI = json.loads((REPO / "app/static/i18n/hi.json").read_text(encoding="utf-8"))
 LAXMI = "लक्ष्मी देवी"
 HOUSEHOLDS = 6
 AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
@@ -64,6 +73,9 @@ ALL_SIZES = [
     pytest.param(853, 480, id="853x480"),
     pytest.param(320, 568, id="320x568"),
 ]
+# the four sizes of the brief and the 360 px Android phone that most workers carry
+BANNER_SIZES = [*ALL_SIZES, pytest.param(360, 640, id="360x640")]
+PRIVATE_APP_WAIT_S = 60
 
 # A microphone that is there (a silent stream) and a speech socket that is opened and then closed in the
 # middle of the first turn: the page's own "the link was lost" path.
@@ -81,7 +93,6 @@ SILENT_MICROPHONE_JS = """
 })();
 """
 
-TODAY_JS = "() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())"
 HOUSEHOLD_ID_JS = """(name) => [...document.querySelectorAll('#household-list li')]
   .find((li) => li.textContent.includes(name)).dataset.id"""
 DONE_CHIP_JS = """(id) => {
@@ -102,31 +113,62 @@ def open_sized(open_ui, base_url: str, width: int, height: int, *, init: str | N
     return page
 
 
-def answer_saves(page: Page, status: int, listed: list[dict] | None = None) -> list[str]:
-    """Answers every save with `status` (503 refuses, 201 saves) and, once a save went through, lists `listed`
-    as the visits. Nothing reaches the store. Returns the request bodies as they arrive."""
+def refuse_saves(page: Page) -> list[str]:
+    """Answers every save with 503 (the store is not there). Nothing reaches the store. Returns the request
+    bodies as they arrive."""
     bodies: list[str] = []
 
     def answer(route):
         if route.request.method == "POST":
             bodies.append(route.request.post_data or "")
-            if status == 201:
-                route.fulfill(
-                    status=201, content_type="application/json", body='{"id": 1, "red": []}'
-                )
-            else:
-                route.fulfill(
-                    status=status,
-                    content_type="application/json",
-                    body=json.dumps({"error": {"code": "db_unavailable"}}),
-                )
-        elif status == 201 and listed is not None and bodies:
-            route.fulfill(status=200, content_type="application/json", body=json.dumps(listed))
+            route.fulfill(
+                status=503,
+                content_type="application/json",
+                body=json.dumps({"error": {"code": "db_unavailable"}}),
+            )
         else:
             route.continue_()
 
     page.route("**/api/visits", answer)
     return bodies
+
+
+@pytest.fixture
+def private_app(tmp_path: Path) -> Iterator[str]:
+    """A second copy of the app on a free port with an empty data folder of its own, so that a test can save
+    for real (the shape of the answer is the app's, not the test's) and leave nothing in the session's store."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = {
+        **os.environ,
+        "BOLDIARY_PORT": str(port),
+        "BOLDIARY_DATA_DIR": str(tmp_path),
+        "BOLDIARY_TTS_ENGINE": "off",
+    }
+    with subprocess.Popen(
+        [sys.executable, "-m", "app"],
+        cwd=REPO,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    ) as server:
+        try:
+            deadline = time.monotonic() + PRIVATE_APP_WAIT_S
+            while True:
+                assert server.poll() is None, "the private copy of the app exited"
+                try:
+                    with urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as answer:
+                        if answer.status == 200:
+                            break
+                except OSError:
+                    pass
+                assert time.monotonic() < deadline, "the private copy never answered /healthz"
+                time.sleep(0.2)
+            yield f"http://127.0.0.1:{port}"
+        finally:
+            server.terminate()
+            server.wait(timeout=30)
 
 
 def typed_draft(page: Page, report: str) -> None:
@@ -174,7 +216,7 @@ def test_a_failed_save_is_one_notice_in_the_bar_with_a_way_to_try_again(
     open_ui, base_url, width, height, report
 ):
     page = open_sized(open_ui, base_url, width, height)
-    bodies = answer_saves(page, 503)
+    bodies = refuse_saves(page)
     typed_draft(page, report)
     before = page.evaluate(BANNER_BOX_JS)
     page.locator("#confirm-button").click()
@@ -231,7 +273,7 @@ def test_a_failed_save_is_one_notice_in_the_bar_with_a_way_to_try_again(
 @pytest.mark.parametrize(("width", "height"), ALL_SIZES)
 def test_a_failed_save_covers_no_record_text_at_any_size(open_ui, base_url, width, height):
     page = open_sized(open_ui, base_url, width, height)
-    answer_saves(page, 503)
+    refuse_saves(page)
     typed_draft(page, QUIET_REPORT)
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
@@ -241,11 +283,60 @@ def test_a_failed_save_covers_no_record_text_at_any_size(open_ui, base_url, widt
     )
 
 
+def covered_texts(page: Page, scope: str | None = None) -> Counter[str]:
+    """The pieces of text that the whole pinned bar (the notice, the buttons and Save) stands over."""
+    covered = page.evaluate(COVERED_JS, {"ids": ["decision-bar"], "scope": scope})
+    return Counter(text for text, _ in covered)
+
+
+@pytest.mark.parametrize(("width", "height"), BANNER_SIZES)
+def test_a_failed_bar_over_a_quiet_draft_covers_no_record_text(open_ui, base_url, width, height):
+    """Not only the notice and its button: the whole bar, Save included, at the four sizes of the brief and at
+    360x640. A quiet draft has no banner to keep, so the page scrolls its last line above the bar."""
+    page = open_sized(open_ui, base_url, width, height)
+    refuse_saves(page)
+    typed_draft(page, QUIET_REPORT)
+    page.locator("#confirm-button").click()
+    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    page.wait_for_timeout(SETTLE_MS)
+    assert covered_texts(page) == Counter(), f"failed bar at {width}x{height} stands over text"
+
+
+@pytest.mark.parametrize(("width", "height"), BANNER_SIZES)
+def test_a_failed_bar_under_a_red_banner_adds_no_covered_text_and_leaves_the_bp_row_clear(
+    open_ui, base_url, width, height
+):
+    """The red banner outranks the rule that no text is covered: the page may not scroll it away, so the lowest
+    rows of a long record stay under the pinned bar until she scrolls, with or without a failed save. What the
+    failed bar must not do is stand over more than the plain bar did, or over the BP row, the one she has to act
+    on (its button included)."""
+    page = open_sized(open_ui, base_url, width, height)
+    refuse_saves(page)
+    typed_draft(page, RED_REPORT)
+    where = f"failed save with a red banner at {width}x{height}"
+    banner = page.evaluate(BANNER_BOX_JS)
+    assert banner is not None, f"{where}: no danger banner for a red-flag report"
+    plain = covered_texts(page)
+    assert covered_texts(page, "#record-bp") == Counter(), (
+        f"{where}: the plain bar covers the BP row"
+    )
+    page.locator("#confirm-button").click()
+    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    page.wait_for_timeout(SETTLE_MS)
+    added = covered_texts(page) - plain
+    assert not added, (
+        f"{where}: the failed bar covers text that the plain bar left clear: {dict(added)}"
+    )
+    bp = covered_texts(page, "#record-bp")
+    assert bp == Counter(), f"{where}: the failed bar covers the BP row: {dict(bp)}"
+    assert_banner_kept(page, banner, where)
+
+
 def test_a_failed_save_has_an_icon_of_its_own_a_heavy_border_and_the_notice_colours(
     open_ui, base_url
 ):
     page = open_sized(open_ui, base_url, 390, 844)
-    answer_saves(page, 503)
+    refuse_saves(page)
     typed_draft(page, QUIET_REPORT)
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
@@ -278,7 +369,7 @@ def test_a_failed_save_has_an_icon_of_its_own_a_heavy_border_and_the_notice_colo
 
 def test_a_failed_save_stays_until_it_is_dealt_with(open_ui, base_url):
     page = open_sized(open_ui, base_url, 1280, 720)
-    answer_saves(page, 503)
+    refuse_saves(page)
     typed_draft(page, QUIET_REPORT)
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
@@ -294,31 +385,29 @@ def test_a_failed_save_stays_until_it_is_dealt_with(open_ui, base_url):
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_a_saved_visit_is_a_check_in_the_flow_and_the_visit_is_shown(
-    open_ui, base_url, width, height
+    open_ui, private_app, width, height
 ):
-    page = open_sized(open_ui, base_url, width, height)
+    """A real save into a copy of the app of its own: the answer the page reads is the app's, not the test's."""
+    page = open_sized(open_ui, private_app, width, height)
     household = page.evaluate(HOUSEHOLD_ID_JS, LAXMI)
-    today = page.evaluate(TODAY_JS)
-    saved_visit = {
-        "id": "saved-by-the-test",
-        "beneficiary_id": household,
-        "beneficiary_name": LAXMI,
-        "visit_date": today,
-        "created_at": today + "T11:42:00+05:30",
-        "corrections": 0,
-        "confirmed_via": "button",
-        "record": {"bp": None},
-        "danger": [],
-    }
-    bodies = answer_saves(page, 201, [saved_visit])
+    saves: list[int] = []
+    page.on(
+        "response",
+        lambda response: (
+            saves.append(response.status)
+            if response.request.method == "POST" and response.url.endswith("/api/visits")
+            else None
+        ),
+    )
     typed_draft(page, QUIET_REPORT)
+    where = f"saved at {width}x{height}"
+    assert page.evaluate(DONE_CHIP_JS, household) is None, f"{where}: a done chip before the save"
     page.locator("#confirm-button").click()
     toast = page.locator("#toast")
     expect(toast).to_be_visible()
     expect(toast).to_contain_text(HI["save.done"])
     expect(toast).to_contain_text(LAXMI)
-    assert len(bodies) == 1
-    where = f"saved at {width}x{height}"
+    assert saves == [201], f"{where}: the app did not answer the one save with 201: {saves}"
     expect(
         page.locator("#household-list li", has_text=LAXMI).locator('.chip[data-kind="done"]')
     ).to_be_visible()

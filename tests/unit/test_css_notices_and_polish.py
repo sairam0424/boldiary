@@ -70,6 +70,34 @@ def test_from_800px_the_failed_bar_is_one_row_so_that_it_is_no_taller_than_a_lin
     assert declared(FAILED, wide).get("padding-block") == "var(--s2)"
 
 
+def test_on_a_phone_the_failed_bar_is_a_notice_over_two_buttons_side_by_side() -> None:
+    phone = "@media (max-width: 599px)"
+    grid = declared(FAILED, phone)
+    assert grid.get("display") == "grid"
+    assert grid.get("grid-template-columns") == "repeat(2, minmax(0, 1fr))"
+    notice = declared('#decision-bar #card-alert[data-tone="error"]', phone)
+    assert notice.get("grid-column") == "1 / -1", (
+        "the notice spans the bar, the buttons share a row"
+    )
+    for button in ("#save-retry", "#confirm-button"):
+        rule = declared(f"{FAILED} {button}", phone)
+        assert rule.get("grid-template-columns") == "auto minmax(0, auto)", button
+        assert rule.get("min-height") == "56px", button
+        assert rule.get("font-size") == "16px", f"{button}: the floor of the scorecard is 16 px"
+        assert declared(f"{FAILED} {button} > .gloss", phone).get("grid-row") == "2", (
+            f"{button}: the gloss goes under its words"
+        )
+
+
+def test_at_320px_the_two_buttons_of_the_failed_bar_give_up_their_icons_not_their_size() -> None:
+    narrow = "@media (max-width: 359px)"
+    for button in ("#save-retry", "#confirm-button"):
+        assert declared(f"{FAILED} {button}::before", narrow).get("display") == "none", button
+        assert declared(f"{FAILED} {button}", narrow).get("font-size") is None, (
+            "the words keep the 16 px of the phone: a smaller font is no way to fit them"
+        )
+
+
 # ---- the confirmation of a save ----
 
 

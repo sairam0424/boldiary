@@ -402,6 +402,23 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
   #save-retry::before { margin-inline-end: var(--s2); }
 }
 
+/* a phone: a failed save keeps the bar about as tall as the plain one (the notice, then Save again and Save side by side, each with its gloss under its words), so the BP row above the bar stays in the window beside a red banner */
+@media (max-width: 599px) {
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #decision-bar #card-alert[data-tone="error"] { grid-column: 1 / -1; padding: 6px var(--s3); line-height: 1.35; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry,
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button { grid-template-columns: auto minmax(0, auto); min-height: 56px; padding: var(--s1) var(--s2); font-size: 16px; line-height: 1.3; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry > .gloss,
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button > .gloss { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry::before,
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button::before { grid-row: 1 / span 2; width: 1.25em; height: 1.25em; margin-inline-end: var(--s1); }
+}
+/* at 320 px each button is 140 px wide: its words (112 px at 16 px) keep one line without the icon, so the two buttons stay two lines tall */
+@media (max-width: 359px) {
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry::before,
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button::before { display: none; }
+}
+
 /* from 800 px a failed save keeps the bar to one row: the notice, its button and Save, so the bar is no taller than a line of them */
 @media (min-width: 800px) {
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { flex-wrap: nowrap; padding-block: var(--s2); }
