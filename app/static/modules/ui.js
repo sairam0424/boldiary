@@ -269,20 +269,34 @@ export function focusRecord() {
   byId("record-heading").focus({ preventScroll: true });
   const banner = byId("danger-banner");
   scrollInto(banner.hidden ? byId("record-card") : banner, { block: "start" });
-  revealBpButton(banner);
+  revealBpButton();
+}
+
+// The danger banner is the one thing that must not leave the window because the page was scrolled for
+// something else: a red flag she cannot see is worse than a button or a notice she has to scroll to. A
+// scroll done for another element goes through here, and is taken back if it would push the banner, which
+// she can see now, out of the window. A banner that is already out of sight is no reason to hold back.
+const MIN_BANNER_VISIBLE_PX = 96;
+
+function dangerBannerInWindow() {
+  const banner = byId("danger-banner");
+  if (!banner || banner.hidden) return false;
+  const bottom = banner.getBoundingClientRect?.().bottom;
+  return bottom === undefined || bottom >= MIN_BANNER_VISIBLE_PX;
+}
+
+function scrollKeepingDangerBanner(scroll) {
+  const before = globalThis.scrollY;
+  const wasInWindow = dangerBannerInWindow();
+  scroll();
+  if (wasInWindow && !dangerBannerInWindow()) globalThis.scrollTo?.(0, before);
 }
 
 // With large text or a small window the BP button can end up under the pinned bar. The button keeps a
 // scroll margin as tall as the bar, so this moves the page only when the bar would cover it, and never so
 // far that the danger banner leaves the window.
-const MIN_BANNER_VISIBLE_PX = 96;
-
-function revealBpButton(banner) {
-  const before = globalThis.scrollY;
-  scrollInto(byId(FIX_OPEN_ID), { block: "nearest" });
-  const bottom = banner.hidden ? undefined : banner.getBoundingClientRect?.().bottom;
-  if (bottom !== undefined && bottom < MIN_BANNER_VISIBLE_PX)
-    globalThis.scrollTo?.(0, before);
+function revealBpButton() {
+  scrollKeepingDangerBanner(() => scrollInto(byId(FIX_OPEN_ID), { block: "nearest" }));
 }
 
 // After a save the next visit is what she looks at, and the list of households is a screen below the mic.
@@ -724,10 +738,15 @@ export function showCardAlert(text, tone = "warn") {
   syncFault();
   if (text && typeof alert.scrollIntoView === "function")
     alert.scrollIntoView({ block: "nearest" });
-  // The button that saves again stands right below the alert (the style sheet shows it with the alert),
-  // so it is brought into view too: the pinned bar must not cover it.
-  if (text && tone === FAULT_TONE)
-    scrollInto(byId(SAVE_RETRY_ID), { block: "nearest" });
+  if (text && tone === FAULT_TONE) {
+    // The button that saves again wears the words the Save button has now (the markup's own are the default
+    // only), and stands right below the alert (the style sheet shows it with the alert), so it is brought
+    // into view too: the pinned bar must not cover it.
+    wearWordsOf(byId(SAVE_RETRY_ID), byId("confirm-button"));
+    scrollKeepingDangerBanner(() =>
+      scrollInto(byId(SAVE_RETRY_ID), { block: "nearest" }),
+    );
+  }
 }
 
 // ---- a fault notice and what goes with it ----
@@ -762,6 +781,7 @@ const repeatsCardFault = () =>
   byId("error-banner").textContent === byId("card-alert").textContent;
 
 function wearWordsOf(button, source) {
+  if (!button) return;
   const hindi = source?.querySelector("span");
   const gloss = source?.querySelector(".gloss");
   if (hindi) button.querySelector("span").textContent = hindi.textContent;
@@ -787,11 +807,14 @@ export const errorActionIsSave = () =>
 
 // The banner and its button stand in the work area, below the first screen once a draft is open, and a
 // fault there is of no use to her out of sight. Only a fault is brought in (a warning can wait), and not
-// one that the card's alert already shows her where she is.
+// one that the card's alert already shows her where she is. With a red flag on the screen the flag wins:
+// the page stays where it is, and the fault is then told by the status strip's neutral dot alone.
 function showWayOn() {
   if (errorActionIsSave()) return;
-  scrollInto(byId("error-banner"), { block: "nearest" });
-  scrollInto(byId(ERROR_ACTION_ID), { block: "nearest" });
+  scrollKeepingDangerBanner(() => {
+    scrollInto(byId("error-banner"), { block: "nearest" });
+    scrollInto(byId(ERROR_ACTION_ID), { block: "nearest" });
+  });
 }
 
 // The next step of a notice about the engine or the microphone: the typed box works without either.

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { typedBoxView } from "../../app/static/modules/typed-box.js";
-import { focusTypedBox, setTypedBox, showCardAlert, showError } from "../../app/static/modules/ui.js";
+import { focusRecord, focusTypedBox, setTypedBox, showCardAlert, showError } from "../../app/static/modules/ui.js";
 import { FakeDocument } from "./support/fake-dom.mjs";
 
 const INDEX = readFileSync(new URL("../../app/static/index.html", import.meta.url), "utf8");
@@ -22,6 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete globalThis.document;
+  delete globalThis.scrollY;
+  delete globalThis.scrollTo;
 });
 
 const fault = () => doc.body.dataset.fault;
@@ -126,6 +128,17 @@ test("the banner of a failed save repeats the card's alert, and its button saves
   assert.deepEqual(wordsOf(action()), { hindi: HINDI["confirm.button"], gloss: "Correct, save" });
 });
 
+test("the card's save-again button wears the words the Save button has now, not a copy that can drift", () => {
+  const save = doc.getElementById("confirm-button");
+  save.querySelector("span").textContent = "सेव कीजिए (नया शब्द)";
+  save.querySelector(".gloss").textContent = "Save (new words)";
+  const retry = doc.getElementById("save-retry");
+  assert.notDeepEqual(wordsOf(retry), wordsOf(save), "the markup's own words are the default only");
+  showCardAlert(FAILED_SAVE, "error");
+  assert.deepEqual(wordsOf(retry), wordsOf(save));
+  assert.deepEqual(wordsOf(retry), { hindi: "सेव कीजिए (नया शब्द)", gloss: "Save (new words)" });
+});
+
 test("it does not matter which of the two is shown first", () => {
   showError(FAILED_SAVE);
   assert.equal(action().dataset.next, "type", "alone, the banner is got round by typing");
@@ -181,4 +194,96 @@ test("a warning, an empty banner and the banner of a failed save are not scrolle
   showCardAlert(FAILED_SAVE, "error");
   showError(FAILED_SAVE);
   assert.deepEqual(asked, [], "she is at the card, and the card's alert is the one brought into view");
+});
+
+// ---- a fault never takes the danger banner out of the window ----
+// A red flag she can no longer see is worse than a fault she has to scroll to. A notice is brought into view
+// only as far as the danger banner, while it is in the window, stays in it (the rule of the BP button too).
+
+const START_Y = 80;
+const BANNER_TOP = 8;
+const BANNER_HEIGHT = 184;
+// the page's scroll position, the danger banner that moves with it, and a record of every scrollTo
+function scrollingPage({ y = START_Y, red = true } = {}) {
+  const jumps = [];
+  globalThis.scrollY = y;
+  globalThis.scrollTo = (left, top) => {
+    jumps.push([left, top]);
+    globalThis.scrollY = top;
+  };
+  const banner = doc.getElementById("danger-banner");
+  banner.hidden = !red;
+  banner.getBoundingClientRect = () => {
+    const top = BANNER_TOP - (globalThis.scrollY - START_Y);
+    return { top, bottom: top + BANNER_HEIGHT };
+  };
+  return jumps;
+}
+// what each element's scrollIntoView does to the page: it moves it down by that many pixels
+function moves(byPixels) {
+  for (const [id, pixels] of Object.entries(byPixels))
+    doc.getElementById(id).scrollIntoView = () => {
+      globalThis.scrollY += pixels;
+    };
+}
+
+test("a fault that would push the danger banner out of the window leaves the page where it was", () => {
+  const jumps = scrollingPage();
+  moves({ "error-banner": 300, "error-action": 60 });
+  showError(LOST);
+  assert.deepEqual(jumps, [[0, START_Y]]);
+  assert.equal(globalThis.scrollY, START_Y);
+  assert.equal(fault(), "true", "the notice is up all the same");
+});
+
+test("a fault that moves the page a little, with the danger banner still in the window, is scrolled to", () => {
+  const jumps = scrollingPage();
+  moves({ "error-banner": 20, "error-action": 20 });
+  showError(LOST);
+  assert.deepEqual(jumps, []);
+  assert.equal(globalThis.scrollY, START_Y + 40);
+});
+
+test("with no danger banner on the page the fault is scrolled to as far as it takes", () => {
+  const jumps = scrollingPage({ red: false });
+  moves({ "error-banner": 300, "error-action": 60 });
+  showError(LOST);
+  assert.deepEqual(jumps, []);
+  assert.equal(globalThis.scrollY, START_Y + 360);
+});
+
+test("a danger banner she has already scrolled away from is not a reason to keep the fault out of sight", () => {
+  const jumps = scrollingPage({ y: 700 });
+  moves({ "error-banner": 100, "error-action": 20 });
+  showError(LOST);
+  assert.deepEqual(jumps, []);
+  assert.equal(globalThis.scrollY, 820);
+});
+
+test("the button that saves again is not scrolled to if that would push the danger banner out", () => {
+  const jumps = scrollingPage();
+  moves({ "save-retry": 400 });
+  showCardAlert(FAILED_SAVE, "error");
+  assert.deepEqual(jumps, [[0, START_Y]]);
+  assert.equal(globalThis.scrollY, START_Y);
+});
+
+test("the button that saves again is scrolled to when the danger banner is already out of the window", () => {
+  const jumps = scrollingPage({ y: 700 });
+  moves({ "save-retry": 60 });
+  showCardAlert(FAILED_SAVE, "error");
+  assert.deepEqual(jumps, []);
+  assert.equal(globalThis.scrollY, 760);
+});
+
+test("the BP button keeps its rule: it is scrolled to unless that takes the danger banner out", () => {
+  const opener = doc.createElement("button");
+  opener.setAttribute("id", "bp-fix-open");
+  doc.getElementById("record-card").append(opener);
+  doc.getElementById("record-card").hidden = false;
+  const jumps = scrollingPage();
+  moves({ "bp-fix-open": 400, "danger-banner": 0 });
+  focusRecord();
+  assert.deepEqual(jumps, [[0, START_Y]]);
+  assert.equal(globalThis.scrollY, START_Y);
 });

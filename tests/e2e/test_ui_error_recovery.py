@@ -32,10 +32,13 @@ REPORT_WITH_BP = (
     "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 )
 REPORT_WITHOUT_BP = "लक्ष्मी देवी की आज एएनसी जाँच की। तेज़ सिरदर्द है।"
+REPORT_WITHOUT_RED_FLAG = "लक्ष्मी देवी की आज एएनसी जाँच की।"
 HOUSEHOLDS = 6
 AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
 MIN_SIDE_PX = 48
+# ui.js: a danger banner with less than this above the window's top edge is as good as gone
+MIN_BANNER_VISIBLE_PX = 96
 SIZES = [(1280, 720), (390, 844)]
 SIZE_IDS = [f"{w}x{h}" for w, h in SIZES]
 # --ok, --ok-ink and --ok-bg of the style sheet: the three greens of "ready"
@@ -52,6 +55,11 @@ DOT_JS = """() => {
     dot_edge_width: dot.borderTopWidth, text: text.color, edge: text.borderTopColor, fill: text.backgroundColor,
     state: pill.dataset.state, fault: document.body.dataset.fault || null,
   };
+}"""
+
+SHOW_ERROR_JS = """async (text) => {
+  const ui = await import('/static/modules/ui.js');
+  ui.showError(text);
 }"""
 
 
@@ -325,6 +333,33 @@ def test_the_engine_notice_leaves_no_green_in_the_ready_pill(open_ui, base_url):
     assert after["dot_fill"] == OK_GREEN, after
 
 
+def test_a_lost_link_beside_a_healthy_pill_leaves_no_green_in_it_and_the_green_returns(
+    open_ui, base_url
+):
+    """The notice of a lost link comes up on a pill that is in a state of its own, not in the error state
+    (unlike the engine notice, whose pill is already drawn in the notice colours), so only the fault rule
+    of the style sheet can take the green away."""
+    ui = open_sized(open_ui, base_url, SIZES[0])
+    page = ui.page
+    typed_report(page, REPORT_WITHOUT_RED_FLAG)
+    quiet = page.evaluate(DOT_JS)
+    assert quiet["state"] not in ("error", "mic-blocked", "no-speech"), quiet
+    assert quiet["dot_fill"] == OK_GREEN, quiet
+    page.evaluate(SHOW_ERROR_JS, HI["ws.lost"])
+    expect(page.locator("#error-banner")).to_be_visible()
+    fault = page.evaluate(DOT_JS)
+    assert fault["state"] == quiet["state"], "the pill's own state must not be what changes the dot"
+    assert fault["fault"] == "true", fault
+    for part in ("dot_fill", "dot_ink", "dot_edge", "text", "edge", "fill"):
+        assert not is_green(fault[part]), (part, fault)
+    assert fault["dot_edge_width"] == "2px" and fault["dot_edge"] == EDGE_GREY, fault
+    page.evaluate(SHOW_ERROR_JS, "")
+    expect(page.locator("#error-banner")).to_be_hidden()
+    after = page.evaluate(DOT_JS)
+    assert after["fault"] == "false", after
+    assert after["dot_fill"] == OK_GREEN and after["dot_edge_width"] == "0px", after
+
+
 def test_the_engine_lines_and_the_status_words_stay_as_they_were(open_ui, base_url):
     """The cue is made neutral, not rewritten: no text, id or engine line is removed by the fault."""
     ui = open_sized(open_ui, base_url, SIZES[0])
@@ -380,11 +415,6 @@ def test_save_is_outlined_while_the_bp_panel_is_open_on_a_laptop(open_ui, base_u
 
 # ---- the banner that repeats a failed save: the same way on as the card ----
 
-SHOW_ERROR_JS = """async (text) => {
-  const ui = await import('/static/modules/ui.js');
-  ui.showError(text);
-}"""
-
 
 @pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
 def test_the_banner_of_a_failed_save_saves_again_and_does_not_offer_typing(open_ui, base_url, size):
@@ -416,10 +446,12 @@ def test_with_a_draft_open_a_fault_in_the_banner_is_in_view_with_its_button(
     open_ui, base_url, size
 ):
     """The banner stands in the work area, below the first screen once a draft is open: the page brings it
-    into view with its button, which says what the typed box says now (a draft is open: the change)."""
+    into view with its button, which says what the typed box says now (a draft is open: the change). The
+    draft has no red flag: with one on the screen the flag stays in view instead (the next test)."""
     ui = open_sized(open_ui, base_url, size)
     page = ui.page
-    typed_report(page)
+    typed_report(page, REPORT_WITHOUT_RED_FLAG)
+    expect(page.locator("#danger-banner")).to_be_hidden()
     page.evaluate(SHOW_ERROR_JS, HI["ws.lost"])
     expect(page.locator("#error-banner")).to_have_text(HI["ws.lost"])
     expect(page.locator("#error-banner")).to_be_in_viewport()
@@ -434,6 +466,37 @@ def test_with_a_draft_open_a_fault_in_the_banner_is_in_view_with_its_button(
     apart_down = mine["y"] + mine["height"] <= bar["y"] + 1 or bar["y"] + bar["height"] <= mine["y"]
     assert apart_across or apart_down, "the pinned bar covers the button"
     button.click()
+    expect(page.locator("#typed-input")).to_be_focused()
+
+
+def danger_banner_bottom(page: Page) -> float:
+    box = box_of(page, "#danger-banner")
+    return box["y"] + box["height"]
+
+
+@pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
+def test_with_a_red_flag_on_the_screen_a_fault_leaves_the_danger_banner_in_view(
+    open_ui, base_url, size
+):
+    """The red danger banner is the one thing that never leaves the window because of another notice: a
+    fault that comes up while a red-flag draft is open (the link is lost) does not scroll the page far
+    enough to push it out, like the BP button, which keeps the same rule."""
+    ui = open_sized(open_ui, base_url, size)
+    page = ui.page
+    typed_report(page)
+    expect(page.locator("#danger-banner")).to_be_visible()
+    assert danger_banner_bottom(page) >= MIN_BANNER_VISIBLE_PX, (
+        "the banner is out of the window before the fault"
+    )
+    scroll_before = page.evaluate("() => window.scrollY")
+    page.evaluate(SHOW_ERROR_JS, HI["ws.lost"])
+    expect(page.locator("#error-banner")).to_have_text(HI["ws.lost"])
+    expect(page.locator("#error-action")).to_be_visible()
+    assert danger_banner_bottom(page) >= MIN_BANNER_VISIBLE_PX, (
+        "the fault pushed the danger banner out of the window"
+    )
+    assert page.evaluate("() => window.scrollY") == scroll_before, "the page moved for the fault"
+    page.locator("#error-action").click()
     expect(page.locator("#typed-input")).to_be_focused()
 
 
