@@ -60,3 +60,16 @@ test("a page without ResizeObserver or without a style on the root is left alone
   rootStyle();
   assert.doesNotThrow(() => trackBarHeight());
 });
+
+test("the bar is watched by its border box, so a change of its padding counts as a resize too", () => {
+  const asked = [];
+  globalThis.ResizeObserver = class {
+    observe(target, options) {
+      asked.push({ target, options });
+    }
+  };
+  rootStyle();
+  el("decision-bar").offsetHeight = 154;
+  trackBarHeight();
+  assert.deepEqual(asked, [{ target: el("decision-bar"), options: { box: "border-box" } }]);
+});

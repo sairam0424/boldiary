@@ -589,7 +589,8 @@ export function setNumericFixBusy(busy) {
 // The room a scrolled-to control keeps for the pinned bar is never less than the bar really is: the bar says
 // how tall it is in --bar-live on the root (the style sheet's --bar-h is the larger of that and its start
 // value, which holds while the bar is still being filled), and says so again whenever it is resized or
-// hidden, so a larger text size or a longer line in it cannot hide a control.
+// hidden, so a larger text size or a longer line in it cannot hide a control. It is watched by its border
+// box: the default, the content box, does not change when its padding does.
 const BAR_HEIGHT_VAR = "--bar-live";
 
 function writeBarHeight() {
@@ -604,7 +605,7 @@ export function trackBarHeight() {
   if (!bar) return;
   writeBarHeight();
   if (typeof ResizeObserver === "function")
-    new ResizeObserver(writeBarHeight).observe(bar);
+    new ResizeObserver(writeBarHeight).observe(bar, { box: "border-box" });
 }
 
 // The focus goes back to a household card after the list was drawn again (its buttons are new).
