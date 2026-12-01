@@ -42,6 +42,8 @@ function bannerPage({
   chipAt = CHIP_AT,
 } = {}) {
   const jumps = [];
+  // the failed-save notice stands in the pinned bar; what the page moves for it is the last line of the record
+  el("status-mirror").textContent = "the last line of the record";
   globalThis.scrollY = y;
   globalThis.scrollTo = (left, to) => {
     jumps.push([left, to]);
@@ -71,7 +73,7 @@ function moves(byPixels) {
 
 test("a scroll that takes the title out of the window is taken back, though most of the banner stays in", () => {
   const jumps = bannerPage();
-  moves({ "card-alert": 40 }); // title 18 -> -22: out; banner bottom 244 -> 204: still well in
+  moves({ "status-mirror": 40 }); // title 18 -> -22: out; banner bottom 244 -> 204: still well in
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, [[0, START_Y]]);
   assert.equal(globalThis.scrollY, START_Y);
@@ -80,7 +82,7 @@ test("a scroll that takes the title out of the window is taken back, though most
 test("a scroll that takes a chip out of the window is taken back, though the title stays in", () => {
   // a wide banner: the chips stand in a column beside the title, the first of them higher than the title
   const jumps = bannerPage({ titleAt: 70, chipAt: 14 });
-  moves({ "card-alert": 30 }); // chip 14 -> -16: out; title 70 -> 40: in; banner bottom 244 -> 214: in
+  moves({ "status-mirror": 30 }); // chip 14 -> -16: out; title 70 -> 40: in; banner bottom 244 -> 214: in
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, [[0, START_Y]]);
   assert.equal(globalThis.scrollY, START_Y);
@@ -88,7 +90,7 @@ test("a scroll that takes a chip out of the window is taken back, though the tit
 
 test("a scroll that leaves the title and the chip in the window is kept", () => {
   const jumps = bannerPage();
-  moves({ "card-alert": 8 }); // title 18 -> 10, chip 110 -> 102
+  moves({ "status-mirror": 8 }); // title 18 -> 10, chip 110 -> 102
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, []);
   assert.equal(globalThis.scrollY, START_Y + 8);
@@ -96,7 +98,7 @@ test("a scroll that leaves the title and the chip in the window is kept", () => 
 
 test("a banner whose title is already out of the window is held only by its bottom edge, as before", () => {
   const jumps = bannerPage({ top: -40, titleAt: -22, chipAt: 70 }); // title not shown; the bottom is at 196
-  moves({ "card-alert": 60 }); // bottom 196 -> 136: still in
+  moves({ "status-mirror": 60 }); // bottom 196 -> 136: still in
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, []);
   assert.equal(globalThis.scrollY, START_Y + 60);
@@ -104,7 +106,7 @@ test("a banner whose title is already out of the window is held only by its bott
 
 test("a banner whose title is out of the window goes the way of its bottom edge when that leaves", () => {
   const jumps = bannerPage({ top: -40, titleAt: -22, chipAt: 70 });
-  moves({ "card-alert": 200 }); // bottom 196 -> -4: out
+  moves({ "status-mirror": 200 }); // bottom 196 -> -4: out
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, [[0, START_Y]]);
 });
@@ -112,7 +114,7 @@ test("a banner whose title is out of the window goes the way of its bottom edge 
 test("a banner without boxes for its title and chips is held by its bottom edge, as before", () => {
   const jumps = bannerPage();
   delete el("danger-banner").querySelector("strong").getBoundingClientRect;
-  moves({ "card-alert": 40 });
+  moves({ "status-mirror": 40 });
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, [], "the bottom edge is still in the window");
   assert.equal(globalThis.scrollY, START_Y + 40);
@@ -120,7 +122,7 @@ test("a banner without boxes for its title and chips is held by its bottom edge,
 
 test("with no red banner a scroll is taken as far as it goes", () => {
   const jumps = bannerPage({ red: false });
-  moves({ "card-alert": 600 });
+  moves({ "status-mirror": 600 });
   showCardAlert(HINDI["save.failed"], "error");
   assert.deepEqual(jumps, []);
   assert.equal(globalThis.scrollY, START_Y + 600);

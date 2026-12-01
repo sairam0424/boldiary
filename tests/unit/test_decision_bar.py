@@ -1,6 +1,7 @@
 """The decision bar: Save and the open-items line stay on screen while the record is long.
 
-The bar holds two controls, `#open-items` and `#confirm-button`. Listen, Stop, Change and Cancel stand in
+The bar holds the failed-save notice and its button (`#card-alert`, `#save-retry`, both shown only while a save
+has failed or been refused) and two controls, `#open-items` and `#confirm-button`. Listen, Stop, Change and Cancel stand in
 `#draft-actions` and the sample buttons in `#tools`, both inside `#workbench`. The bar is pinned to the
 bottom of the window at every width (position sticky, so it stops at the end of the card). One line above
 it, in the card, repeats the status text so the instruction is next to the buttons. Rows and the BP button
@@ -26,7 +27,7 @@ BAR_BUTTONS = (
     "sample-confirm-button",
     "cancel-draft",
 )
-BAR_CHILDREN = ("open-items", "confirm-button")
+BAR_CHILDREN = ("card-alert", "save-retry", "open-items", "confirm-button")
 DRAFT_ACTION_BUTTONS = ("readback-play", "stop-button", "correct-button", "cancel-draft")
 TOOL_BUTTONS = ("sample-button", "mute-toggle", "sample-correct-button", "sample-confirm-button")
 # The banner is neither moved nor faded: the redesign gave it a grid display and a minimum height, so
@@ -38,12 +39,12 @@ def _ids(element: Element) -> set[str | None]:
     return {e.attrs.get("id") for e in element.walk()}
 
 
-def test_the_bar_sits_below_the_alert_and_holds_only_save_and_the_open_items_line() -> None:
+def test_the_bar_holds_the_failed_save_notice_over_save_and_the_open_items_line() -> None:
     page = parse_page()
     card = page.by_id("record-card")
     bar = page.by_id("decision-bar")
     assert bar.parent is card
-    assert card.children.index(page.by_id("card-alert")) < card.children.index(bar)
+    assert page.by_id("card-alert").parent is bar, "the notice stands in the pinned bar"
     assert [c.attrs.get("id") for c in bar.children] == list(BAR_CHILDREN)
     workbench = page.by_id("workbench")
     actions = page.by_id("draft-actions")
@@ -73,11 +74,11 @@ def test_the_status_mirror_is_the_line_above_the_bar_and_hidden_from_screen_read
     mirror = page.by_id("status-mirror")
     assert mirror.parent is card
     at = card.children.index(mirror)
-    assert card.children[at + 1] is page.by_id("card-alert")
-    assert card.children[at + 2] is page.by_id("save-retry"), (
+    assert card.children[at + 1] is page.by_id("decision-bar")
+    bar = page.by_id("decision-bar")
+    assert bar.children[1] is page.by_id("save-retry"), (
         "the button that saves again follows the alert"
     )
-    assert card.children[at + 3] is page.by_id("decision-bar")
     assert mirror.attrs.get("aria-hidden") == "true"
     assert "role" not in mirror.attrs and "aria-live" not in mirror.attrs, (
         "the real #status is the live region"

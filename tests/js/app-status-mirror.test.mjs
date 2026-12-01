@@ -1,5 +1,5 @@
-// The card repeats the status line in one aria-hidden line just above the alert and the decision bar, so the
-// instruction is where she is looking. The real #status stays the live region; the mirror only copies its text.
+// The card repeats the status line in one aria-hidden line just above the decision bar, so the instruction is
+// where she is looking. The real #status stays the live region; the mirror only copies its text.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -26,7 +26,7 @@ async function typedReport(app) {
   await app.click("typed-submit");
 }
 
-test("the mirror sits in the card just above the alert and the decision bar, and is hidden from assistive technology", async () => {
+test("the mirror sits in the card just above the decision bar, and is hidden from assistive technology", async () => {
   const app = await startApp({ routes: ROUTES, secure: true });
   try {
     const mirror = app.byId("status-mirror");
@@ -37,8 +37,10 @@ test("the mirror sits in the card just above the alert and the decision bar, and
     assert.equal(mirror.parentNode.id, "record-card");
     const ids = card.children.map((child) => child.id);
     const at = ids.indexOf("status-mirror");
-    assert.deepEqual(ids.slice(at, at + 4), ["status-mirror", "card-alert", "save-retry", "decision-bar"]);
-    assert.equal(app.byId("decision-bar").contains(mirror), false, "the pinned bar stays two buttons tall");
+    assert.deepEqual(ids.slice(at, at + 2), ["status-mirror", "decision-bar"]);
+    assert.equal(app.byId("decision-bar").contains(mirror), false, "the pinned bar does not hold the mirror");
+    const inBar = app.byId("decision-bar").children.map((child) => child.id);
+    assert.deepEqual(inBar, ["card-alert", "save-retry", "open-items", "confirm-button"], "the notice stands over Save");
     assert.equal(app.byId("status").getAttribute("role"), "status", "the real line is still the live region");
   } finally {
     app.stop();

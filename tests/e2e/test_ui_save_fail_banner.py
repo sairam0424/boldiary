@@ -1,14 +1,14 @@
 """A failed save never pushes the red danger banner out of the window.
 
-The card's own alert is brought into view when a save fails. That scroll used to move the page without a
-thought for the banner: with a red-flag draft the banner ended up above the top of the window (its bottom
-edge at -94 px at 1280x720 and at -477 px at 390x844). The scroll now goes through the rule that every other
-courtesy scroll of the page follows: a banner that is in the window stays in it. Typed flow only: it needs no
-speech engine.
+The notice of a failed save stands in the pinned bar over Save, so there is nothing to scroll to; the page only
+brings the last line of the record above the bar, which is taller with the notice. That scroll goes through the
+rule that every other courtesy scroll of the page follows: a banner that is in the window stays in it. With a
+red-flag draft the banner used to end up above the top of the window (its bottom edge at -94 px at 1280x720
+and at -477 px at 390x844). Typed flow only: it needs no speech engine.
 
-A banner that keeps its place leaves the card's alert below the fold, so the failure is also told in a toast
-above the pinned bar: in the window, clear of the banner and of the bar, for a red banner and for the dashed
-check banner a plain BP of 150/100 raises.
+With a banner up the notice is in the window, in the bar, clear of the banner and of the rows' text that the
+page holds, for a red banner and for the dashed check banner a plain BP of 150/100 raises, and no toast says
+it again (the old toast above the bar is gone: the notice is in the bar).
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
 browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
@@ -132,17 +132,20 @@ def test_a_failed_save_with_a_banner_up_leaves_a_failure_notice_in_the_window(
 ):
     page = open_draft(open_ui, base_url, width, height, sentence, level)
     page.locator("#confirm-button").click()
-    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
-    toast = page.locator("#toast")
-    expect(toast).to_be_visible()
-    expect(toast).to_have_text(HI["save.failed"])
-    box = page.evaluate(BOX_JS, "#toast")
+    alert = page.locator("#card-alert")
+    expect(alert).to_have_text(HI["save.failed"])
+    expect(alert).to_be_visible()
+    expect(page.locator("#toast")).to_be_hidden()  # one notice, in the bar: no toast says it again
+    box = page.evaluate(BOX_JS, "#card-alert")
     bar = page.evaluate(BOX_JS, "#decision-bar")
     banner = page.evaluate(BOX_JS, "#danger-banner")
     where = f"at {width}x{height} with a {level} banner"
-    assert box["top"] >= 0 and box["bottom"] <= bar["top"] + EDGE_PX, (
-        f"{where} the failure notice is at {box['top']:.0f}-{box['bottom']:.0f}px; "
-        f"the window is {box['height']:.0f}px and the bar starts at {bar['top']:.0f}px"
+    assert box["top"] >= bar["top"] - EDGE_PX and box["bottom"] <= bar["bottom"] + EDGE_PX, (
+        f"{where} the failure notice is at {box['top']:.0f}-{box['bottom']:.0f}px, not in the bar "
+        f"({bar['top']:.0f}-{bar['bottom']:.0f}px)"
+    )
+    assert 0 <= box["top"] and box["bottom"] <= box["height"], (
+        f"{where} the notice leaves the window"
     )
     assert box["left"] >= 0 and box["right"] <= box["width"], (
         f"{where} the notice leaves the window"
@@ -154,7 +157,9 @@ def test_a_failed_save_with_a_banner_up_leaves_a_failure_notice_in_the_window(
 
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
-def test_a_failed_save_with_no_banner_needs_no_toast(open_ui, base_url, width, height):
+def test_a_failed_save_with_no_banner_is_one_notice_in_the_bar_and_no_toast(
+    open_ui, base_url, width, height
+):
     page = open_draft(open_ui, base_url, width, height, QUIET_SENTENCE, None)
     page.locator("#confirm-button").click()
     alert = page.locator("#card-alert")
@@ -163,10 +168,12 @@ def test_a_failed_save_with_no_banner_needs_no_toast(open_ui, base_url, width, h
     expect(page.locator("#toast")).to_be_hidden()
 
 
-def test_the_failure_toast_goes_with_the_draft_that_failed(open_ui, base_url):
+def test_the_failure_notice_goes_with_the_draft_that_failed(open_ui, base_url):
     page = open_red_draft(open_ui, base_url, 390, 844)
     page.locator("#confirm-button").click()
-    expect(page.locator("#toast")).to_have_text(HI["save.failed"])
+    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    expect(page.locator("#toast")).to_be_hidden()
     page.locator("#cancel-draft").click()
     expect(page.locator("#card-alert")).to_be_hidden()
+    expect(page.locator("#save-retry")).to_be_hidden()
     expect(page.locator("#toast")).to_be_hidden()

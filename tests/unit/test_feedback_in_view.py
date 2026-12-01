@@ -1,8 +1,9 @@
 """Messages must appear where she is looking.
 
 The toast used to be the last element of the page, below both lists, and a failed save wrote only to
-the banner at the top. The toast is now a fixed layer at the top of the window, and the record card
-holds an alert of its own above its buttons. The ids, roles and the hidden start of every message
+the banner at the top. The toast is now a fixed layer at the top of the window (the confirmation of a save
+is the exception: it stands in the flow under the households), and the pinned bar of the record card
+holds an alert of its own over its buttons. The ids, roles and the hidden start of every message
 element stay (the other tests of the page pin them). Every notice of the page, the card alert included, is
 one slate-blue family (`--notice-*`), never red: red is kept for the danger banner, and the card alert
 is told apart by a heavier border instead.
@@ -85,16 +86,17 @@ def _rules() -> dict[str, dict[str, str]]:
     return found
 
 
-def test_the_card_has_an_alert_of_its_own_above_its_buttons() -> None:
+def test_the_pinned_bar_has_an_alert_of_its_own_over_its_buttons() -> None:
     tree = _page()
     alert = _by_id(tree, "card-alert")
     assert alert.attrs.get("data-testid") == "card-alert"
     assert alert.attrs.get("role") == "alert"
     assert "hidden" in alert.attrs
-    card = _by_id(tree, "record-card")
-    assert alert.parent is card, "the alert is not a direct child of the record card"
-    buttons = next(i for i, part in enumerate(card.children) if part.has_id("confirm-button"))
-    assert card.children.index(alert) < buttons, "the alert is not above the row of buttons"
+    bar = _by_id(tree, "decision-bar")
+    assert alert.parent is bar, "the alert is not a direct child of the pinned bar"
+    assert bar.parent is _by_id(tree, "record-card")
+    buttons = next(i for i, part in enumerate(bar.children) if part.has_id("confirm-button"))
+    assert bar.children.index(alert) < buttons, "the alert is not over the row of buttons"
 
 
 def test_the_alert_has_no_dictionary_key_of_its_own() -> None:

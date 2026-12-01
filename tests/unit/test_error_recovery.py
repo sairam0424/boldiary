@@ -1,14 +1,15 @@
 """An error notice shows the way on, and nothing beside it says all clear.
 
 Each fault notice has one next-step button that stands right after it in the markup: "लिखकर बताइए" after the
-banner (the typed box works without the microphone and without the engine) and the save label after the card's
-alert (the same action as the Save button). The buttons are shown by the notice's own attributes, never by a
+banner (the typed box works without the microphone and without the engine) and "फिर से सेव कीजिए" after the
+alert of a failed save, which stands in the pinned bar over Save (the same action as the Save button, under
+words of its own, so that the two never say the same thing twice). The buttons are shown by the notice's own attributes, never by a
 script, so they cannot outlive it, and a notice that only warns (tone warn), a toast and the offline line have
 none. Both are in the notice colours, never red or amber, and at least 48 px each way. While a fault notice
 is up, the ready dot of the status strip is drawn as a grey outline: ui.js writes data-fault on the body, the
 style sheet reads it. The banner of a failed save repeats the card's alert; typing is no way on from that, so
-there the banner's button saves again (ui.js sets data-next on it and makes it wear the words of the Save
-button). While the BP sheet is open below a laptop the buttons are off with Save. No new Hindi: the buttons
+there the banner's button saves again (ui.js sets data-next on it and makes it wear the words of the
+save-again button; the page itself no longer writes a failed save in the banner, the bar's notice is the one place). While the BP sheet is open below a laptop the buttons are off with Save. No new Hindi: the buttons
 use words the page already has.
 """
 
@@ -79,9 +80,12 @@ def test_the_typing_button_says_what_the_typed_box_says() -> None:
     assert gloss == HI["typed.label_gloss"]
 
 
-def test_the_save_again_button_says_what_the_save_button_says() -> None:
-    assert _words("save-retry") == _words("confirm-button")
-    assert _words("save-retry")[0] == HI["confirm.button"]
+def test_the_save_again_button_has_words_of_its_own() -> None:
+    """Save and the button that tries again stand one over the other: the same words on both would be the
+    same label printed twice (the review of round 2 counted that as a duplicate)."""
+    assert _words("save-retry") == ("फिर से सेव कीजिए", "Save again")
+    assert _words("save-retry") != _words("confirm-button")
+    assert _words("confirm-button")[0] == HI["confirm.button"]
 
 
 def test_the_buttons_have_no_dictionary_key_of_their_own() -> None:
@@ -199,8 +203,9 @@ def test_app_binds_both_buttons_to_the_actions_the_notices_point_to() -> None:
 # ---- the banner's button follows what the banner says ----
 
 
-def test_the_banner_button_has_the_check_icon_when_it_saves_again() -> None:
-    assert declared('#error-action[data-next="save"]').get("--icon") == "var(--i-check-circle)"
+def test_the_banner_button_has_the_retry_icon_when_it_saves_again() -> None:
+    assert declared('#error-action[data-next="save"]').get("--icon") == "var(--i-retry)"
+    assert declared("#save-retry").get("--icon") == "var(--i-retry)"
     assert declared("#error-action").get("--icon") == "var(--i-keyboard)"
 
 
@@ -239,8 +244,11 @@ def test_the_banner_and_its_button_keep_clear_of_the_pinned_bar_when_scrolled_to
     rule = next(
         r
         for r in style_rules()
-        if r[0] is None and "#card-alert" in r[1] and "scroll-margin-bottom" in r[2]
+        if r[0] is None and "#error-banner" in r[1] and "scroll-margin-bottom" in r[2]
     )
     for element_id in ("#error-banner", "#error-action"):
         assert element_id in rule[1], element_id
+    assert "#card-alert" not in rule[1] and "#save-retry" not in rule[1], (
+        "the alert and its button stand in the pinned bar: nothing scrolls to them"
+    )
     assert rule[2]["scroll-margin-bottom"] == "calc(var(--bar-h) + var(--s2))"

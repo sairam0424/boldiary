@@ -1,5 +1,6 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
+import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
@@ -16,8 +17,7 @@ const WAVE_GAP_PX = 2;
 const WAVE_MIN_BAR_PX = 3;
 const WAVE_GAIN = 3; // speech is a small part of full scale, so the bars are drawn larger than the level
 const TOAST_MS = 4000;
-const CARD_TOAST_MS = 6000; // a failed save is told for longer than a hint: she must not miss it
-const FLASH_MS = 1600;
+const SAVED_TOAST_MS = 6000; // the confirmation of a save is read, so it stays a little longer than a hint
 const UNSURE_GLYPH = "?";
 const NONE_SAID_KEY = "field.none_said"; // the value key of an empty BP (and of an empty danger list)
 const FIX_OPEN_ID = "bp-fix-open";
@@ -835,23 +835,17 @@ export function drawWaveform(canvas, levels) {
 
 let toastTimer = null;
 
-// A toast that is not about the page she is looking at (an empty box, a sound that failed) is drawn at the top
-// of the window, as it always was. One about the card (a failed save, a refusal) is drawn above the pinned
-// bar, where she pressed Save, so that it is never drawn over the red banner at the top.
+// A hint (an empty box, a sound that failed) is drawn at the top of the window, as it always was. The
+// confirmation of a save (tone "ok") is drawn in the flow under the list of households, where she is looking
+// after a save: it covers no heading and no record, and goes by itself.
 export function showToast(
   text,
   setTimeoutImpl = setTimeout,
   clearTimeoutImpl = clearTimeout,
   tone = "",
-  place = "",
 ) {
   const toast = byId("toast");
-  toast.dataset.tone = tone; // "ok" draws the calm green confirmation of a save
-  if (place) toast.dataset.place = place;
-  else delete toast.dataset.place;
-  // the alert in the card carries the same words for a screen reader (role alert): the toast is for the eye
-  if (place) toast.setAttribute("aria-hidden", "true");
-  else toast.removeAttribute("aria-hidden");
+  toast.dataset.tone = tone;
   toast.textContent = text;
   toast.hidden = false;
   clearTimeoutImpl(toastTimer);
@@ -859,54 +853,27 @@ export function showToast(
     () => {
       toast.hidden = true;
     },
-    place ? CARD_TOAST_MS : TOAST_MS,
+    tone === "ok" ? SAVED_TOAST_MS : TOAST_MS,
   );
 }
 
-// The page scrolls to the card's alert unless that would push a red banner out of the window, and then the
-// alert stays below the fold. A failed save that nobody sees is the worst way for it to fail, so a failure
-// that is not in her window is told in a toast above the bar, which is: below the top of the window, and
-// above the pinned bar. A page without geometry (a test double) says nothing about where the alert is.
-const TOAST_ABOVE_BAR = "bar";
-
-function alertInWindow() {
-  const box = byId("card-alert").getBoundingClientRect?.();
-  if (!box) return true;
-  const barTop = byId("decision-bar")?.getBoundingClientRect?.()?.top;
-  const floor = Number.isFinite(barTop) ? barTop : globalThis.innerHeight;
-  return box.top >= 0 && (!Number.isFinite(floor) || box.bottom <= floor);
-}
-
-function syncCardToast(text) {
-  const toast = byId("toast");
-  const isOurs = toast.dataset.place === TOAST_ABOVE_BAR && !toast.hidden;
-  if (text && !alertInWindow())
-    showToast(text, undefined, undefined, "", TOAST_ABOVE_BAR);
-  else if (isOurs) toast.hidden = true;
-}
-
-// A failed or a refused save is written in the card too, directly above the buttons she pressed: the
-// banner at the top of the page is out of sight from there. Bringing it into view is a courtesy that
-// only a browser can do.
+// A failed or a refused save is written in the pinned bar, attached to the Save button she pressed, and stays
+// until the draft is edited, saved or dropped. The bar is taller with it, so the last line of the record is
+// brought above the bar, as far as the red banner allows: nothing she was reading is left under the notice.
 export function showCardAlert(text, tone = "warn") {
   const alert = byId("card-alert");
   alert.dataset.tone = tone;
   alert.textContent = text || "";
   alert.hidden = !text;
   syncFault();
-  if (text)
-    scrollKeepingDangerBanner(() => scrollInto(alert, { block: "nearest" }));
-  if (text && tone === FAULT_TONE) {
-    // The button that saves again wears the words the Save button has now (the markup's own are the default
-    // only), and stands right below the alert (the style sheet shows it with the alert), so it is brought
-    // into view too: the pinned bar must not cover it.
-    wearWordsOf(byId(SAVE_RETRY_ID), byId("confirm-button"));
-    scrollKeepingDangerBanner(() =>
-      scrollInto(byId(SAVE_RETRY_ID), { block: "nearest" }),
-    );
-  }
-  syncCardToast(text);
+  if (text) scrollKeepingDangerBanner(() => scrollInto(lastLineOfRecord(), { block: "nearest" }));
 }
+
+// What stands lowest in the card, above the bar: the line that repeats the status, the read-back, or else the
+// last row.
+const lastLineOfRecord = () =>
+  [byId("status-mirror"), byId("readback-text")].find((line) => line.textContent) ??
+  byId("record-rows").lastElementChild;
 
 // ---- a fault notice and what goes with it ----
 // A notice of tone "error" is a fault: the banner (the engine did not start, the link was lost, the microphone
@@ -955,7 +922,7 @@ function syncErrorAction() {
   wearWordsOf(
     button,
     saveAgain
-      ? byId("confirm-button")
+      ? byId(SAVE_RETRY_ID)
       : document.querySelector('label[for="typed-input"]'),
   );
 }
@@ -987,12 +954,22 @@ export function focusTypedBox() {
 // The decision bar repeats the status line in one line of its own, next to the buttons, so the instruction
 // is where she is looking. It is a copy for the eye only (aria-hidden): #status stays the live region.
 // The microphone's caption says the same, under the mic, where the reason for a mic that cannot be pressed
-// has to be.
+// has to be, except that it says nothing while a fault notice stands right under it (the notice says why).
 export function setStatusMirror(text) {
-  for (const id of ["status-mirror", "mic-caption"]) {
-    const mirror = byId(id);
-    if (mirror) mirror.textContent = text || "";
-  }
+  const mirror = byId("status-mirror");
+  if (mirror) mirror.textContent = text || "";
+  const caption = byId("mic-caption");
+  if (caption) caption.dataset.said = text || "";
+  syncMicCaption();
+}
+
+function syncMicCaption() {
+  const caption = byId("mic-caption");
+  const said = caption?.dataset.said;
+  if (said === undefined) return;
+  const notice = byId("error-banner");
+  const noticeSpeaks = !notice.hidden && (notice.dataset.tone === FAULT_TONE || notice.textContent === said);
+  caption.textContent = noticeSpeaks ? "" : said;
 }
 
 export function showError(text, tone = "error") {
@@ -1001,6 +978,7 @@ export function showError(text, tone = "error") {
   banner.textContent = text || "";
   banner.hidden = !text;
   syncFault();
+  syncMicCaption();
   if (text && tone === FAULT_TONE) showWayOn();
 }
 
@@ -1010,6 +988,8 @@ export function setTypedBox(view, t) {
   const label = document.querySelector('label[for="typed-input"]');
   label.querySelector("span").textContent = t(view.labelKey);
   label.querySelector(".gloss").textContent = t(view.labelGlossKey);
+  // the label is not drawn while the banner's button says the same words just above the box
+  byId("typed-input").setAttribute("aria-label", t(view.labelKey));
   const submit = byId("typed-submit");
   submit.querySelector("span").textContent = t(view.submitKey);
   submit.querySelector(".gloss").textContent = t(view.submitGlossKey);
@@ -1035,10 +1015,7 @@ export function clearError() {
 // and the first of them is brought into view, because the box she typed in is no longer next to them.
 export function flashRows(fields, setTimeoutImpl = setTimeout) {
   const rows = fields.map((field) => byId(`record-${field}`)).filter(Boolean);
-  for (const row of rows) {
-    row.classList.add("flash");
-    setTimeoutImpl(() => row.classList.remove("flash"), FLASH_MS);
-  }
+  for (const row of rows) flashOnce(row, setTimeoutImpl);
   revealChangedRow(rows[0]);
 }
 

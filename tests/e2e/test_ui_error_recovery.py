@@ -2,8 +2,9 @@
 
 The banner of a fault (the speech engine did not start, the link was lost, the microphone is blocked)
 has a button, "लिखकर बताइए / Tell by typing", that moves the focus to the typed box and brings it into
-view. The alert of a failed save, in the card, has a button that saves again, and so has the banner that
-repeats it (typing is no way on from a failed save). Below a laptop the BP sheet takes both away with the
+view. The alert of a failed save, in the pinned bar over Save, has a button that saves again ("फिर से सेव
+कीजिए / Save again"), and so has a banner that carries the same words (typing is no way on from a failed
+save; the page itself writes a failed save in the bar alone). Below a laptop the BP sheet takes both away with the
 Save button. Both buttons are shown and hidden by their notice and are never smaller than 48 px; a toast,
 the offline line and a notice that only warns have none. While a fault notice is up the ready dot of the status strip is not green, and it
 is green again once the notice is gone.
@@ -28,6 +29,7 @@ HI = json.loads(
     (Path(__file__).resolve().parents[2] / "app/static/i18n/hi.json").read_text(encoding="utf-8")
 )
 LAXMI = "लक्ष्मी देवी"
+RETRY_WORDS = "फिर से सेव कीजिए"
 REPORT_WITH_BP = (
     "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 )
@@ -216,12 +218,11 @@ def test_the_button_goes_with_the_notice_and_leaves_none_behind(open_ui, base_ur
 
 
 @pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
-def test_a_failed_save_has_a_save_again_button_in_the_card_and_it_works(open_ui, base_url, size):
+def test_a_failed_save_has_a_save_again_button_in_the_bar_and_it_works(open_ui, base_url, size):
     ui = open_sized(open_ui, base_url, size)
     page = ui.page
     bodies = scripted_saves(page, ["fail", "ok"])
-    # no red flag: with one the red banner keeps its place in the window and the card's alert may be below it
-    # (tests/e2e/test_ui_save_fail_banner.py); here nothing but the bar can stand between her and the button
+    # no red flag here; with one the red banner keeps its place in the window (tests/e2e/test_ui_save_fail_banner.py)
     typed_report(page, REPORT_WITHOUT_RED_FLAG)
     expect(page.locator("#save-retry")).to_be_hidden()
     page.locator("#confirm-button").click()
@@ -232,10 +233,13 @@ def test_a_failed_save_has_a_save_again_button_in_the_card_and_it_works(open_ui,
     expect(retry).to_be_in_viewport()
     assert_target(page, "#save-retry")
     assert_beside_its_notice(page, "card-alert", "save-retry")
-    expect(retry).to_contain_text(HI["confirm.button"])
+    expect(retry).to_contain_text(RETRY_WORDS)
+    expect(retry).not_to_contain_text(HI["confirm.button"])
     bar = box_of(page, "#decision-bar")
     button = box_of(page, "#save-retry")
-    assert button["y"] + button["height"] <= bar["y"] + 1, "the pinned bar covers the button"
+    assert (
+        bar["y"] <= button["y"] and button["y"] + button["height"] <= bar["y"] + bar["height"] + 1
+    ), "the button is not in the pinned bar"
     assert len(bodies) == 1
     retry.click()
     expect(page.locator("#status")).to_have_attribute("data-state", "saved")
@@ -419,20 +423,29 @@ def test_save_is_outlined_while_the_bp_panel_is_open_on_a_laptop(open_ui, base_u
 
 
 @pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
-def test_the_banner_of_a_failed_save_saves_again_and_does_not_offer_typing(open_ui, base_url, size):
+def test_a_banner_with_the_words_of_a_failed_save_saves_again_and_does_not_offer_typing(
+    open_ui, base_url, size
+):
     ui = open_sized(open_ui, base_url, size)
     page = ui.page
     bodies = scripted_saves(page, ["fail", "ok"])
     typed_report(page)
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    expect(
+        page.locator("#error-banner")
+    ).to_be_hidden()  # the page tells a failed save once, in the bar
+    expect(page.locator("#toast")).to_be_hidden()
+    page.evaluate(
+        SHOW_ERROR_JS, HI["save.failed"]
+    )  # a notice that carries the same words, written by another caller
     expect(page.locator("#error-banner")).to_have_text(HI["save.failed"])
     button = page.locator("#error-action")
     expect(button).to_be_visible()
     assert_target(page, "#error-action")
     assert_beside_its_notice(page, "error-banner", "error-action")
     expect(button).to_have_attribute("data-next", "save")
-    expect(button).to_contain_text(HI["confirm.button"])
+    expect(button).to_contain_text(RETRY_WORDS)
     expect(button).not_to_contain_text(HI["typed.label"])
     expect(button).not_to_contain_text(HI["typed.label_change"])
     button.click()

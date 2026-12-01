@@ -120,23 +120,22 @@ test("with a draft open the box asks for the change, and the button says so too,
   assert.deepEqual(wordsOf(action()), { hindi: HINDI["typed.label"], gloss: HINDI["typed.label_gloss"] });
 });
 
-test("the banner of a failed save repeats the card's alert, and its button saves again", () => {
+test("a banner that repeats the card's alert (the page does not write one now) still has a button that saves again", () => {
   showCardAlert(FAILED_SAVE, "error");
   showError(FAILED_SAVE);
   assert.equal(action().dataset.next, "save");
-  assert.deepEqual(wordsOf(action()), wordsOf(doc.getElementById("confirm-button")));
-  assert.deepEqual(wordsOf(action()), { hindi: HINDI["confirm.button"], gloss: "Correct, save" });
+  assert.deepEqual(wordsOf(action()), wordsOf(doc.getElementById("save-retry")));
+  assert.deepEqual(wordsOf(action()), { hindi: "फिर से सेव कीजिए", gloss: "Save again" });
 });
 
-test("the card's save-again button wears the words the Save button has now, not a copy that can drift", () => {
+test("the button that tries again has words of its own, so that Save and it never say the same thing twice", () => {
   const save = doc.getElementById("confirm-button");
-  save.querySelector("span").textContent = "सेव कीजिए (नया शब्द)";
-  save.querySelector(".gloss").textContent = "Save (new words)";
   const retry = doc.getElementById("save-retry");
-  assert.notDeepEqual(wordsOf(retry), wordsOf(save), "the markup's own words are the default only");
+  assert.deepEqual(wordsOf(save), { hindi: HINDI["confirm.button"], gloss: "Correct, save" });
+  assert.deepEqual(wordsOf(retry), { hindi: "फिर से सेव कीजिए", gloss: "Save again" });
   showCardAlert(FAILED_SAVE, "error");
-  assert.deepEqual(wordsOf(retry), wordsOf(save));
-  assert.deepEqual(wordsOf(retry), { hindi: "सेव कीजिए (नया शब्द)", gloss: "Save (new words)" });
+  assert.notDeepEqual(wordsOf(retry), wordsOf(save));
+  assert.deepEqual(wordsOf(retry), { hindi: "फिर से सेव कीजिए", gloss: "Save again" }, "showing it changes no words");
 });
 
 test("it does not matter which of the two is shown first", () => {
@@ -144,7 +143,7 @@ test("it does not matter which of the two is shown first", () => {
   assert.equal(action().dataset.next, "type", "alone, the banner is got round by typing");
   showCardAlert(FAILED_SAVE, "error");
   assert.equal(action().dataset.next, "save", "the alert in the card makes it the same failure");
-  assert.deepEqual(wordsOf(action()), wordsOf(doc.getElementById("confirm-button")));
+  assert.deepEqual(wordsOf(action()), wordsOf(doc.getElementById("save-retry")));
 });
 
 test("another fault in the banner keeps the typing button, even with a failed save in the card", () => {
@@ -193,7 +192,7 @@ test("a warning, an empty banner and the banner of a failed save are not scrolle
   assert.deepEqual(asked, [], "a warning and an empty banner stay where they are");
   showCardAlert(FAILED_SAVE, "error");
   showError(FAILED_SAVE);
-  assert.deepEqual(asked, [], "she is at the card, and the card's alert is the one brought into view");
+  assert.deepEqual(asked, [], "she is at the card, and the notice in the bar is the one she sees");
 });
 
 // ---- a fault never takes the danger banner out of the window ----
@@ -260,17 +259,19 @@ test("a danger banner she has already scrolled away from is not a reason to keep
   assert.equal(globalThis.scrollY, 820);
 });
 
-test("the button that saves again is not scrolled to if that would push the danger banner out", () => {
+test("the last line of the record is not scrolled to, above the taller bar, if that would push the danger banner out", () => {
   const jumps = scrollingPage();
-  moves({ "save-retry": 400 });
+  doc.getElementById("status-mirror").textContent = "the last line of the record";
+  moves({ "status-mirror": 400 });
   showCardAlert(FAILED_SAVE, "error");
   assert.deepEqual(jumps, [[0, START_Y]]);
   assert.equal(globalThis.scrollY, START_Y);
 });
 
-test("the button that saves again is scrolled to when the danger banner is already out of the window", () => {
+test("the last line of the record is scrolled to when the danger banner is already out of the window", () => {
   const jumps = scrollingPage({ y: 700 });
-  moves({ "save-retry": 60 });
+  doc.getElementById("status-mirror").textContent = "the last line of the record";
+  moves({ "status-mirror": 60 });
   showCardAlert(FAILED_SAVE, "error");
   assert.deepEqual(jumps, []);
   assert.equal(globalThis.scrollY, 760);

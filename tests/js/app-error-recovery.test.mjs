@@ -1,8 +1,9 @@
 // Drives the real page into its fault notices and out of them again. An error notice always shows the way
 // on: the banner (engine did not start, link lost, microphone blocked) has a button that moves the focus
-// to the typed box, and the card's alert of a failed save has a button that saves again. The banner repeats
-// the failed save too, and its button then saves again as well: typing is no way on from that. The status
-// strip is told, by data-fault on the body, that a fault is on the screen, so its ready cue is not drawn green.
+// to the typed box, and the alert of a failed save, in the pinned bar, has a button that saves again. The banner
+// does not repeat the failed save; a banner that does carry its words has a button that saves again as well,
+// as typing is no way on from that. The status strip is told, by data-fault on the body, that a fault is on
+// the screen, so its ready cue is not drawn green.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { showError } from "../../app/static/modules/ui.js";
@@ -119,7 +120,7 @@ test("a failed save is a fault, and the button in the card saves again", async (
     assert.deepEqual(saves(app)[1].body, saves(app)[0].body, "the same visit, not another");
     assert.equal(app.state(), "saved");
     assert.equal(app.byId("card-alert").hidden, true);
-    assert.equal(app.visible("error-banner"), false);
+    assert.notEqual(app.byId("error-banner").dataset.tone, "error", "no fault is left in the banner");
     assert.equal(fault(app), "false");
   } finally {
     app.stop();
@@ -183,41 +184,52 @@ test("a save refused for a missing field is advice, not a fault", async () => {
   }
 });
 
-test("the banner repeats a failed save, and its button saves again and does not lead to the typed box", async () => {
+test("the banner does not repeat a failed save: the notice in the bar is its one place", async () => {
+  const app = await startApp({ routes: routes(NOT_SAVED) });
+  try {
+    await typedReport(app);
+    await app.click("confirm-button");
+    assert.equal(app.visible("card-alert"), true);
+    assert.notEqual(app.text("error-banner"), HINDI["save.failed"]);
+    assert.equal(app.visible("toast"), false);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a banner that carries the words of a failed save has a button that saves again, not one for typing", async () => {
   const answers = [NOT_SAVED, SAVED];
   const app = await startApp({ routes: routes(() => answers.shift()) });
   try {
     await typedReport(app);
     await app.click("confirm-button");
+    showError(HINDI["save.failed"]); // what a caller outside the page's own save path may still write
     assert.equal(app.text("error-banner"), HINDI["save.failed"]);
-    assert.equal(app.visible("error-banner"), true);
     const button = app.byId("error-action");
     assert.equal(button.dataset.next, "save");
-    assert.equal(button.querySelector("span").textContent, HINDI["confirm.button"]);
+    assert.equal(button.querySelector("span").textContent, "फिर से सेव कीजिए");
     assert.notEqual(app.focusedId(), "typed-input");
     await app.click("error-action");
     assert.equal(saves(app).length, 2, "the banner's button sent the save again");
     assert.deepEqual(saves(app)[1].body, saves(app)[0].body, "the same visit, not another");
     assert.notEqual(app.focusedId(), "typed-input", "it did not take her to the typed box");
     assert.equal(app.state(), "saved");
-    assert.equal(app.visible("error-banner"), false);
     assert.equal(app.byId("card-alert").hidden, true);
-    assert.equal(fault(app), "false");
   } finally {
     app.stop();
   }
 });
 
-test("a failed save brings the card's alert into view and does not drag her down to the banner", async () => {
+test("a failed save brings the last line of the record above the taller bar and does not drag her down to the banner", async () => {
   const app = await startApp({ routes: routes(NOT_SAVED) });
   try {
     await typedReport(app);
     const asked = [];
     app.byId("error-banner").scrollIntoView = (options) => asked.push(["error-banner", options]);
     app.byId("error-action").scrollIntoView = (options) => asked.push(["error-action", options]);
-    app.byId("card-alert").scrollIntoView = (options) => asked.push(["card-alert", options]);
+    app.byId("status-mirror").scrollIntoView = (options) => asked.push(["status-mirror", options]);
     await app.click("confirm-button");
-    assert.deepEqual(asked, [["card-alert", { block: "nearest" }]]);
+    assert.deepEqual(asked, [["status-mirror", { block: "nearest" }]]);
   } finally {
     app.stop();
   }

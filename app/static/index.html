@@ -29,9 +29,9 @@
 <dl id="record-rows"></dl>
 <p id="readback-text" data-testid="readback-text" lang="hi"></p>
 <p id="status-mirror" aria-hidden="true"></p>
-<p id="card-alert" data-testid="card-alert" role="alert" data-tone="warn" hidden></p>
-<button id="save-retry" data-testid="save-retry" type="button"><span>सही है, सेव कीजिए</span><small class="gloss" lang="en">Correct, save</small></button>
 <div id="decision-bar">
+<p id="card-alert" data-testid="card-alert" role="alert" data-tone="warn" hidden></p>
+<button id="save-retry" data-testid="save-retry" type="button"><span>फिर से सेव कीजिए</span><small class="gloss" lang="en">Save again</small></button>
 <button id="open-items" data-testid="open-items" type="button" hidden><span></span><small class="gloss" lang="en">Items to check</small></button>
 <button id="confirm-button" data-testid="confirm-button" type="button" hidden><span data-i18n="confirm.button">सही है, सेव कीजिए</span><small class="gloss" lang="en">Correct, save</small></button>
 </div>
@@ -75,6 +75,7 @@
 <section id="household-list" data-testid="household-list">
 <h2><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small></h2>
 <ul></ul>
+<div id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
 </section>
 <footer id="status-zone">
 <div id="status-pills">
@@ -99,7 +100,6 @@
 <p id="saved-empty" data-testid="saved-empty" data-i18n="saved.empty">अभी कोई रिकॉर्ड सेव नहीं हुआ। ऊपर बोलकर बताइए बटन दबाइए</p>
 <ul></ul>
 </section>
-<div id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
 </main>
 </body>
 </html>

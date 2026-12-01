@@ -60,7 +60,7 @@ FOCUS_JS = """() => {
 }""".replace("EDGE", str(EDGE_PX))
 # What the style sheet keeps between a control it has scrolled to and the bar: 24 px for the BP button, 8 for
 # the button that saves again. The least of it that the tests ask for is a little under that.
-AIR_PX = {"bp-fix-open": 20, "save-retry": 6}
+AIR_PX = {"bp-fix-open": 20}
 # How far the bar is made to reach over a control, or a control to sit under the bar's top edge, in the tests
 # that start from a control that is behind the bar.
 BEHIND_PX = 10
@@ -185,12 +185,6 @@ COVER_WITH_BAR_JS = """(id) => {
     rule.style.setProperty('padding-top', padding + 'px', 'important');
   }
 }""".replace("BEHIND", str(BEHIND_PX))
-# The page is scrolled so that the control stands in the window with its top just under the bar's top edge.
-STAND_UNDER_BAR_JS = """(id) => {
-  const el = document.getElementById(id);
-  const bar = document.getElementById('decision-bar').getBoundingClientRect();
-  window.scrollTo(0, el.getBoundingClientRect().top + scrollY - bar.top - BEHIND);
-}""".replace("BEHIND", str(BEHIND_PX))
 UNDER_BAR_JS = """(id) => {
   const box = document.getElementById(id).getBoundingClientRect();
   const bar = document.getElementById('decision-bar').getBoundingClientRect();
@@ -243,13 +237,23 @@ def test_the_bp_button_under_the_bar_is_scrolled_clear_of_it_when_it_takes_the_f
 
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
-def test_the_save_again_button_under_the_bar_is_scrolled_clear_of_it_when_it_takes_the_focus(
+def test_the_save_again_button_stands_in_the_bar_and_takes_the_focus_where_it_is(
     open_ui, base_url, width, height
 ):
+    """The button that tries a failed save again is part of the pinned bar now, so it can never be under it:
+    it takes the focus in the window, and the page does not move for it."""
     page = open_draft(open_ui, base_url, width, height)
     refuse_saves(page)
     page.locator("#confirm-button").click()
     expect(page.locator("#save-retry")).to_be_visible()
-    page.evaluate(STAND_UNDER_BAR_JS, "save-retry")
     page.wait_for_timeout(SETTLE_MS)
-    assert_scrolled_clear(page, "save-retry", width, height)
+    scroll = page.evaluate("() => scrollY")
+    page.locator("#save-retry").focus()
+    settled(page)
+    now = focused(page)
+    assert now is not None and now["id"] == "save-retry"
+    assert now["inBar"], "the button is not in the pinned bar"
+    assert not now["offscreen"], f"at {width}x{height} the button is out of the window: {now}"
+    assert page.evaluate("() => scrollY") == scroll, (
+        "the page moved for a button that is already in view"
+    )

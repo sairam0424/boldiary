@@ -16,6 +16,7 @@ import {
   withoutReadback,
 } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
+import { flashSavedVisit } from "./modules/saved-flash.js";
 import { statusKey } from "./modules/status-line.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
@@ -83,20 +84,16 @@ const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
   unsavedGuard.sync(model.draft !== null); // a draft that is not saved yet is never closed quietly
 };
-// A failed save stays in the alert region until the draft is edited, saved or dropped.
+// A failed save stays in the pinned bar, attached to Save, until the draft is edited, saved or dropped.
 const saveAlert = createSaveAlert({
-  show: () => {
-    // she is at the card, not at the top: the alert there is the one brought into view, and it goes first so
-    // that the banner, which says the same, is known to repeat it and takes the same way on
-    ui.showCardAlert(model.t("save.failed"), "error");
-    ui.showError(model.t("save.failed"));
-  },
+  show: () => ui.showCardAlert(model.t("save.failed"), "error"),
   clear: () => {
-    if ($("error-banner").textContent === model.t("save.failed"))
-      ui.showError("");
+    ui.showCardAlert("");
+    // a banner that carries the same words (the page writes none, but a stale one is no all-clear) goes too
+    if ($("error-banner").textContent === model.t("save.failed")) ui.showError("");
   },
 });
-// The card's alert goes wherever the failed-save alert goes: an edit, a new draft, a save or a cancel.
+// The bar's notice goes wherever the failed-save alert goes: an edit, a new draft, a save or a cancel.
 const clearSaveFeedback = () => {
   saveAlert.clear();
   ui.showCardAlert("");
@@ -677,6 +674,7 @@ function failSave(error) {
 }
 
 function finishSave() {
+  const saved = model.draft?.record?.beneficiary?.value;
   draftSeq += 1;
   clearSaveFeedback();
   if (session) session.close();
@@ -698,8 +696,10 @@ function finishSave() {
   ui.clearTypedBox();
   go("saved");
   ui.revealHouseholds();
-  ui.showToast(model.t("save.done"), undefined, undefined, "ok");
-  refreshLists();
+  // who was saved is told with it, so the confirmation never repeats the footer's "saved" word for word
+  const said = model.t("save.done");
+  ui.showToast(saved?.name ? `${said}: ${saved.name}` : said, undefined, undefined, "ok");
+  refreshLists().then(() => flashSavedVisit({ householdId: saved?.id }));
 }
 
 function onConfirmClick() {

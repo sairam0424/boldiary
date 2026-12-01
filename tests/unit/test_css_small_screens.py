@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from tests.helpers.page_markup import declared
+from tests.helpers.page_markup import STATIC, declared
 
 PHONE = "@media (max-width: 599px)"
 NARROW = "@media (max-width: 379px)"
@@ -68,8 +68,13 @@ def test_the_room_kept_for_the_bar_of_a_phone_no_taller_than_640px_is_the_bar() 
     assert int(match.group(1)) >= PHONE_BAR_PX, "the start value is less than the bar's real height"
 
 
-def test_the_toast_about_the_card_stands_above_the_bar_not_at_the_top() -> None:
-    place = declared('#toast[data-place="bar"]')
-    assert place.get("top") == "auto"
-    assert "var(--bar-h)" in place.get("bottom", "")
+def test_the_confirmation_of_a_save_stands_in_the_flow_and_a_hint_keeps_its_place_at_the_top() -> (
+    None
+):
+    saved = declared('#toast[data-tone="ok"]')
+    assert saved.get("position") == "static", "a confirmation is no layer over the page"
+    assert saved.get("transform") == "none" and saved.get("max-width") == "none"
     assert declared("#toast").get("top") == "var(--s3)", "a plain toast keeps its place at the top"
+    assert "data-place" not in (STATIC / "styles.css").read_text(encoding="utf-8"), (
+        "a failed save has no toast"
+    )

@@ -1,6 +1,6 @@
 // Drives the real page: a failed save, and a save the server refuses for a missing field, are written
-// inside the record card, directly above the buttons she pressed, and not only in the banner at the top
-// of a page that is two screens long. The top banner and the toast keep their ids, roles and text.
+// in the pinned bar, directly over the buttons she pressed, and nowhere else: the banner at the top of a page
+// that is two screens long does not repeat it, and no toast does. The ids, roles and text of the notice stay.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HINDI, RED_SIGN, recordOf, startApp } from "./support/app-harness.mjs";
@@ -44,11 +44,11 @@ async function typedReport(app) {
   await app.click("typed-submit");
 }
 
-// The element that holds the buttons of the card is the one after the alert.
-const cardParts = (app) => app.byId("record-card").children;
-const indexOfPart = (app, id) => cardParts(app).findIndex((part) => part.id === id || part.querySelector(`#${id}`));
+// The alert stands first in the bar that holds the buttons of the card.
+const barParts = (app) => app.byId("decision-bar").children;
+const indexOfPart = (app, id) => barParts(app).findIndex((part) => part.id === id);
 
-test("a failed save is written inside the card, above the buttons, and still in the top banner", async () => {
+test("a failed save is written in the pinned bar, over the buttons, and not in the top banner", async () => {
   const app = await startApp({ routes: routes(NOT_SAVED) });
   try {
     await typedReport(app);
@@ -59,13 +59,13 @@ test("a failed save is written inside the card, above the buttons, and still in 
     assert.equal(app.visible("card-alert"), true);
     assert.equal(app.byId("card-alert").getAttribute("role"), "alert");
     assert.equal(app.byId("card-alert").dataset.tone, "error");
-    assert.ok(app.byId("record-card").contains(app.byId("card-alert")), "the alert is outside the card");
+    assert.ok(app.byId("decision-bar").contains(app.byId("card-alert")), "the alert is outside the bar");
     assert.ok(
       indexOfPart(app, "card-alert") < indexOfPart(app, "confirm-button"),
       "the alert is not above the Save button",
     );
-    assert.equal(app.text("error-banner"), HINDI["save.failed"], "the banner at the top still says it");
-    assert.equal(app.visible("error-banner"), true);
+    assert.equal(app.visible("toast"), false, "no toast says it again");
+    assert.notEqual(app.text("error-banner"), HINDI["save.failed"], "the banner at the top does not repeat it");
     assert.equal(app.byId("error-banner").getAttribute("role"), "alert");
     assert.equal(app.visible("record-card"), true, "the draft stays on the screen");
   } finally {
@@ -73,12 +73,12 @@ test("a failed save is written inside the card, above the buttons, and still in 
   }
 });
 
-test("the alert is brought into view when the page can do that, and the page does not need it to", async () => {
+test("the last line of the record is brought above the taller bar when the page can do that, and the page does not need it to", async () => {
   const app = await startApp({ routes: routes(NOT_SAVED) });
   try {
     await typedReport(app);
     const asked = [];
-    app.byId("card-alert").scrollIntoView = (options) => asked.push(options);
+    app.byId("status-mirror").scrollIntoView = (options) => asked.push(options);
     await app.click("confirm-button");
     assert.deepEqual(asked, [{ block: "nearest" }]);
   } finally {
@@ -86,7 +86,7 @@ test("the alert is brought into view when the page can do that, and the page doe
   }
 });
 
-test("an edit takes the alert down from the card and from the banner", async () => {
+test("an edit takes the alert down from the bar", async () => {
   const app = await startApp({ routes: routes(NOT_SAVED) });
   try {
     await typedReport(app);
@@ -96,7 +96,7 @@ test("an edit takes the alert down from the card and from the banner", async () 
     await app.click("typed-submit");
     assert.equal(app.visible("card-alert"), false);
     assert.equal(app.text("card-alert"), "");
-    assert.equal(app.visible("error-banner"), false);
+    assert.notEqual(app.text("error-banner"), HINDI["save.failed"]);
   } finally {
     app.stop();
   }
@@ -113,7 +113,7 @@ test("a save that works the second time takes the alert down", async () => {
     assert.equal(app.state(), "saved");
     assert.equal(app.text("card-alert"), "");
     assert.equal(app.byId("card-alert").hidden, true);
-    assert.equal(app.visible("error-banner"), false);
+    assert.notEqual(app.text("error-banner"), HINDI["save.failed"]);
   } finally {
     app.stop();
   }

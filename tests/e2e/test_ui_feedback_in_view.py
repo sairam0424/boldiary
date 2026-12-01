@@ -74,18 +74,18 @@ def test_the_toast_stays_in_the_window_when_the_page_is_scrolled_down(open_ui, b
     expect(ui.page.locator("#toast")).to_be_in_viewport()
 
 
-def test_a_failed_save_is_written_in_the_card_next_to_save(open_ui, base_url):
+def test_a_failed_save_is_written_in_the_bar_next_to_save_and_once(open_ui, base_url):
     ui = open_ui(base_url)
     expect(ui.page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
     refuse_saves(ui.page)
-    # no red flag: with one the red banner keeps its place in the window and the card's alert may be below it
-    # (tests/e2e/test_ui_save_fail_banner.py); here nothing but the bar can stand between her and the alert
+    # no red flag here; with one the red banner keeps its place in the window (tests/e2e/test_ui_save_fail_banner.py)
     typed_report(ui.page, QUIET_REPORT)
     ui.page.locator("#confirm-button").click()
     alert = ui.page.locator("#card-alert")
     expect(alert).to_have_text(HI["save.failed"])
     expect(alert).to_be_in_viewport()
-    expect(ui.page.locator("#error-banner")).to_have_text(HI["save.failed"])
+    expect(ui.page.locator("#error-banner")).to_be_hidden()  # it is told once, in the bar
+    expect(ui.page.locator("#toast")).to_be_hidden()
     alert_box = alert.bounding_box()
     save_box = ui.page.locator("#confirm-button").bounding_box()
     assert alert_box is not None and save_box is not None

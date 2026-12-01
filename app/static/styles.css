@@ -102,6 +102,8 @@
   --i-info: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7.5h.01'/></svg>");
   --i-calendar: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/></svg>");
   --i-chevron: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><path d='M9 5l7 7-7 7'/></svg>");
+  --i-alert-circle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v6M12 16.6h.01'/></svg>");
+  --i-retry: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 12a8 8 0 0 1-14 5.3L4 15.5M4 20v-4.5h4.5M4 12a8 8 0 0 1 14-5.3L20 8.5M20 4v4.500h-4.500'/></svg>");
   --i-x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M6 6l12 12M18 6L6 18'/></svg>");
   --i-send: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'><path d='M4 12h15M13 6l6 6-6 6'/></svg>");
   --i-logo: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='black'><path fill-rule='evenodd' d='M12 0h24a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12H12A12 12 0 0 1 0 36V12A12 12 0 0 1 12 0zM24 9a5.5 5.5 0 0 0-5.5 5.5v8a5.5 5.5 0 0 0 11 0v-8A5.5 5.5 0 0 0 24 9zM13 22.5a1.5 1.5 0 0 1 3 0 8 8 0 0 0 16 0 1.5 1.5 0 0 1 3 0A11 11 0 0 1 25.5 33.400V37H30a1.5 1.5 0 0 1 0 3H18a1.5 1.5 0 0 1 0-3h4.5v-3.600A11 11 0 0 1 13 22.5z'/></svg>");
@@ -251,13 +253,15 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #error-action,
 #save-retry { display: none; justify-self: start; border-color: var(--notice-edge); background: var(--bg); color: var(--notice-fg); }
 #error-action { --icon: var(--i-keyboard); }
-#error-action[data-next="save"] { --icon: var(--i-check-circle); }
-#save-retry { --icon: var(--i-check-circle); scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
+#error-action[data-next="save"] { --icon: var(--i-retry); }
+#save-retry { --icon: var(--i-retry); }
 #error-banner[data-tone="error"]:not([hidden]) + #error-action,
 #card-alert[data-tone="error"]:not([hidden]) + #save-retry { display: inline-grid; }
 #error-action:hover:not(:disabled),
 #save-retry:hover:not(:disabled) { background: var(--surface); }
 #typed { display: grid; gap: var(--s2); }
+/* the button of a fault notice says "type" in the words of the box's label, one over the other: while it is up the box's label is not drawn (the box keeps its name, ui.js writes it as aria-label) */
+#capture:has(#error-banner[data-tone="error"]:not([hidden]) + #error-action[data-next="type"]) ~ #typed > label { display: none; }
 #typed label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
 #typed label > span { font-size: 18px; font-weight: 600; line-height: 1.5; }
 .typed-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
@@ -305,7 +309,6 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows > div,
 #record-rows .row-fix,
 #readback-text,
-#card-alert,
 #error-banner,
 #error-action,
 #status-mirror { scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
@@ -350,7 +353,8 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows > div[data-source="correction"] .quote { color: var(--ok-ink); }
 #record-rows > div[data-source="correction"] .source { border-color: var(--ok); color: var(--ok-ink); }
 #record-rows > div[data-source="correction"] .source::before { display: block; width: 1em; height: 1em; --icon: var(--i-pencil); }
-#record-rows > div.flash { outline: 3px solid var(--focus); outline-offset: 2px; animation: flash-fade 1.6s ease-out; }
+#record-rows > div.flash,
+#household-list .chip.flash { outline: 3px solid var(--focus); outline-offset: 2px; animation: flash-fade 1.6s ease-out; }
 @keyframes flash-fade {
   from { outline-color: var(--focus); }
   to { outline-color: transparent; }
@@ -361,6 +365,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #readback-text::before { margin-top: 0.3em; }
 #status-mirror { font-size: 18px; font-weight: 600; line-height: 1.5; }
 #card-alert { gap: var(--s3); border-width: 3px; font-size: 20px; }
+#card-alert[data-tone="error"] { font-weight: 700; --icon: var(--i-alert-circle); }
 
 /* decision bar */
 #decision-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); margin-inline: calc(var(--gutter) * -1); padding: var(--s3) var(--gutter); border-top: 2px solid var(--edge); background: var(--bg); box-shadow: var(--e2); }
@@ -369,6 +374,32 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #open-items > span { grid-column: 2; grid-row: 1; }
 #open-items > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); color: var(--amber-fg); }
 #open-items::before { grid-row: 1; }
+/* a failed save: its notice stands in the pinned bar over Save, with the one button that tries again. The open-items line gives way (the amber rows are still above) so the bar does not grow by more than the notice */
+#decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #open-items { display: none; }
+#decision-bar #save-retry { grid-template-columns: auto auto auto; min-height: 52px; border-width: 3px; font-size: 20px; }
+#save-retry > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); }
+#save-retry::before { grid-row: 1; }
+@media (max-width: 399px) {
+  #decision-bar #save-retry { padding-inline: var(--s3); font-size: 18px; }
+  #save-retry::before { margin-inline-end: var(--s2); }
+}
+
+/* from 800 px a failed save keeps the bar to one row: the notice, its button and Save, so the bar is no taller than a line of them */
+@media (min-width: 800px) {
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { flex-wrap: nowrap; padding-block: var(--s2); }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button { flex: 0 0 15rem; }
+  #decision-bar #card-alert[data-tone="error"] { padding: var(--s2) var(--s3); font-size: 18px; line-height: 1.4; }
+  #decision-bar #save-retry { grid-template-columns: auto minmax(0, auto); min-height: 66px; }
+  #save-retry > .gloss { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
+  #save-retry::before { grid-row: 1 / span 2; }
+}
+/* a window no taller than 560 px keeps the failed bar to its own short height: Save stacks its words and the padding is the short screen's */
+@media (min-width: 800px) and (max-height: 560px) {
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { padding-block: 6px; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button { grid-template-columns: auto minmax(0, auto); min-height: 60px; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button > .gloss { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
+  #decision-bar #card-alert[data-tone="error"] { padding-block: 6px; }
+}
 
 /* BP panel: sheet or side panel */
 #numeric-fix { position: fixed; right: 0; bottom: 0; left: 0; z-index: 30; max-height: 100%; overflow-y: auto; padding: var(--s4) var(--gutter) var(--s5); border-top: 2px solid var(--edge); border-radius: var(--r3) var(--r3) 0 0; background: var(--bg); box-shadow: var(--e3); }
@@ -467,9 +498,10 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 #engine-status p { margin: 0; }
 #honesty { display: grid; gap: var(--s1); font-size: 16px; font-weight: 500; line-height: 1.5; }
 #toast { position: fixed; top: var(--s3); left: 50%; z-index: 40; width: max-content; max-width: min(32rem, 92vw); box-shadow: var(--e3); transform: translateX(-50%); }
-#toast[data-tone="ok"] { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); --icon: var(--i-check-circle); }
-/* a toast about the card (a failed save with a danger banner up, so that the card's own alert is below the fold) stands above the pinned bar, where she pressed Save, and never over the banner at the top */
-#toast[data-place="bar"] { top: auto; bottom: calc(var(--bar-h) + var(--s3)); }
+/* the confirmation of a save is not a layer: it stands in the flow under the households, where she looks after a save, covers nothing, and goes by itself */
+#toast[data-tone="ok"] { position: static; width: auto; max-width: none; margin-top: var(--s3); border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); box-shadow: none; transform: none; --icon: var(--i-check-circle); }
+/* a hint at the top of the window leaves the households' heading below it when the page is scrolled to them */
+body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-margin-top: 76px; }
 
 /* narrow phones: the header of a row (mark, label, source, BP button) gives back some room, and below 380 px the BP row's source (the word "सुधार") takes the line under the heard words, so the label is never hidden behind it and the BP button stays on the header line, above its value */
 @media (max-width: 419px) {
@@ -518,6 +550,9 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
   #decision-bar { flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--s4); }
   #open-items { margin-inline-end: auto; }
   #confirm-button { flex: 1 1 18rem; max-width: 26rem; }
+  #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { flex-wrap: wrap; }
+  #card-alert { flex: 1 1 18rem; }
+  #save-retry { flex: 0 0 auto; }
   .typed-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   #typed-submit { min-height: 66px; }
   #workbench { padding: var(--s4) var(--s5); gap: var(--s4); }
