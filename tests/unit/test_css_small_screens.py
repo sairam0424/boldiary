@@ -1,7 +1,8 @@
 """The offline notice, the BP row's header and the BP sheet on a small screen, read from the style sheet as data.
 
-Below 600 px the offline notice has a row of its own under the title (empty while the line is online), and from
-600 px it floats beside the title. On a narrow phone the source of the BP row takes the line under the heard
+Below 600 px the offline notice has a slot of its own under the title (22 px, so that the band between the
+title and the card is no more than 40 px while the line is online; the notice hangs over the gap and the blank
+top of the card when it shows), and from 600 px it floats beside the title. On a narrow phone the source of the BP row takes the line under the heard
 words and the BP button stays on the header line. In a short wide window (a phone on its side) the BP sheet is
 one strip, so the banner above it stays in view. The browser checks are tests/e2e/test_ui_notice_clear.py and
 tests/e2e/test_ui_layout_missing_first.py.
@@ -18,15 +19,29 @@ NARROW = "@media (max-width: 379px)"
 SHORT_LANDSCAPE = "@media (max-height: 560px) and (min-width: 600px) and (max-width: 999px)"
 
 
-def test_the_offline_notice_has_a_row_of_its_own_below_600px_and_floats_beside_the_title_above() -> (
-    None
-):
+BAND_PX = 40  # the blank band between the title and the card while the line is online (R3-4)
+MAIN_GAP_PX = 16  # the grid gap of the page, between the title's row and the card
+ROW_GAP_PX = 4  # --s1, between the title and the slot
+
+
+def test_the_offline_notice_has_a_slot_below_600px_and_floats_beside_the_title_above() -> None:
     assert declared("#net-banner").get("position") == "absolute"
-    assert declared("#net-banner", PHONE).get("position") == "static"
+    notice = declared("#net-banner", PHONE)
+    assert notice.get("position") == "relative", (
+        "it takes no room of its own: it hangs over the slot's end"
+    )
+    assert int(notice.get("z-index", "0")) >= 1, "and is drawn over what follows"
     topbar = declared("#topbar", PHONE)
     assert topbar.get("display") == "grid"
-    assert re.fullmatch(r"auto minmax\(\d+px, auto\)", topbar.get("grid-template-rows", ""))
-    assert "left" not in declared("#net-banner", PHONE), "the notice is not placed over the title"
+    match = re.fullmatch(r"auto (\d+)px", topbar.get("grid-template-rows", ""))
+    assert match, topbar.get("grid-template-rows")
+    assert topbar.get("row-gap") == "var(--s1)", (
+        "the notice keeps 4 px from the last line of the title"
+    )
+    assert int(match.group(1)) + ROW_GAP_PX + MAIN_GAP_PX <= BAND_PX, (
+        "a dead band between the title and the card"
+    )
+    assert "left" not in notice, "the notice is not placed over the title"
 
 
 def test_on_a_narrow_phone_the_source_of_the_bp_row_takes_the_line_under_the_heard_words() -> None:

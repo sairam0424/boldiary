@@ -14,6 +14,8 @@
   --surface: #F5F5F5;
   --target: 48px;
   --canvas: #F3F5F2;
+  --halo-near: rgba(27, 94, 32, 0.12); /* two faint rings round the ready orb, under the solid one */
+  --halo-far: rgba(27, 94, 32, 0.06);
   --ok-bg: #E6F1E7;
   --ok-ink: #14471A;
   --edge: #6B6B6B; /* borders of cards, rows, buttons and inputs: 5.3 to 1 on white, 4.9 to 1 on --canvas (3 to 1 is the floor) */
@@ -104,6 +106,7 @@
   --i-chevron: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><path d='M9 5l7 7-7 7'/></svg>");
   --i-alert-circle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v6M12 16.6h.01'/></svg>");
   --i-retry: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 12a8 8 0 0 1-14 5.3L4 15.5M4 20v-4.5h4.5M4 12a8 8 0 0 1 14-5.3L20 8.5M20 4v4.500h-4.500'/></svg>");
+  --i-home: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11.5L12 4l9 7.5'/><path d='M5.500 10v10h13V10M10 20v-5.500h4V20'/></svg>");
   --i-x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M6 6l12 12M18 6L6 18'/></svg>");
   --i-send: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'><path d='M4 12h15M13 6l6 6-6 6'/></svg>");
   --i-logo: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='black'><path fill-rule='evenodd' d='M12 0h24a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12H12A12 12 0 0 1 0 36V12A12 12 0 0 1 12 0zM24 9a5.5 5.5 0 0 0-5.5 5.5v8a5.5 5.5 0 0 0 11 0v-8A5.5 5.5 0 0 0 24 9zM13 22.5a1.5 1.5 0 0 1 3 0 8 8 0 0 0 16 0 1.5 1.5 0 0 1 3 0A11 11 0 0 1 25.5 33.400V37H30a1.5 1.5 0 0 1 0 3H18a1.5 1.5 0 0 1 0-3h4.5v-3.600A11 11 0 0 1 13 22.5z'/></svg>");
@@ -153,6 +156,8 @@ p { margin: 0; }
 #offline-ok::before,
 #mic-reason::before,
 #household-list li button::after,
+#household-list li button::before,
+#open-items::after,
 #topbar h1::before,
 #saved-list li .meta[data-missing]::before { content: ""; flex: none; display: block; width: 1.25em; height: 1.25em; background: currentcolor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 
@@ -206,10 +211,16 @@ h1 > * { grid-column: 2; }
 /* one notice family, never red or amber */
 #net-banner, #error-banner, #card-alert, #toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border: 2px solid var(--notice-edge); border-radius: var(--r2); background: var(--notice-bg); color: var(--notice-fg); font-size: 18px; font-weight: 600; line-height: 1.5; --icon: var(--i-info); }
 #net-banner { position: absolute; top: 0; right: 0; left: 56px; z-index: 8; padding: var(--s2) var(--s3); line-height: 1.4; --icon: var(--i-wifi-off); }
-/* below 600 px the notice has a row of its own under the title, as tall as two lines of it, empty while the line is online: showing it moves nothing and covers nothing */
+/* below 600 px the notice has a slot of 18 px under the title, 4 px below its last line (the gap and the card's own padding below it make up the rest): it is taller than that, so it hangs over the gap and the blank top of the card (the orb starts 39 px under the slot), and showing it moves nothing and covers no text */
 @media (max-width: 599px) {
-  #topbar { display: grid; grid-template-rows: auto minmax(72px, auto); row-gap: var(--s1); align-items: start; }
-  #net-banner { position: static; z-index: auto; }
+  #topbar { display: grid; grid-template-rows: auto 18px; row-gap: var(--s1); align-items: start; }
+  #net-banner { position: relative; inset: auto; z-index: 8; }
+  /* a draft has the red banner right under the title, with words in its head: the notice keeps the two lines of room it always had there */
+  body:has(#record-card:not([hidden])) #topbar { grid-template-rows: auto minmax(72px, auto); }
+}
+/* two lines of it at 320 px: 16 px, so that it stays above the orb */
+@media (max-width: 359px) {
+  #net-banner { padding-block: var(--s1); font-size: 16px; line-height: 1.35; }
 }
 
 /* the stage */
@@ -219,7 +230,7 @@ h1 > * { grid-column: 2; }
 #mic-button > span,
 #mic-button > .gloss { position: relative; z-index: 1; grid-column: 1; }
 #mic-button > .gloss { grid-row: 2; }
-#mic-button::before { content: ""; position: absolute; top: var(--s2); left: 50%; grid-column: auto; grid-row: auto; width: var(--orb); height: var(--orb); margin: 0 0 0 calc(var(--orb) / -2); border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 6px var(--bg), 0 0 0 9px var(--ok); transition: background-color 0.12s ease; }
+#mic-button::before { content: ""; position: absolute; top: var(--s2); left: 50%; grid-column: auto; grid-row: auto; width: var(--orb); height: var(--orb); margin: 0 0 0 calc(var(--orb) / -2); border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 6px var(--bg), 0 0 0 9px var(--ok), 0 0 0 15px var(--halo-near), 0 0 0 22px var(--halo-far); transition: background-color 0.12s ease; }
 #mic-button::after { position: absolute; top: calc(var(--s2) + var(--orb) / 4); left: 50%; width: calc(var(--orb) / 2); height: calc(var(--orb) / 2); margin-left: calc(var(--orb) / -4); color: var(--bg); --icon: var(--i-mic); }
 #mic-button:hover:not(:disabled) { background: transparent; }
 #mic-button:hover:not(:disabled)::before { background: var(--ok-ink); }
@@ -369,11 +380,16 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 
 /* decision bar */
 #decision-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); margin-inline: calc(var(--gutter) * -1); padding: var(--s3) var(--gutter); border-top: 2px solid var(--edge); background: var(--bg); box-shadow: var(--e2); }
-#open-items { --icon: var(--i-question); min-height: 48px; border: 2px dashed var(--amber-border); background: var(--amber-bg); color: var(--amber-fg); font-size: 18px; font-weight: 700; grid-template-columns: auto auto auto; }
+#open-items { --icon: var(--i-question); min-height: 48px; border: 2px dashed var(--amber-border); background: var(--amber-bg); color: var(--amber-fg); font-size: 18px; font-weight: 700; grid-template-columns: auto auto auto auto; }
 #open-items:hover:not(:disabled) { background: var(--amber-bg); }
 #open-items > span { grid-column: 2; grid-row: 1; }
 #open-items > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); color: var(--amber-fg); }
 #open-items::before { grid-row: 1; }
+#open-items::after { grid-column: 4; grid-row: 1; margin-inline-start: var(--s2); --icon: var(--i-chevron); }
+/* the line is as wide as a 320 px phone allows with its words and gloss: there the chevron is left out rather than wrap the line and grow the bar */
+@media (max-width: 379px) {
+  #open-items::after { display: none; }
+}
 /* a failed save: its notice stands in the pinned bar over Save, with the one button that tries again. The open-items line gives way (the amber rows are still above) so the bar does not grow by more than the notice */
 #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #open-items { display: none; }
 #decision-bar #save-retry { grid-template-columns: auto auto auto; min-height: 52px; border-width: 3px; font-size: 20px; }
@@ -446,18 +462,26 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
   column-gap: var(--s3);
   width: 100%;
   min-height: 72px;
-  padding: var(--s3) 48px var(--s3) var(--s4);
+  padding: var(--s3) 48px var(--s3) 52px;
   border: 1px solid var(--edge);
   border-left: 4px solid var(--edge);
   background: var(--bg);
   box-shadow: var(--e1);
   text-align: left;
 }
+#household-list li button::before { position: absolute; top: 50%; left: var(--s3); grid-column: auto; grid-row: auto; width: 24px; height: 24px; margin: -12px 0 0; color: var(--muted); --icon: var(--i-home); }
+#household-list li button[aria-pressed="true"]::before { color: var(--ok-ink); }
 #household-list li button > :nth-child(1) { grid-column: 1; grid-row: 1; font-size: 22px; font-weight: 600; line-height: 1.5; }
 #household-list li button > :nth-child(2) { grid-column: 1; grid-row: 2; font-size: 18px; font-weight: 500; line-height: 1.5; color: var(--muted); }
 #household-list li button > :nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
 #household-list li button > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; margin-top: var(--s1); }
 #household-list li button::after { position: absolute; top: 50%; right: var(--s3); width: 24px; height: 24px; margin-top: -12px; color: var(--edge); --icon: var(--i-chevron); }
+/* a phone: a household whose visit is done puts its chips on a line of their own, so that its name keeps the width it needs */
+@media (max-width: 599px) {
+  #household-list li button:has(> .chip[data-kind="done"]) > .chip { grid-row: 3; margin-top: var(--s1); }
+  #household-list li button:has(> .chip[data-kind="done"]) > .chip:nth-child(3) { grid-column: 1; justify-self: start; }
+  #household-list li button:has(> .chip[data-kind="done"]) > .chip:nth-child(4) { grid-column: 2; justify-self: end; }
+}
 #household-list li button[aria-pressed="true"] { border: 3px solid var(--ok); border-left-width: 6px; background: var(--ok-bg); color: var(--fg); }
 #household-list li button[aria-pressed="true"]::after { color: var(--ok); --icon: var(--i-check-circle); width: 28px; height: 28px; margin-top: -14px; }
 
@@ -639,6 +663,18 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   :root { --gutter: 32px; }
 }
 
+/* a laptop window shorter than the plain idle page (848 px): the idle page, the saved list included, fits in the window, so the two lines under the status strip are not cut at its edge */
+@media (min-width: 1000px) and (max-height: 860px) {
+  main:has(#record-card[hidden]) { row-gap: var(--s2); padding-block: var(--s2) var(--s3); }
+  #topbar h1 > .gloss { grid-column: 3; grid-row: 1; align-self: end; padding-bottom: var(--s1); }
+  #topbar h1 { grid-template-columns: auto auto minmax(0, 1fr); column-gap: var(--s3); }
+  #topbar h1::before { grid-row: 1; }
+  #topbar { min-height: 48px; }
+  #honesty { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s5); }
+  #saved-list:has(> #saved-empty:not([hidden])) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); }
+  #saved-list:has(> #saved-empty:not([hidden])) h2 { margin: 0; }
+}
+
 /* short screens */
 @media (max-height: 560px) and (min-width: 600px) {
   :root { --gutter: 16px; --bar-h: max(72px, var(--bar-live, 0px)); }
@@ -659,8 +695,7 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #record-rows > div { padding-block: var(--s2); }
   #record-rows { gap: var(--s2); }
   #confirm-button { min-height: 52px; }
-  #confirm-button,
-  #open-items { grid-template-columns: auto auto auto; }
+  #confirm-button { grid-template-columns: auto auto auto; }
   #confirm-button > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); }
   #decision-bar { padding-block: 6px; }
 }
