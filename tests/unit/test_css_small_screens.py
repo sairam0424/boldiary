@@ -48,15 +48,17 @@ def test_the_bp_sheet_is_a_strip_under_the_banner_in_a_short_wide_window() -> No
 PHONE_600_TALL = "@media (max-width: 599px) and (max-height: 600px)"
 PHONE_640_TALL = "@media (max-width: 599px) and (max-height: 640px)"
 BANNER_TITLE_FLOOR_PX = 28  # the banner's title is never smaller than this (AC6)
-PHONE_BAR_PX = 145  # the pinned bar of a phone no taller than 640 px
+PHONE_BAR_PX = 141  # the pinned bar of a phone no taller than 640 px
 
 
 def test_a_short_phone_tightens_the_banner_and_keeps_its_title_at_its_floor() -> None:
     title = declared(".danger-head strong", PHONE_600_TALL)
     assert int(title["font-size"].removesuffix("px")) >= BANNER_TITLE_FLOOR_PX
     assert declared(".danger-head", PHONE_600_TALL).get("padding-block") == "var(--s2)"
-    assert declared(".danger-body", PHONE_600_TALL).get("padding-block") == "var(--s2)"
     assert "line-height" not in title, "a Devanagari title keeps its 1.5 line height"
+    assert declared(".danger-body", PHONE_600_TALL) == {}, (
+        "the body keeps its padding: the banner keeps at least the area of the plain page's (260 px tall at 320 px)"
+    )
 
 
 def test_the_room_kept_for_the_bar_of_a_phone_no_taller_than_640px_is_the_bar() -> None:
