@@ -203,7 +203,11 @@ h1 > * { grid-column: 2; }
 /* one notice family, never red or amber */
 #net-banner, #error-banner, #card-alert, #toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border: 2px solid var(--notice-edge); border-radius: var(--r2); background: var(--notice-bg); color: var(--notice-fg); font-size: 18px; font-weight: 600; line-height: 1.5; --icon: var(--i-info); }
 #net-banner { position: absolute; top: 0; right: 0; left: 56px; z-index: 8; padding: var(--s2) var(--s3); line-height: 1.4; --icon: var(--i-wifi-off); }
-@media (max-width: 359px) { #net-banner { left: 0; } }
+/* below 600 px the notice has a row of its own under the title, as tall as two lines of it, empty while the line is online: showing it moves nothing and covers nothing */
+@media (max-width: 599px) {
+  #topbar { display: grid; grid-template-rows: auto minmax(72px, auto); row-gap: var(--s1); align-items: start; }
+  #net-banner { position: static; z-index: auto; }
+}
 
 /* the stage */
 #workbench { display: grid; gap: var(--s4); padding: var(--s4); border: 1px solid var(--edge); border-radius: var(--r3); background: var(--bg); box-shadow: var(--e1); }

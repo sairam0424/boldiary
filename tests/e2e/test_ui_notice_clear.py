@@ -1,0 +1,131 @@
+"""The offline notice never covers a word of the page, and showing it moves nothing.
+
+At a phone width the notice used to be drawn over the title and its English line. It now has a slot of its
+own that is always there (empty while the line is online), so the page does not move when the notice comes
+and goes, and from a tablet up it stands right of the title. Checked from 320 to 1440 px wide, on the idle
+page and with a draft open, by the boxes of every word on the page. Typed flow only: it needs no speech
+engine.
+
+The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
+browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+pytestmark = pytest.mark.e2e
+
+HI = json.loads(
+    (Path(__file__).resolve().parents[2] / "app/static/i18n/hi.json").read_text(encoding="utf-8")
+)
+HOUSEHOLDS = 6
+DRAFT_WAIT_MS = 30_000
+# What the recogniser heard in a real take: the BP is missing and "तेज सिर दर्द" is a danger sign.
+SENTENCE = "लक्ष्मी देवी की आज एनसी जांच की पी एक सौ पचास पाता सौ है तेज सिर दर्द है"
+MOVED_PX = 1
+OVERLAP_PX = 1
+
+IDLE_SIZES = [
+    pytest.param(w, 900, id=f"{w}x900")
+    for w in (320, 360, 390, 430, 520, 599, 600, 700, 800, 853, 1000, 1280, 1440)
+] + [pytest.param(853, 480, id="853x480")]
+DRAFT_SIZES = [
+    pytest.param(w, h, id=f"{w}x{h}")
+    for w, h in ((320, 568), (390, 844), (600, 900), (853, 480), (1280, 720))
+]
+
+# Every word on the page that is on screen, outside the notice, whose box meets the notice's box.
+COVERED_WORDS_JS = """() => {
+  const notice = document.getElementById('net-banner');
+  const box = notice.getBoundingClientRect();
+  const hits = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.data.trim() || notice.contains(node)) continue;
+    const owner = node.parentElement;
+    if (!owner || owner.closest('[hidden]') || getComputedStyle(owner).visibility === 'hidden') continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      if (r.width < 2 || r.height < 2) continue;
+      const across = Math.min(r.right, box.right) - Math.max(r.left, box.left);
+      const down = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+      if (across > OVERLAP && down > OVERLAP) hits.push(node.data.trim().slice(0, 40));
+    }
+  }
+  return hits;
+}""".replace("OVERLAP", str(OVERLAP_PX))
+# Where every element outside the notice is, so the same call before and after shows what moved.
+POSITIONS_JS = """() => {
+  const notice = document.getElementById('net-banner');
+  return [...document.body.querySelectorAll('*')].map((el) => {
+    if (notice.contains(el) || el.getClientRects().length === 0) return null;
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top];
+  });
+}"""
+
+
+def open_idle(open_ui, base_url: str, width: int, height: int) -> Page:
+    page = open_ui(base_url).page
+    page.set_viewport_size({"width": width, "height": height})
+    expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
+    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    return page
+
+
+def open_draft(open_ui, base_url: str, width: int, height: int) -> Page:
+    page = open_idle(open_ui, base_url, width, height)
+    page.locator("#typed-input").fill(SENTENCE)
+    page.locator("#typed-submit").click()
+    expect(page.locator("#record-card")).to_be_visible()
+    expect(page.locator("#danger-banner")).to_be_visible(timeout=DRAFT_WAIT_MS)
+    return page
+
+
+def go_offline_at_the_top(page: Page) -> list[list[float] | None]:
+    """The notice shown the way the page shows it: the browser goes offline. Returns the boxes before."""
+    page.evaluate("window.scrollTo(0, 0)")
+    before: list[list[float] | None] = page.evaluate(POSITIONS_JS)
+    page.context.set_offline(True)
+    expect(page.locator("#net-banner")).to_be_visible()
+    return before
+
+
+def assert_clear(page: Page, before: list[list[float] | None]) -> None:
+    notice = page.locator("#net-banner")
+    expect(notice).to_have_text(HI["net.offline"])
+    assert notice.get_attribute("role") == "status"
+    covered = page.evaluate(COVERED_WORDS_JS)
+    assert covered == [], f"the offline notice is drawn over: {covered}"
+    after: list[list[float] | None] = page.evaluate(POSITIONS_JS)
+    assert len(before) == len(after)
+    moved = [
+        index
+        for index, (was, now) in enumerate(zip(before, after, strict=True))
+        if was is not None
+        and now is not None
+        and max(abs(a - b) for a, b in zip(was, now, strict=True)) > MOVED_PX
+    ]
+    assert moved == [], f"{len(moved)} element(s) moved when the notice appeared"
+
+
+@pytest.mark.parametrize(("width", "height"), IDLE_SIZES)
+def test_the_offline_notice_covers_no_word_and_moves_nothing_on_the_idle_page(
+    open_ui, base_url, width, height
+):
+    page = open_idle(open_ui, base_url, width, height)
+    assert_clear(page, go_offline_at_the_top(page))
+
+
+@pytest.mark.parametrize(("width", "height"), DRAFT_SIZES)
+def test_the_offline_notice_covers_no_word_and_moves_nothing_with_a_draft_open(
+    open_ui, base_url, width, height
+):
+    page = open_draft(open_ui, base_url, width, height)
+    assert_clear(page, go_offline_at_the_top(page))

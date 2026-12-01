@@ -1,0 +1,29 @@
+"""The offline notice, the BP row's header and the BP sheet on a small screen, read from the style sheet as data.
+
+Below 600 px the offline notice has a row of its own under the title (empty while the line is online), and from
+600 px it floats beside the title. On a narrow phone the source of the BP row takes the line under the heard
+words and the BP button stays on the header line. In a short wide window (a phone on its side) the BP sheet is
+one strip, so the banner above it stays in view. The browser checks are tests/e2e/test_ui_notice_clear.py and
+tests/e2e/test_ui_layout_missing_first.py.
+"""
+
+from __future__ import annotations
+
+import re
+
+from tests.helpers.page_markup import declared
+
+PHONE = "@media (max-width: 599px)"
+NARROW = "@media (max-width: 379px)"
+SHORT_LANDSCAPE = "@media (max-height: 560px) and (min-width: 600px) and (max-width: 999px)"
+
+
+def test_the_offline_notice_has_a_row_of_its_own_below_600px_and_floats_beside_the_title_above() -> (
+    None
+):
+    assert declared("#net-banner").get("position") == "absolute"
+    assert declared("#net-banner", PHONE).get("position") == "static"
+    topbar = declared("#topbar", PHONE)
+    assert topbar.get("display") == "grid"
+    assert re.fullmatch(r"auto minmax\(\d+px, auto\)", topbar.get("grid-template-rows", ""))
+    assert "left" not in declared("#net-banner", PHONE), "the notice is not placed over the title"
