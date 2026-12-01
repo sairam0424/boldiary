@@ -736,8 +736,8 @@ export function showCardAlert(text, tone = "warn") {
   alert.textContent = text || "";
   alert.hidden = !text;
   syncFault();
-  if (text && typeof alert.scrollIntoView === "function")
-    alert.scrollIntoView({ block: "nearest" });
+  if (text)
+    scrollKeepingDangerBanner(() => scrollInto(alert, { block: "nearest" }));
   if (text && tone === FAULT_TONE) {
     // The button that saves again wears the words the Save button has now (the markup's own are the default
     // only), and stands right below the alert (the style sheet shows it with the alert), so it is brought

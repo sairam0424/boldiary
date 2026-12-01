@@ -19,6 +19,7 @@ LAXMI = "लक्ष्मी देवी"
 REPORT = (
     "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 )
+QUIET_REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ बीस बटा अस्सी है।"
 HOUSEHOLDS = 6
 AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
@@ -41,9 +42,9 @@ def refuse_saves(page: Page) -> None:
     page.route("**/api/visits", answer)
 
 
-def typed_report(page: Page) -> None:
+def typed_report(page: Page, text: str = REPORT) -> None:
     page.locator("#household-list li[data-id]", has_text=LAXMI).locator("button").click()
-    page.locator("#typed-input").fill(REPORT)
+    page.locator("#typed-input").fill(text)
     page.locator("#typed-submit").click()
     expect(page.locator("#record-card")).to_be_visible()
     expect(page.locator("#status")).to_have_attribute(
@@ -77,7 +78,9 @@ def test_a_failed_save_is_written_in_the_card_next_to_save(open_ui, base_url):
     ui = open_ui(base_url)
     expect(ui.page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
     refuse_saves(ui.page)
-    typed_report(ui.page)
+    # no red flag: with one the red banner keeps its place in the window and the card's alert may be below it
+    # (tests/e2e/test_ui_save_fail_banner.py); here nothing but the bar can stand between her and the alert
+    typed_report(ui.page, QUIET_REPORT)
     ui.page.locator("#confirm-button").click()
     alert = ui.page.locator("#card-alert")
     expect(alert).to_have_text(HI["save.failed"])

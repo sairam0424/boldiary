@@ -220,7 +220,9 @@ def test_a_failed_save_has_a_save_again_button_in_the_card_and_it_works(open_ui,
     ui = open_sized(open_ui, base_url, size)
     page = ui.page
     bodies = scripted_saves(page, ["fail", "ok"])
-    typed_report(page)
+    # no red flag: with one the red banner keeps its place in the window and the card's alert may be below it
+    # (tests/e2e/test_ui_save_fail_banner.py); here nothing but the bar can stand between her and the button
+    typed_report(page, REPORT_WITHOUT_RED_FLAG)
     expect(page.locator("#save-retry")).to_be_hidden()
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
