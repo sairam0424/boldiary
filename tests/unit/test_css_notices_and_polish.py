@@ -1,0 +1,154 @@
+"""The failed-save notice in the bar, the confirmation of a save, the one ring, the idle fit and the hero, read from
+the style sheet and the markup as data. The browser checks are tests/e2e/test_ui_state_notices.py,
+tests/e2e/test_ui_idle_fit.py and tests/e2e/test_ui_one_ring.py.
+"""
+
+from __future__ import annotations
+
+import re
+
+from tests.helpers.page_markup import STATIC, declared, parse_page, style_rules
+
+CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
+FAILED = '#decision-bar:has(#card-alert[data-tone="error"]:not([hidden]))'
+LAPTOP_THAT_IS_SHORT = "@media (min-width: 1000px) and (max-height: 860px)"
+ICON_RULE = next(
+    rule
+    for rule in style_rules()
+    if rule[0] is None and rule[2].get("-webkit-mask", "").startswith("var(--icon)")
+)
+
+
+def _tokens(name: str) -> str:
+    return declared(":root").get(name, "")
+
+
+# ---- the failed save in the bar ----
+
+
+def test_a_failed_save_has_its_own_icon_never_the_info_i_or_the_red_triangle() -> None:
+    icon = declared('#card-alert[data-tone="error"]').get("--icon")
+    assert icon == "var(--i-alert-circle)"
+    assert icon not in (declared("#card-alert").get("--icon"), "var(--i-info)", "var(--i-triangle)")
+    assert _tokens("--i-alert-circle").startswith('url("data:image/svg+xml,<svg')
+    # the circle holds a bar and a dot (an exclamation), not the info "i" (a dot over a bar)
+    assert "M12 7v6M12 16.6h.01" in _tokens("--i-alert-circle")
+
+
+def test_the_failed_save_notice_is_heavy_in_the_notice_colours_and_never_red_or_amber() -> None:
+    for _, selectors, body in style_rules():
+        if any(
+            selector.startswith(("#card-alert", "#save-retry", "#decision-bar #card-alert"))
+            for selector in selectors
+        ):
+            used = " ".join(body.values())
+            assert "--danger" not in used and "--amber" not in used, (selectors, body)
+    assert declared("#card-alert").get("border-width") == "3px"
+    assert declared("#decision-bar #save-retry").get("border-width") == "3px"
+    assert declared("#save-retry").get("border-color") == "var(--notice-edge)"
+
+
+def test_the_notice_and_its_button_stand_in_the_bar_and_the_open_items_line_gives_way() -> None:
+    page = parse_page()
+    bar = page.by_id("decision-bar")
+    assert [child.attrs.get("id") for child in bar.children][:2] == ["card-alert", "save-retry"]
+    assert declared(f"{FAILED} #open-items").get("display") == "none"
+
+
+def test_the_retry_button_is_a_target_of_at_least_52px_in_the_bar() -> None:
+    assert declared("#decision-bar #save-retry").get("min-height") == "52px"
+    assert (
+        declared("#decision-bar #save-retry", "@media (min-width: 800px)").get("min-height")
+        == "66px"
+    )
+
+
+def test_from_800px_the_failed_bar_is_one_row_so_that_it_is_no_taller_than_a_line_of_them() -> None:
+    wide = "@media (min-width: 800px)"
+    assert declared(FAILED, wide).get("flex-wrap") == "nowrap"
+    assert declared(f"{FAILED} #confirm-button", wide).get("flex") == "0 0 15rem"
+    assert declared(FAILED, wide).get("padding-block") == "var(--s2)"
+
+
+# ---- the confirmation of a save ----
+
+
+def test_the_confirmation_of_a_save_is_a_green_check_in_the_flow() -> None:
+    saved = declared('#toast[data-tone="ok"]')
+    assert saved.get("--icon") == "var(--i-check-circle)"
+    assert saved.get("position") == "static"
+    assert "var(--ok" in saved.get("border-color", "") and "--danger" not in " ".join(
+        saved.values()
+    )
+    assert (
+        declared("#household-list .chip.flash", None)
+        .get("outline", "")
+        .startswith("3px solid var(--focus)")
+    )
+
+
+def test_a_hint_at_the_top_leaves_the_households_heading_below_it() -> None:
+    rule = declared('body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list')
+    assert rule.get("scroll-margin-top") == "76px"
+
+
+# ---- one ring ----
+
+
+def test_a_row_whose_button_has_the_keyboard_focus_shows_the_focus_ring_alone() -> None:
+    rule = declared("#record-rows > div.flash:has(:focus-visible)")
+    assert rule.get("outline") == "none" and rule.get("animation") == "none"
+    ring = declared(":focus-visible")
+    assert ring.get("outline") == "3px solid var(--focus)"
+    assert declared(":root").get("--focus") == "#0B57D0"
+
+
+# ---- the fault states do not print twice ----
+
+
+def test_the_typed_label_is_not_drawn_while_the_typing_button_says_the_same_words() -> None:
+    selector = (
+        '#capture:has(#error-banner[data-tone="error"]:not([hidden]) + #error-action[data-next="type"])'
+        " ~ #typed > label"
+    )
+    assert declared(selector).get("display") == "none"
+    assert parse_page().by_id("typed").children[0].tag == "label", (
+        "the label is still in the page for a screen reader"
+    )
+
+
+# ---- idle fit and the hero ----
+
+
+def test_a_laptop_window_shorter_than_the_plain_page_fits_the_idle_page() -> None:
+    saved = declared("#saved-list:has(> #saved-empty:not([hidden]))", LAPTOP_THAT_IS_SHORT)
+    assert saved.get("display") == "flex"
+    assert (
+        declared("#honesty", LAPTOP_THAT_IS_SHORT).get("grid-template-columns")
+        == "auto minmax(0, 1fr)"
+    )
+    assert (
+        declared("main:has(#record-card[hidden])", LAPTOP_THAT_IS_SHORT).get("row-gap")
+        == "var(--s2)"
+    )
+
+
+def test_the_orb_has_a_faint_halo_of_two_rings_and_the_disabled_orb_has_none() -> None:
+    ready = declared("#mic-button::before").get("box-shadow", "")
+    assert "var(--halo-near)" in ready and "var(--halo-far)" in ready
+    for name in ("--halo-near", "--halo-far"):
+        alpha = float(re.search(r"rgba\(.*,\s*([\d.]+)\)", _tokens(name)).group(1))
+        assert alpha <= 0.2, name
+    assert "halo" not in declared("#mic-button:disabled::before").get("box-shadow", "")
+    assert "halo" not in declared('#mic-button[aria-pressed="true"]::before').get("box-shadow", "")
+
+
+def test_each_household_row_starts_with_a_house_and_the_open_items_line_ends_in_a_chevron() -> None:
+    house = declared("#household-list li button::before")
+    assert house.get("--icon") == "var(--i-home)" and house.get("position") == "absolute"
+    assert house.get("color") in ("var(--muted)", "var(--edge)"), (
+        "a colour of at least 3 to 1 on the row"
+    )
+    assert declared("#open-items::after").get("--icon") == "var(--i-chevron)"
+    for selector in ("#household-list li button::before", "#open-items::after"):
+        assert selector in ICON_RULE[1], f"{selector} is not drawn as a mask icon"

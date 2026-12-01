@@ -366,6 +366,8 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows > div[data-source="correction"] .source::before { display: block; width: 1em; height: 1em; --icon: var(--i-pencil); }
 #record-rows > div.flash,
 #household-list .chip.flash { outline: 3px solid var(--focus); outline-offset: 2px; animation: flash-fade 1.6s ease-out; }
+/* one ring: a row whose button holds the keyboard focus shows the focus ring alone, not the flash on top of it */
+#record-rows > div.flash:has(:focus-visible) { outline: none; animation: none; }
 @keyframes flash-fade {
   from { outline-color: var(--focus); }
   to { outline-color: transparent; }
