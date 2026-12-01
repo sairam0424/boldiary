@@ -447,16 +447,11 @@ export function openNumericFix({ spec, t, onSend }) {
   if (panel.hidden || panel.children.length === 0)
     buildNumericFix(panel, spec, t, onSend);
   scrollInto(panel, { block: "nearest" });
+  bringBannerBack(panel);
   const first = byId(fieldId(spec.fields[0].name));
   if (first) first.focus({ preventScroll: true });
 }
 
-function buildNumericFix(panel, spec, t, onSend) {
-  bringBannerBack(panel);
-  const boxes = spec.fields.map((field) => numberBox(field, t));
-  const inputs = Object.fromEntries(
-    spec.fields.map((field, index) => [field.name, boxes[index].input]),
-  );
 // The panel is a sheet at the bottom of a small window. The danger banner must stay readable while a number
 // is typed: if it was scrolled out of the window, or the sheet would sit on it, the page goes back to it.
 function bringBannerBack(panel) {
@@ -473,6 +468,11 @@ function bringBannerBack(panel) {
   if (bannerBox.top < 0 || !apart) scrollInto(banner, { block: "start" });
 }
 
+function buildNumericFix(panel, spec, t, onSend) {
+  const boxes = spec.fields.map((field) => numberBox(field, t));
+  const inputs = Object.fromEntries(
+    spec.fields.map((field, index) => [field.name, boxes[index].input]),
+  );
   const values = () =>
     Object.fromEntries(
       Object.entries(inputs).map(([name, input]) => [name, input.value]),
@@ -670,6 +670,9 @@ export function renderDanger(flags, t) {
     else list.replaceChildren(...wanted.map(dangerChipFrom));
   }
   banner.hidden = false;
+  // The banner is the first thing in the page, so when its chips change the rows under it move: the BP row,
+  // which stands first on a small screen, must not slide under the pinned bar (the guard of the banner holds).
+  if (!unchanged) revealBpButton();
 }
 
 function writeBannerTexts(banner, level, t) {
@@ -696,9 +699,6 @@ function savedParts(model, t) {
     );
   const parts = [node("span", { text: model.name }), meta(model.dateText)];
   if (model.time) parts.push(meta(model.time));
-  // The banner is the first thing in the page, so when its chips change the rows under it move: the BP row,
-  // which stands first on a small screen, must not slide under the pinned bar (the guard of the banner holds).
-  if (!unchanged) revealBpButton();
   parts.push(
     meta(`${t("field.bp")} ${model.bp || t(NONE_SAID_KEY)}`, !model.bp),
   );
