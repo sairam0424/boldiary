@@ -12,7 +12,8 @@ import {
 
 const WAVE_BAR_PX = 4;
 const WAVE_GAP_PX = 2;
-const WAVE_MIN_BAR_PX = 2;
+const WAVE_MIN_BAR_PX = 3;
+const WAVE_GAIN = 3; // speech is a small part of full scale, so the bars are drawn larger than the level
 const TOAST_MS = 4000;
 const FLASH_MS = 1600;
 const UNSURE_GLYPH = "?";
@@ -44,7 +45,14 @@ function chip(text, kind) {
 const gloss = (text) =>
   node("small", { text, attrs: { class: "gloss", lang: "en" } });
 
-export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
+export function renderHouseholds({
+  rows,
+  selectedId,
+  doneIds,
+  dangerIds = new Set(),
+  t,
+  onSelect,
+}) {
   const items = rows.map((row) => {
     const pressed = row.id === selectedId;
     const button = node(
@@ -56,7 +64,7 @@ export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
           text: t(`visit.${row.category}`),
           attrs: { class: "meta" },
         }),
-        ...dueChips(row, doneIds, t),
+        ...dueChips(row, doneIds, dangerIds, t),
       ],
     );
     button.addEventListener("click", () => onSelect(row.id));
@@ -68,9 +76,15 @@ export function renderHouseholds({ rows, selectedId, doneIds, t, onSelect }) {
 }
 
 // A visit saved today is shown by the done chip alone: "today" beside "today's visit is done" would
-// contradict itself.
-function dueChips(row, doneIds, t) {
-  if (doneIds.has(row.id)) return [chip(t("household.done"), "done")];
+// contradict itself. A saved visit that carried a danger sign keeps its red chip beside the done chip, so
+// a household never reads as all well beside a green tick.
+function dueChips(row, doneIds, dangerIds, t) {
+  if (doneIds.has(row.id)) {
+    const done = chip(t("household.done"), "done");
+    return dangerIds.has(row.id)
+      ? [done, chip(t("chip.danger"), "danger")]
+      : [done];
+  }
   if (row.due_days === null || row.due_days === undefined) return [];
   const due = dueChip(row.due_days);
   return [chip(t(due.key, { n: due.n }), "due")];
@@ -193,7 +207,51 @@ export function renderRecord({ rows, readbackText, t, onFixNumber }) {
   );
   byId("readback-text").textContent = readbackText || "";
   byId("record-card").hidden = false;
+  setDraftActionsHidden(false);
+  syncOpenItems(t);
   if (heldOpener) focusNumericOpener();
+}
+
+// Listen, Change and Cancel stand beside the card, not in it: they go with it by the same attribute, so a
+// button that had the focus is seen to lose it and the focus plan can move it.
+function setDraftActionsHidden(hidden) {
+  const actions = byId("draft-actions");
+  if (actions) actions.hidden = hidden;
+}
+
+// ---- the open-items line beside Save ----
+// The count is the rows that are amber on the screen right now: doubtful values and missing values that
+// were expected. The grey empty danger-signs row is never counted (the app cannot know whether signs
+// exist). A tap brings the first of them into view and puts the focus on its button, if it has one.
+const OPEN_ITEMS_ID = "open-items";
+let openItemsT = null;
+
+const amberRows = () =>
+  Array.from(byId("record-rows").children).filter(
+    (row) => row.dataset.status === "amber",
+  );
+
+function jumpToFirstOpenItem() {
+  const [first] = amberRows();
+  if (!first) return;
+  scrollInto(first, { block: "center" });
+  const target = first.querySelector("button");
+  if (target) target.focus({ preventScroll: true });
+}
+
+function syncOpenItems(t = openItemsT) {
+  const button = byId(OPEN_ITEMS_ID);
+  if (!button || !t) return;
+  openItemsT = t;
+  if (!button.dataset.bound) {
+    button.dataset.bound = "1";
+    button.addEventListener("click", jumpToFirstOpenItem);
+  }
+  const count = amberRows().length;
+  button.dataset.count = String(count);
+  button.querySelector("span").textContent =
+    count === 1 ? t("review.open_one") : t("review.open_many", { n: count });
+  button.hidden = count === 0;
 }
 
 // Scrolling is a courtesy only a browser can do. A page or a test double without the call is left alone.
@@ -206,6 +264,20 @@ export function focusRecord() {
   byId("record-heading").focus({ preventScroll: true });
   const banner = byId("danger-banner");
   scrollInto(banner.hidden ? byId("record-card") : banner, { block: "start" });
+  revealBpButton(banner);
+}
+
+// With large text or a small window the BP button can end up under the pinned bar. The button keeps a
+// scroll margin as tall as the bar, so this moves the page only when the bar would cover it, and never so
+// far that the danger banner leaves the window.
+const MIN_BANNER_VISIBLE_PX = 96;
+
+function revealBpButton(banner) {
+  const before = globalThis.scrollY;
+  scrollInto(byId(FIX_OPEN_ID), { block: "nearest" });
+  const bottom = banner.hidden ? undefined : banner.getBoundingClientRect?.().bottom;
+  if (bottom !== undefined && bottom < MIN_BANNER_VISIBLE_PX)
+    globalThis.scrollTo?.(0, before);
 }
 
 // After a save the next visit is what she looks at, and the list of households is a screen below the mic.
@@ -236,8 +308,14 @@ export function hideRecord() {
   byId("record-card").hidden = true;
   byId("record-rows").replaceChildren();
   byId("readback-text").textContent = "";
-  // The panel is emptied after the focus is placed: while it is in the hidden card, a box that has the
-  // focus is seen to be unable to keep it; taken out of the page it could no longer be asked.
+  const openItems = byId(OPEN_ITEMS_ID);
+  if (openItems) openItems.hidden = true;
+  setDraftActionsHidden(true);
+  // The panel stands beside the card, not in it, so it is hidden first: a box that has the focus is then
+  // seen to be unable to keep it. It is emptied after the focus is placed: taken out of the page it could
+  // no longer be asked.
+  const panel = byId(FIX_PANEL_ID);
+  if (panel) panel.hidden = true;
   keepFocus(held);
   emptyNumericFix();
 }
@@ -266,9 +344,20 @@ function numberBox(field, t) {
     node("span", { text: t(field.labelKey) }),
     gloss(t(field.glossKey)),
   ]);
+  // The range is printed under the box before any error, so a number outside it is never a surprise.
+  const rangeId = `${id}-range`;
+  input.setAttribute("aria-describedby", rangeId);
+  const range = node("span", {
+    text: `${field.min}\u2013${field.max}`,
+    attrs: { id: rangeId, class: "numfix-range" },
+  });
   return {
     input,
-    group: node("div", { attrs: { class: "numfix-field" } }, [label, input]),
+    group: node("div", { attrs: { class: "numfix-field" } }, [
+      label,
+      input,
+      range,
+    ]),
   };
 }
 
@@ -444,6 +533,19 @@ function dangerChip(quote, level) {
   return node("li", { text: quote, attrs });
 }
 
+const sameChip = (a, b) => a.quote === b.quote && a.level === b.level;
+
+// The chips as the banner shows them now, in the shape dangerBanner() gives.
+const drawnChips = () =>
+  Array.from(byId("danger-chips").children).map((item) => ({
+    quote: item.textContent,
+    level: item.dataset.level,
+  }));
+
+// The banner is drawn only when what it says has changed (D5): a correction, a read-back or a save that
+// leaves the flags as they were touches nothing, so a screen reader is not told the same danger twice. A
+// check chip that joins a red banner is added after the chips already there and the red part is not
+// redrawn. Nothing here ever removes a sign; only an empty list (a saved or dropped draft) takes it down.
 export function renderDanger(flags, t) {
   const banner = byId("danger-banner");
   const model = dangerBanner(flags);
@@ -452,28 +554,56 @@ export function renderDanger(flags, t) {
     byId("danger-chips").replaceChildren();
     return;
   }
-  const texts = dangerTexts(model.level);
-  banner.dataset.level = model.level;
+  const levels = chipLevels(flags);
+  const wanted = model.chips.map((quote, index) => ({
+    quote,
+    level: levels[index],
+  }));
+  const shown = banner.hidden ? [] : drawnChips();
+  if (banner.hidden || banner.dataset.level !== model.level)
+    writeBannerTexts(banner, model.level, t);
+  const unchanged =
+    shown.length === wanted.length &&
+    wanted.every((chipModel, i) => sameChip(chipModel, shown[i]));
+  if (!unchanged) {
+    const grows =
+      shown.length < wanted.length &&
+      shown.every((chipModel, i) => sameChip(chipModel, wanted[i]));
+    const list = byId("danger-chips");
+    if (grows)
+      list.append(...wanted.slice(shown.length).map(dangerChipFrom));
+    else list.replaceChildren(...wanted.map(dangerChipFrom));
+  }
+  banner.hidden = false;
+}
+
+function writeBannerTexts(banner, level, t) {
+  const texts = dangerTexts(level);
+  banner.dataset.level = level;
   banner.setAttribute("aria-label", t(texts.label));
   banner.querySelector("strong").textContent = t(texts.title);
   banner.querySelector(".gloss").textContent = t(texts.gloss);
   banner.querySelector('[data-i18n="danger.action"]').textContent = t(
     texts.action,
   );
-  const levels = chipLevels(flags);
-  byId("danger-chips").replaceChildren(
-    ...model.chips.map((quote, index) => dangerChip(quote, levels[index])),
-  );
-  banner.hidden = false;
 }
+
+const dangerChipFrom = ({ quote, level }) => dangerChip(quote, level);
 
 // The parts of one saved row. Every word is one the page already has: the field label of the BP, the
 // word for a correction (with its count) and the danger chip. A part the visit lacks is left out.
 function savedParts(model, t) {
-  const meta = (text) => node("span", { text, attrs: { class: "meta" } });
+  const meta = (text, missing = false) =>
+    node("span", {
+      text,
+      attrs: { class: "meta" },
+      data: missing ? { missing: "bp" } : {},
+    });
   const parts = [node("span", { text: model.name }), meta(model.dateText)];
   if (model.time) parts.push(meta(model.time));
-  if (model.bp) parts.push(meta(`${t("field.bp")} ${model.bp}`));
+  parts.push(
+    meta(`${t("field.bp")} ${model.bp || t(NONE_SAID_KEY)}`, !model.bp),
+  );
   if (model.corrections > 0)
     parts.push(meta(`${t("src.correction")}: ${model.corrections}`));
   if (model.hasDanger) parts.push(chip(t("chip.danger"), "danger"));
@@ -547,7 +677,10 @@ export function drawWaveform(canvas, levels) {
   const slot = WAVE_BAR_PX + WAVE_GAP_PX;
   const first = Math.max(0, levels.length - Math.floor(canvas.width / slot));
   levels.slice(first).forEach((level, index) => {
-    const height = Math.max(WAVE_MIN_BAR_PX, level * canvas.height);
+    const height = Math.max(
+      WAVE_MIN_BAR_PX,
+      Math.min(1, level * WAVE_GAIN) * canvas.height,
+    );
     context.fillRect(
       index * slot,
       (canvas.height - height) / 2,
@@ -563,8 +696,10 @@ export function showToast(
   text,
   setTimeoutImpl = setTimeout,
   clearTimeoutImpl = clearTimeout,
+  tone = "",
 ) {
   const toast = byId("toast");
+  toast.dataset.tone = tone; // "ok" draws the calm green confirmation of a save
   toast.textContent = text;
   toast.hidden = false;
   clearTimeoutImpl(toastTimer);
@@ -587,9 +722,13 @@ export function showCardAlert(text, tone = "warn") {
 
 // The decision bar repeats the status line in one line of its own, next to the buttons, so the instruction
 // is where she is looking. It is a copy for the eye only (aria-hidden): #status stays the live region.
+// The microphone's caption says the same, under the mic, where the reason for a mic that cannot be pressed
+// has to be.
 export function setStatusMirror(text) {
-  const mirror = byId("status-mirror");
-  if (mirror) mirror.textContent = text || "";
+  for (const id of ["status-mirror", "mic-caption"]) {
+    const mirror = byId(id);
+    if (mirror) mirror.textContent = text || "";
+  }
 }
 
 export function showError(text, tone = "error") {
@@ -642,6 +781,7 @@ export function markRowsAmber(fields) {
     const row = byId(`record-${field}`);
     if (row) row.dataset.status = "amber";
   }
+  syncOpenItems();
 }
 
 // Which buttons the card shows right now; the page decides, this only toggles `hidden`.

@@ -154,6 +154,17 @@ function renderStatusLine() {
 function setTurn(next) {
   turn = next;
   renderStatusLine();
+  syncMic();
+}
+
+// While a draft is unsaved the microphone waits (an open turn keeps it as the Stop button): a press must
+// never replace the draft without her saying so. The page says why, in words, under the mic.
+const micHeld = () =>
+  model.draft !== null && !(turn !== null && !turn.ended);
+
+function syncMic() {
+  const ready = engineReadiness(model.status) !== "loading";
+  $("mic-button").disabled = !ready || !micUsable || micHeld();
 }
 
 function syncControls() {
@@ -177,6 +188,7 @@ function syncControls() {
     model.t,
   );
   ui.setNumericFixBusy(replyBusy());
+  syncMic();
 }
 
 // While a report is made or a typed reply is awaited, the typed box and the BP panel send nothing more.
@@ -196,10 +208,21 @@ function renderHouseholdList() {
       .filter((v) => v.visit_date === today)
       .map((v) => v.beneficiary_id),
   );
+  const dangerIds = new Set(
+    model.visits
+      .filter(
+        (v) =>
+          v.visit_date === today &&
+          Array.isArray(v.danger) &&
+          v.danger.length > 0,
+      )
+      .map((v) => v.beneficiary_id),
+  );
   ui.renderHouseholds({
     rows: model.households,
     selectedId: model.selectedId,
     doneIds,
+    dangerIds,
     t: model.t,
     onSelect: onSelectHousehold,
   });
@@ -240,7 +263,7 @@ function applyStatus(status) {
   renderStatusLine();
   const enabled = engineReadiness(status) !== "loading";
   $("sample-button").disabled = !enabled;
-  $("mic-button").disabled = !enabled || !micUsable;
+  syncMic();
 }
 
 async function refreshStatus() {
@@ -660,6 +683,7 @@ function finishSave() {
     corrections: 0,
     timeouts: 0,
   });
+  syncMic(); // free again, so the focus can return to it
   showTranscript();
   ui.resetCapture();
   ui.hideRecord();
@@ -667,7 +691,7 @@ function finishSave() {
   ui.clearTypedBox();
   go("saved");
   ui.revealHouseholds();
-  ui.showToast(model.t("save.done"));
+  ui.showToast(model.t("save.done"), undefined, undefined, "ok");
   refreshLists();
 }
 
@@ -701,6 +725,7 @@ function onCancelDraft() {
     corrections: 0,
     timeouts: 0,
   });
+  syncMic(); // free again, so the focus can return to it
   showTranscript();
   ui.resetCapture();
   ui.hideRecord();

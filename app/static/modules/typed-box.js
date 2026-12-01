@@ -8,7 +8,7 @@ export function typedBoxView({ hasDraft, busy }) {
         labelGlossKey: "typed.label_change_gloss",
         submitKey: "typed.submit_change",
         submitGlossKey: "typed.submit_change_gloss",
-        placeholderKey: "typed.placeholder_change",
+        placeholderKey: "typed.placeholder_change_bp",
         disabled: busy,
       }
     : {

@@ -43,5 +43,8 @@
 "numfix.need_both":"दोनों नंबर लिखिए","numfix.sys_range":"ऊपर का नंबर {min} से {max} के बीच लिखिए",
 "numfix.dia_range":"नीचे का नंबर {min} से {max} के बीच लिखिए","numfix.order":"ऊपर का नंबर नीचे के नंबर से बड़ा होना चाहिए",
 "numfix.refused":"बीपी दर्ज नहीं हो सका। दोनों नंबर जाँचकर फिर भेजिए",
-"numfix.hint":"बटन दबाकर बीपी लिखिए"
+"numfix.hint":"बटन दबाकर बीपी लिखिए",
+"mic.held":"पहले यह रिकॉर्ड सेव या रद्द कीजिए",
+"review.open_one":"1 बात जाँचनी है","review.open_many":"{n} बातें जाँचनी हैं",
+"typed.placeholder_change_bp":"जैसे: BP 150/100 या नहीं, फ़ॉलो-अप परसों"
 }
