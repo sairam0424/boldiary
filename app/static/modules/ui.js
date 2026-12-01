@@ -280,7 +280,7 @@ export function focusRecord() {
   byId("record-heading").focus({ preventScroll: true });
   const banner = byId("danger-banner");
   scrollInto(banner.hidden ? byId("record-card") : banner, { block: "start" });
-  revealBpButton();
+  revealBpButton({ withRow: true });
 }
 
 // The danger banner is the one thing that must not leave the window because the page was scrolled for
@@ -305,9 +305,31 @@ function scrollKeepingDangerBanner(scroll) {
 
 // With large text or a small window the BP button can end up under the pinned bar. The button keeps a
 // scroll margin as tall as the bar, so this moves the page only when the bar would cover it, and never so
-// far that the danger banner leaves the window.
-function revealBpButton() {
-  scrollKeepingDangerBanner(() => scrollInto(byId(FIX_OPEN_ID), { block: "nearest" }));
+// far that the danger banner leaves the window. The row it belongs to follows it: the button stands on the
+// header line of the row on a phone, so the value and the hint under it would otherwise be left behind the bar.
+function revealBpButton({ withRow = false } = {}) {
+  scrollKeepingDangerBanner(() => {
+    scrollInto(byId(FIX_OPEN_ID), { block: "nearest" });
+    if (withRow)
+      scrollInto(lowestPartOf(byId(`record-${BP_FIX.rowKey}`)), {
+        block: "nearest",
+      });
+  });
+}
+
+// The part of a row that stands lowest on the screen (the row itself is the one the page scrolls to for a
+// changed row; its parts carry the room for the bar too).
+function lowestPartOf(row) {
+  let lowest = null;
+  let bottom = -Infinity;
+  for (const part of row?.children ?? []) {
+    const box = part.getBoundingClientRect?.();
+    if (box && box.bottom > bottom) {
+      bottom = box.bottom;
+      lowest = part;
+    }
+  }
+  return lowest;
 }
 
 // After a save the next visit is what she looks at, and the list of households is a screen below the mic.
@@ -425,10 +447,27 @@ export function openNumericFix({ spec, t, onSend }) {
 }
 
 function buildNumericFix(panel, spec, t, onSend) {
+  bringBannerBack(panel);
   const boxes = spec.fields.map((field) => numberBox(field, t));
   const inputs = Object.fromEntries(
     spec.fields.map((field, index) => [field.name, boxes[index].input]),
   );
+// The panel is a sheet at the bottom of a small window. The danger banner must stay readable while a number
+// is typed: if it was scrolled out of the window, or the sheet would sit on it, the page goes back to it.
+function bringBannerBack(panel) {
+  const banner = byId("danger-banner");
+  if (!banner || banner.hidden) return;
+  const bannerBox = banner.getBoundingClientRect?.();
+  const panelBox = panel.getBoundingClientRect?.();
+  if (!bannerBox || !panelBox) return;
+  const apart =
+    panelBox.top >= bannerBox.bottom ||
+    panelBox.bottom <= bannerBox.top ||
+    panelBox.left >= bannerBox.right ||
+    panelBox.right <= bannerBox.left;
+  if (bannerBox.top < 0 || !apart) scrollInto(banner, { block: "start" });
+}
+
   const values = () =>
     Object.fromEntries(
       Object.entries(inputs).map(([name, input]) => [name, input.value]),
@@ -631,6 +670,9 @@ function savedParts(model, t) {
     );
   const parts = [node("span", { text: model.name }), meta(model.dateText)];
   if (model.time) parts.push(meta(model.time));
+  // The banner is the first thing in the page, so when its chips change the rows under it move: the BP row,
+  // which stands first on a small screen, must not slide under the pinned bar (the guard of the banner holds).
+  if (!unchanged) revealBpButton();
   parts.push(
     meta(`${t("field.bp")} ${model.bp || t(NONE_SAID_KEY)}`, !model.bp),
   );
@@ -892,7 +934,37 @@ export function flashRows(fields, setTimeoutImpl = setTimeout) {
     row.classList.add("flash");
     setTimeoutImpl(() => row.classList.remove("flash"), FLASH_MS);
   }
-  scrollInto(rows[0], { block: "nearest" });
+  revealChangedRow(rows[0]);
+}
+
+// The changed row is brought into view, and where the danger banner and the row can be seen together the
+// banner is what the page is scrolled to: it is the first thing on the page, and a row just under it (the BP
+// that was just fixed) is then in view beside it, instead of the page scrolling the banner out of sight to
+// make room for the row. A row too far down to be seen with the banner is scrolled to, as before.
+const BANNER_START_PX = 8; // where the banner stands when it is scrolled to the top of the window
+const MIN_ROW_VISIBLE_PX = 64; // the least of the row that has to show beside the banner
+
+function pinnedBarTop() {
+  const bar = byId("decision-bar");
+  const height = bar?.getBoundingClientRect?.().height;
+  return globalThis.innerHeight - (height || 0);
+}
+
+function rowShowsBesideBanner(row) {
+  const banner = byId("danger-banner");
+  if (!banner || banner.hidden) return false;
+  const bannerBox = banner.getBoundingClientRect?.();
+  const rowBox = row.getBoundingClientRect?.();
+  if (!bannerBox || !rowBox) return false;
+  const rowTopThen = rowBox.top - (bannerBox.top - BANNER_START_PX);
+  return rowTopThen + MIN_ROW_VISIBLE_PX <= pinnedBarTop();
+}
+
+function revealChangedRow(row) {
+  if (!row) return;
+  if (rowShowsBesideBanner(row))
+    scrollInto(byId("danger-banner"), { block: "start" });
+  else scrollInto(row, { block: "nearest" });
 }
 
 // Rows the server refused to save for being empty turn amber; their text is already "required".

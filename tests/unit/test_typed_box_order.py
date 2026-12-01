@@ -95,7 +95,13 @@ def test_from_600px_up_the_input_and_the_button_share_a_row_unless_a_draft_is_op
     assert open_draft.get("grid-template-columns") == "minmax(0, 1fr)", "narrow panel: stacked"
 
 
-def test_no_rule_reorders_the_page_with_css_order() -> None:
-    assert all("order" not in body for _, _, body in style_rules()), (
-        "DOM order must equal visual order"
-    )
+def test_no_rule_reorders_the_page_with_css_order_but_the_bp_row_on_a_small_screen() -> None:
+    """The typed box, the card and the households keep the order of the markup: the one rule with `order`
+    is the BP row's on a small screen (R2-2), and nothing else in the page is moved by it."""
+    ordered = [(media, selectors) for media, selectors, body in style_rules() if "order" in body]
+    assert ordered == [
+        (
+            "@media (max-width: 599px), (max-height: 560px) and (min-width: 600px)",
+            ['#record-bp[data-status="amber"]', '#record-bp[data-source="correction"]'],
+        )
+    ], "DOM order must equal visual order"

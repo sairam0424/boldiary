@@ -13,6 +13,8 @@ from __future__ import annotations
 from tests.helpers.page_markup import Element, declared, parse_page, style_rules
 
 WIDE = "@media (min-width: 600px)"
+SMALL_SCREENS = "@media (max-width: 599px), (max-height: 560px) and (min-width: 600px)"
+BP_ROW_FIRST = ['#record-bp[data-status="amber"]', '#record-bp[data-source="correction"]']
 # The seven buttons that used to stand in the bar; each now has exactly one home, see BAR_CHILDREN,
 # DRAFT_ACTION_BUTTONS and TOOL_BUTTONS.
 BAR_BUTTONS = (
@@ -145,7 +147,17 @@ def test_the_danger_banner_keeps_its_place_and_its_look() -> None:
             assert not BANNER_LAYOUT_PROPERTIES & body.keys(), (media, body)
 
 
-def test_no_rule_reorders_the_page_with_css_order() -> None:
-    assert all("order" not in body for _, _, body in style_rules()), (
-        "DOM order must equal visual order"
-    )
+def test_no_rule_reorders_the_page_with_css_order_but_the_bp_row_on_a_small_screen() -> None:
+    """DOM order is visual order everywhere, with one exception: on a small screen the BP row, when it is
+    missing, doubtful or just corrected, is the first row under the banner (R2-2). It is the only rule with
+    `order`, it is in the small-screen media only, and `reading-flow` makes the keyboard and a screen
+    reader follow the eye where the browser supports it; the markup itself is not reordered."""
+    ordered = [
+        (media, selectors, body) for media, selectors, body in style_rules() if "order" in body
+    ]
+    assert len(ordered) == 1, f"more than one rule reorders the page: {ordered}"
+    media, selectors, body = ordered[0]
+    assert media == SMALL_SCREENS
+    assert selectors == BP_ROW_FIRST
+    assert body["order"] == "-1"
+    assert declared("#record-rows", SMALL_SCREENS).get("reading-flow") == "grid-order"

@@ -27,3 +27,19 @@ def test_the_offline_notice_has_a_row_of_its_own_below_600px_and_floats_beside_t
     assert topbar.get("display") == "grid"
     assert re.fullmatch(r"auto minmax\(\d+px, auto\)", topbar.get("grid-template-rows", ""))
     assert "left" not in declared("#net-banner", PHONE), "the notice is not placed over the title"
+
+
+def test_on_a_narrow_phone_the_source_of_the_bp_row_takes_the_line_under_the_heard_words() -> None:
+    source = declared("#record-bp .source", NARROW)
+    assert source.get("grid-column") == "1 / -1"
+    assert int(source["grid-row"]) > int(declared("#record-rows .quote")["grid-row"])
+    assert "grid-row" not in declared("#record-rows .row-fix", NARROW), (
+        "the BP button stays on the header line, above its value"
+    )
+
+
+def test_the_bp_sheet_is_a_strip_under_the_banner_in_a_short_wide_window() -> None:
+    sheet = declared("#numeric-fix", SHORT_LANDSCAPE)
+    assert sheet.get("left") == "0" and sheet.get("transform") == "none"
+    assert declared("#numeric-fix .numfix-actions", SHORT_LANDSCAPE).get("grid-column") == "2"
+    assert declared("#numeric-fix .numfix-fields", SHORT_LANDSCAPE).get("grid-column") == "1"

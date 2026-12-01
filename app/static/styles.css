@@ -309,9 +309,15 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #error-banner,
 #error-action,
 #status-mirror { scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
+#record-rows .row-fix,
+#record-rows dd { scroll-margin-bottom: calc(var(--bar-h) + var(--s5)); }
 #record-heading { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.5; scroll-margin-top: var(--s2); }
 @media (max-width: 599px), (max-height: 560px) and (min-width: 600px) {
   #record-heading:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); white-space: nowrap; }
+  /* a BP that is missing, doubtful or just corrected is the first row, directly under the banner; the markup keeps its order, and reading-flow makes the keyboard and a screen reader follow the eye where the browser can */
+  #record-rows { reading-flow: grid-order; }
+  #record-bp[data-status="amber"],
+  #record-bp[data-source="correction"] { order: -1; }
 }
 #record-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: 0; padding: 0 0 var(--s2); }
 #record-rows > div { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; align-content: start; align-items: center; padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-left: 4px solid var(--edge); border-radius: var(--r2); background: var(--bg); box-shadow: var(--e1); scroll-margin-top: var(--s2); }
@@ -463,6 +469,26 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 #toast { position: fixed; top: var(--s3); left: 50%; z-index: 40; width: max-content; max-width: min(32rem, 92vw); box-shadow: var(--e3); transform: translateX(-50%); }
 #toast[data-tone="ok"] { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); --icon: var(--i-check-circle); }
 
+/* narrow phones: the header of a row (mark, label, source, BP button) gives back some room, and below 380 px the BP row's source (the word "सुधार") takes the line under the heard words, so the label is never hidden behind it and the BP button stays on the header line, above its value */
+@media (max-width: 419px) {
+  #record-rows .source { margin-inline-start: var(--s1); padding: 0 var(--s2); }
+  #record-rows .row-fix { margin-inline-start: var(--s1); padding-inline: var(--s3); }
+  #record-rows .row-fix::before { margin-inline-end: var(--s2); }
+}
+@media (max-width: 379px) {
+  #record-bp .source { grid-column: 1 / -1; grid-row: 5; justify-self: start; margin: var(--s1) 0 0; }
+  #record-rows .row-fix { padding-block: var(--s1); }
+}
+/* the danger chips of a 320 px screen sit side by side, the check chip beside the red one, instead of the banner growing a row */
+@media (max-width: 359px) {
+  #danger-chips li { padding-inline: var(--s2); }
+}
+/* a phone no taller than 640 px: a Save button of 56 px and a tighter bar leave more of the record in view */
+@media (max-width: 599px) and (max-height: 640px) {
+  #decision-bar { padding-block: var(--s2); }
+  #confirm-button { min-height: 56px; }
+}
+
 /* tablets */
 @media (min-width: 600px) {
   #net-banner { left: auto; max-width: min(calc(100% - 300px), 30rem); }
@@ -488,6 +514,25 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 }
 @media (min-width: 600px) and (max-width: 999px) {
   #numeric-fix { left: 50%; width: min(100%, 34rem); transform: translateX(-50%); border: 2px solid var(--edge); border-bottom: 0; }
+}
+/* a window under 700 px tall: a shorter sheet, so the banner above it stays in view while a fix is typed */
+@media (max-height: 700px) {
+  #numeric-fix { padding-block: var(--s2); }
+  #numeric-fix .numfix { gap: var(--s2); }
+  #numfix-send { min-height: 56px; padding-block: var(--s1); }
+}
+@media (max-height: 700px) and (min-width: 600px) {
+  #numeric-fix .numfix-title .gloss { display: inline; margin-inline-start: var(--s2); }
+}
+/* a short wide window (a phone on its side): one wide strip, the fields on the left, the preview and the buttons on the right */
+@media (max-height: 560px) and (min-width: 600px) and (max-width: 999px) {
+  #numeric-fix { left: 0; width: auto; transform: none; border: 0; border-top: 2px solid var(--edge); border-radius: var(--r3) var(--r3) 0 0; padding-inline: var(--gutter); }
+  #numeric-fix .numfix { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); column-gap: var(--s5); align-items: start; }
+  #numeric-fix .numfix-title { grid-column: 1; grid-row: 1; }
+  #numeric-fix .numfix-fields { grid-column: 1; grid-row: 2; }
+  #numeric-fix .numfix-preview { grid-column: 2; grid-row: 1; align-self: center; }
+  #numeric-fix .numfix-message { grid-column: 1 / -1; grid-row: 3; }
+  #numeric-fix .numfix-actions { grid-column: 2; grid-row: 2; }
 }
 
 /* the split stage */
