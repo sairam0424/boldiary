@@ -1,8 +1,8 @@
 """A number is never split across lines, and a date in brackets never leaves a short word alone.
 
 The BP "150/100" and the heard "150 / 100" stay on one line wherever they stand (the value, the heard words,
-a danger chip, a saved row, the preview in the BP panel); the date "आज (मंगल 1 दिसं)" stays whole at a phone
-width. Checked by the boxes of the words in a real browser at 390 and 320 px, with chips made long enough to
+a danger chip, a saved row, the preview in the BP panel); the date in brackets ("आज (बुध 2 दिसं)", read from
+the page, so it holds on any day) stays whole at a phone width. Checked by the boxes of the words in a real browser at 390 and 320 px, with chips made long enough to
 break at every point of the line. Typed flow only: it needs no speech engine.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
@@ -24,7 +24,7 @@ AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
 SETTLE_MS = 700
 SENTENCE = "लक्ष्मी देवी की आज एनसी जांच की पी एक सौ पचास पाता सौ है तेज सिर दर्द है"
-DATE_WORDS = "(मंगल 1 दिसं)"
+BRACKETED = re.compile(r"\([^)]*\)")
 PAIR = "150 / 100"
 LONG_CHIP_REPEATS = range(1, 10)
 SIZES = [pytest.param(390, 844, id="390x844"), pytest.param(320, 568, id="320x568")]
@@ -108,6 +108,14 @@ def lines_of(page: Page, selector: str, needle: str) -> list[int]:
     return found
 
 
+def date_in_brackets(page: Page) -> str:
+    """The date in brackets exactly as the page prints it today: the weekday and the day change every day."""
+    text: str = page.evaluate("document.querySelector('#record-visit_date dd').textContent")
+    found = BRACKETED.search(text)
+    assert found, f"no date in brackets in {text!r}"
+    return found.group(0)
+
+
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_a_number_pair_in_a_danger_chip_is_never_split(open_ui, base_url, width, height):
     page = open_draft(open_ui, base_url, width, height)
@@ -155,11 +163,12 @@ def test_the_date_in_brackets_stays_whole_in_the_record_and_in_a_saved_row(
     open_ui, base_url, width, height
 ):
     page = open_draft(open_ui, base_url, width, height)
-    assert lines_of(page, "#record-visit_date dd", DATE_WORDS) == [1]
+    date_words = date_in_brackets(page)
+    assert lines_of(page, "#record-visit_date dd", date_words) == [1]
     lines: list[list[str]] = page.evaluate(WORDS_BY_LINE_JS, "#record-visit_date dd:not([class])")
     assert len(lines) == 1, f"the date of the visit is on {len(lines)} lines: {lines}"
     page.evaluate(SET_SAVED_JS, "तेज़ सिर दर्द")
-    assert lines_of(page, "#saved-list .meta", DATE_WORDS) == [1]
+    assert lines_of(page, "#saved-list .meta", date_words) == [1]
 
 
 def test_a_date_in_brackets_leaves_no_single_word_on_a_line_in_a_narrow_column(open_ui, base_url):
