@@ -24,6 +24,9 @@ const FIX_MESSAGE_ID = "numfix-message";
 const FIX_SEND_ID = "numfix-send";
 const FAULT_TONE = "error"; // the tone of a notice that tells of a fault
 const SAVE_RETRY_ID = "save-retry";
+const ERROR_ACTION_ID = "error-action";
+const NEXT_TYPE = "type"; // the banner's button leads to the typed box
+const NEXT_SAVE = "save"; // the banner's button saves again
 
 const byId = (id) => document.getElementById(id);
 
@@ -731,8 +734,8 @@ export function showCardAlert(text, tone = "warn") {
 // A notice of tone "error" is a fault: the banner (the engine did not start, the link was lost, the microphone
 // is blocked, a save failed) or the alert in the card. While one is up the page must not also read as all
 // clear, so the body says so (data-fault) and the style sheet draws the ready dot of the status strip as a
-// grey outline. The next-step buttons are not set here: the style sheet shows each one by the attributes of
-// its own notice, so no button can stay behind when the notice goes.
+// grey outline. The next-step buttons are shown by the style sheet from the attributes of their own notice,
+// so no button can stay behind when the notice goes.
 const isFault = (id) => {
   const notice = byId(id);
   return (
@@ -744,6 +747,51 @@ function syncFault() {
   document.body.dataset.fault = String(
     isFault("error-banner") || isFault("card-alert"),
   );
+  syncErrorAction();
+}
+
+// What the button of the banner is for depends on what the banner says. A failed save is written in the
+// banner and, word for word, in the card; typing is no way on from that, so there the button saves again,
+// as the one in the card does. Every other fault (the engine did not start, the link was lost, the
+// microphone is blocked) is got round by typing, which needs neither. The button wears the words of the
+// control it leads to, so what it says is what she finds when she presses it: the Save button's, or the
+// typed box's label, which asks for the change once a draft is open.
+const repeatsCardFault = () =>
+  isFault("card-alert") &&
+  !byId("error-banner").hidden &&
+  byId("error-banner").textContent === byId("card-alert").textContent;
+
+function wearWordsOf(button, source) {
+  const hindi = source?.querySelector("span");
+  const gloss = source?.querySelector(".gloss");
+  if (hindi) button.querySelector("span").textContent = hindi.textContent;
+  if (gloss) button.querySelector(".gloss").textContent = gloss.textContent;
+}
+
+function syncErrorAction() {
+  const button = byId(ERROR_ACTION_ID);
+  if (!button) return;
+  const saveAgain = repeatsCardFault();
+  button.dataset.next = saveAgain ? NEXT_SAVE : NEXT_TYPE;
+  wearWordsOf(
+    button,
+    saveAgain
+      ? byId("confirm-button")
+      : document.querySelector('label[for="typed-input"]'),
+  );
+}
+
+// Which of the two the banner's button does now; app.js acts on it.
+export const errorActionIsSave = () =>
+  byId(ERROR_ACTION_ID)?.dataset.next === NEXT_SAVE;
+
+// The banner and its button stand in the work area, below the first screen once a draft is open, and a
+// fault there is of no use to her out of sight. Only a fault is brought in (a warning can wait), and not
+// one that the card's alert already shows her where she is.
+function showWayOn() {
+  if (errorActionIsSave()) return;
+  scrollInto(byId("error-banner"), { block: "nearest" });
+  scrollInto(byId(ERROR_ACTION_ID), { block: "nearest" });
 }
 
 // The next step of a notice about the engine or the microphone: the typed box works without either.
@@ -771,6 +819,7 @@ export function showError(text, tone = "error") {
   banner.textContent = text || "";
   banner.hidden = !text;
   syncFault();
+  if (text && tone === FAULT_TONE) showWayOn();
 }
 
 // The typed box and its button, for the mode typedBoxView() chose.
@@ -788,6 +837,7 @@ export function setTypedBox(view, t) {
     : "";
   // the button she pressed is off while the request is out
   keepFocus(held, ["typed-input"]);
+  syncErrorAction(); // the banner's button says what the box says
 }
 
 export function clearTypedBox() {

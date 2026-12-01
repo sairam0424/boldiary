@@ -246,6 +246,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #error-action,
 #save-retry { display: none; justify-self: start; border-color: var(--notice-edge); background: var(--bg); color: var(--notice-fg); }
 #error-action { --icon: var(--i-keyboard); }
+#error-action[data-next="save"] { --icon: var(--i-check-circle); }
 #save-retry { --icon: var(--i-check-circle); scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
 #error-banner[data-tone="error"]:not([hidden]) + #error-action,
 #card-alert[data-tone="error"]:not([hidden]) + #save-retry { display: inline-grid; }
@@ -300,6 +301,8 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows .row-fix,
 #readback-text,
 #card-alert,
+#error-banner,
+#error-action,
 #status-mirror { scroll-margin-bottom: calc(var(--bar-h) + var(--s2)); }
 #record-heading { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.5; scroll-margin-top: var(--s2); }
 @media (max-width: 599px), (max-height: 560px) and (min-width: 600px) {
@@ -379,6 +382,8 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #numfix-close > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); }
 #numfix-close::before { grid-row: 1; }
 main:has(#numeric-fix:not([hidden])) #decision-bar,
+main:has(#numeric-fix:not([hidden])) #save-retry,
+main:has(#numeric-fix:not([hidden])) #error-action,
 main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden; }
 
 /* today's queue */
@@ -505,6 +510,7 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
   
   #numeric-fix { position: static; z-index: auto; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
   main:has(#numeric-fix:not([hidden])) #decision-bar,
+  main:has(#numeric-fix:not([hidden])) #save-retry,
   main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: visible; }
   main:has(#numeric-fix:not([hidden])) #capture,
   main:has(#numeric-fix:not([hidden])) #typed,

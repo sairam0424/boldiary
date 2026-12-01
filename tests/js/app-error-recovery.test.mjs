@@ -1,9 +1,11 @@
 // Drives the real page into its fault notices and out of them again. An error notice always shows the way
 // on: the banner (engine did not start, link lost, microphone blocked) has a button that moves the focus
-// to the typed box, and the card's alert of a failed save has a button that saves again. The status strip
-// is told, by data-fault on the body, that a fault is on the screen, so its ready cue is not drawn green.
+// to the typed box, and the card's alert of a failed save has a button that saves again. The banner repeats
+// the failed save too, and its button then saves again as well: typing is no way on from that. The status
+// strip is told, by data-fault on the body, that a fault is on the screen, so its ready cue is not drawn green.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { showError } from "../../app/static/modules/ui.js";
 import { HINDI, RED_SIGN, recordOf, startApp } from "./support/app-harness.mjs";
 
 const REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है";
@@ -176,6 +178,60 @@ test("a save refused for a missing field is advice, not a fault", async () => {
     await app.click("confirm-button");
     assert.equal(app.byId("card-alert").dataset.tone, "warn");
     assert.equal(fault(app), "false");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the banner repeats a failed save, and its button saves again and does not lead to the typed box", async () => {
+  const answers = [NOT_SAVED, SAVED];
+  const app = await startApp({ routes: routes(() => answers.shift()) });
+  try {
+    await typedReport(app);
+    await app.click("confirm-button");
+    assert.equal(app.text("error-banner"), HINDI["save.failed"]);
+    assert.equal(app.visible("error-banner"), true);
+    const button = app.byId("error-action");
+    assert.equal(button.dataset.next, "save");
+    assert.equal(button.querySelector("span").textContent, HINDI["confirm.button"]);
+    assert.notEqual(app.focusedId(), "typed-input");
+    await app.click("error-action");
+    assert.equal(saves(app).length, 2, "the banner's button sent the save again");
+    assert.deepEqual(saves(app)[1].body, saves(app)[0].body, "the same visit, not another");
+    assert.notEqual(app.focusedId(), "typed-input", "it did not take her to the typed box");
+    assert.equal(app.state(), "saved");
+    assert.equal(app.visible("error-banner"), false);
+    assert.equal(app.byId("card-alert").hidden, true);
+    assert.equal(fault(app), "false");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a failed save brings the card's alert into view and does not drag her down to the banner", async () => {
+  const app = await startApp({ routes: routes(NOT_SAVED) });
+  try {
+    await typedReport(app);
+    const asked = [];
+    app.byId("error-banner").scrollIntoView = (options) => asked.push(["error-banner", options]);
+    app.byId("error-action").scrollIntoView = (options) => asked.push(["error-action", options]);
+    app.byId("card-alert").scrollIntoView = (options) => asked.push(["card-alert", options]);
+    await app.click("confirm-button");
+    assert.deepEqual(asked, [["card-alert", { block: "nearest" }]]);
+  } finally {
+    app.stop();
+  }
+});
+
+test("the banner's button says what the typed box says: after a draft it asks for the change", async () => {
+  const app = await startApp({ routes: { ...routes(SAVED), "GET /api/status": ENGINE_DOWN } });
+  try {
+    const words = () => app.byId("error-action").querySelector("span").textContent;
+    assert.equal(words(), HINDI["typed.label"]);
+    await typedReport(app);
+    showError(HINDI["ws.lost"]); // what the page's own error paths write, with the page's own document
+    assert.equal(app.byId("error-action").dataset.next, "type");
+    assert.equal(words(), HINDI["typed.label_change"], "a draft is open: the box is for the change");
   } finally {
     app.stop();
   }

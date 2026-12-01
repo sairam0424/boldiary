@@ -2,9 +2,10 @@
 
 The banner of a fault (the speech engine did not start, the link was lost, the microphone is blocked)
 has a button, "लिखकर बताइए / Tell by typing", that moves the focus to the typed box and brings it into
-view. The alert of a failed save, in the card, has a button that saves again. Both buttons are shown and
-hidden by their notice and are never smaller than 48 px; a toast, the offline line and a notice that
-only warns have none. While a fault notice is up the ready dot of the status strip is not green, and it
+view. The alert of a failed save, in the card, has a button that saves again, and so has the banner that
+repeats it (typing is no way on from a failed save). Below a laptop the BP sheet takes both away with the
+Save button. Both buttons are shown and hidden by their notice and are never smaller than 48 px; a toast,
+the offline line and a notice that only warns have none. While a fault notice is up the ready dot of the status strip is not green, and it
 is green again once the notice is gone.
 
 Typed flow and real failures only (the status call refused, a microphone that is not there, a save the
@@ -375,3 +376,99 @@ def test_save_is_outlined_while_the_bp_panel_is_open_on_a_laptop(open_ui, base_u
     # the fill goes through a short transition, so the page is asked until it has settled
     expect(save).to_have_css("background-color", "rgb(255, 255, 255)")
     expect(save).to_have_css("border-top-color", OK_GREEN)
+
+
+# ---- the banner that repeats a failed save: the same way on as the card ----
+
+SHOW_ERROR_JS = """async (text) => {
+  const ui = await import('/static/modules/ui.js');
+  ui.showError(text);
+}"""
+
+
+@pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
+def test_the_banner_of_a_failed_save_saves_again_and_does_not_offer_typing(open_ui, base_url, size):
+    ui = open_sized(open_ui, base_url, size)
+    page = ui.page
+    bodies = scripted_saves(page, ["fail", "ok"])
+    typed_report(page)
+    page.locator("#confirm-button").click()
+    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    expect(page.locator("#error-banner")).to_have_text(HI["save.failed"])
+    button = page.locator("#error-action")
+    expect(button).to_be_visible()
+    assert_target(page, "#error-action")
+    assert_beside_its_notice(page, "error-banner", "error-action")
+    expect(button).to_have_attribute("data-next", "save")
+    expect(button).to_contain_text(HI["confirm.button"])
+    expect(button).not_to_contain_text(HI["typed.label"])
+    expect(button).not_to_contain_text(HI["typed.label_change"])
+    button.click()
+    expect(page.locator("#status")).to_have_attribute("data-state", "saved")
+    assert len(bodies) == 2 and bodies[1] == bodies[0], "the same visit was sent again"
+    expect(page.locator("#error-banner")).to_be_hidden()
+    expect(button).to_be_hidden()
+    expect(page.locator("#typed-input")).not_to_be_focused()
+
+
+@pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
+def test_with_a_draft_open_a_fault_in_the_banner_is_in_view_with_its_button(
+    open_ui, base_url, size
+):
+    """The banner stands in the work area, below the first screen once a draft is open: the page brings it
+    into view with its button, which says what the typed box says now (a draft is open: the change)."""
+    ui = open_sized(open_ui, base_url, size)
+    page = ui.page
+    typed_report(page)
+    page.evaluate(SHOW_ERROR_JS, HI["ws.lost"])
+    expect(page.locator("#error-banner")).to_have_text(HI["ws.lost"])
+    expect(page.locator("#error-banner")).to_be_in_viewport()
+    button = page.locator("#error-action")
+    expect(button).to_be_in_viewport()
+    assert_target(page, "#error-action")
+    expect(button).to_have_attribute("data-next", "type")
+    expect(button).to_contain_text(HI["typed.label_change"])
+    expect(button).to_contain_text(HI["typed.label_change_gloss"])
+    bar, mine = box_of(page, "#decision-bar"), box_of(page, "#error-action")
+    apart_across = mine["x"] + mine["width"] <= bar["x"] or bar["x"] + bar["width"] <= mine["x"]
+    apart_down = mine["y"] + mine["height"] <= bar["y"] + 1 or bar["y"] + bar["height"] <= mine["y"]
+    assert apart_across or apart_down, "the pinned bar covers the button"
+    button.click()
+    expect(page.locator("#typed-input")).to_be_focused()
+
+
+# ---- the BP sheet takes the buttons away with Save below a laptop ----
+
+FOCUS_JS = """(id) => {
+  const element = document.getElementById(id);
+  element.focus();
+  return document.activeElement === element;
+}"""
+
+
+def failed_save_with_the_sheet_open(page: Page) -> None:
+    scripted_saves(page, ["fail"])
+    typed_report(page, REPORT_WITHOUT_BP)
+    page.locator("#confirm-button").click()
+    expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    expect(page.locator("#save-retry")).to_be_visible()
+    page.locator("#bp-fix-open").click()
+    expect(page.locator("#numeric-fix")).to_be_visible()
+
+
+def test_the_open_bp_sheet_takes_the_retry_buttons_away_with_save_below_a_laptop(open_ui, base_url):
+    ui = open_sized(open_ui, base_url, SIZES[1])
+    page = ui.page
+    failed_save_with_the_sheet_open(page)
+    for selector in ("#confirm-button", "#save-retry", "#error-action"):
+        expect(page.locator(selector)).to_be_hidden()
+    for element_id in ("confirm-button", "save-retry", "error-action"):
+        assert not page.evaluate(FOCUS_JS, element_id), f"the keyboard can reach #{element_id}"
+
+
+def test_on_a_laptop_the_retry_button_stays_beside_the_open_bp_panel(open_ui, base_url):
+    ui = open_sized(open_ui, base_url, SIZES[0])
+    page = ui.page
+    failed_save_with_the_sheet_open(page)
+    expect(page.locator("#save-retry")).to_be_visible()
+    assert page.evaluate(FOCUS_JS, "save-retry")

@@ -86,8 +86,10 @@ const update = (patch) => {
 // A failed save stays in the alert region until the draft is edited, saved or dropped.
 const saveAlert = createSaveAlert({
   show: () => {
+    // she is at the card, not at the top: the alert there is the one brought into view, and it goes first so
+    // that the banner, which says the same, is known to repeat it and takes the same way on
+    ui.showCardAlert(model.t("save.failed"), "error");
     ui.showError(model.t("save.failed"));
-    ui.showCardAlert(model.t("save.failed"), "error"); // she is at the card, not at the top
   },
   clear: () => {
     if ($("error-banner").textContent === model.t("save.failed"))
@@ -347,7 +349,7 @@ function bindEvents() {
   $("confirm-button").addEventListener("click", onConfirmClick);
   // the next steps of the fault notices: the typed box (it needs neither engine nor microphone), and the
   // save that failed, sent again exactly as the Save button sends it
-  $("error-action").addEventListener("click", ui.focusTypedBox);
+  $("error-action").addEventListener("click", onErrorActionClick);
   $("save-retry").addEventListener("click", onConfirmClick);
   $("correct-button").addEventListener("click", onCorrectClick);
   $("mute-toggle").addEventListener("click", onMuteToggle);
@@ -702,6 +704,13 @@ function finishSave() {
 function onConfirmClick() {
   hub.ensure();
   saveVisit("button");
+}
+
+// The button of the banner: the typed box for the engine, the link and the microphone, and the save that
+// failed for the banner that repeats it (ui.js decides which, and writes it on the button).
+function onErrorActionClick() {
+  if (ui.errorActionIsSave()) onConfirmClick();
+  else ui.focusTypedBox();
 }
 
 function onCorrectClick() {

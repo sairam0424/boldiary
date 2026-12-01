@@ -6,7 +6,10 @@ alert (the same action as the Save button). The buttons are shown by the notice'
 script, so they cannot outlive it, and a notice that only warns (tone warn), a toast and the offline line have
 none. Both are in the notice colours, never red or amber, and at least 48 px each way. While a fault notice
 is up, the ready dot of the status strip is drawn as a grey outline: ui.js writes data-fault on the body, the
-style sheet reads it. No new Hindi: both buttons use words the page already has.
+style sheet reads it. The banner of a failed save repeats the card's alert; typing is no way on from that, so
+there the banner's button saves again (ui.js sets data-next on it and makes it wear the words of the Save
+button). While the BP sheet is open below a laptop the buttons are off with Save. No new Hindi: the buttons
+use words the page already has.
 """
 
 from __future__ import annotations
@@ -181,6 +184,63 @@ def test_ui_writes_the_attribute_the_style_sheet_reads() -> None:
 
 def test_app_binds_both_buttons_to_the_actions_the_notices_point_to() -> None:
     assert re.search(
-        r'\$\("error-action"\)\.addEventListener\("click",\s*ui\.focusTypedBox\)', APP_JS
+        r'\$\("error-action"\)\.addEventListener\("click",\s*onErrorActionClick\)', APP_JS
     )
     assert re.search(r'\$\("save-retry"\)\.addEventListener\("click",\s*onConfirmClick\)', APP_JS)
+    handler = re.search(r"function onErrorActionClick\(\)\s*\{(?P<body>.*?)\n\}\n", APP_JS, re.S)
+    assert handler is not None, "no onErrorActionClick in app.js"
+    body = handler.group("body")
+    assert "ui.errorActionIsSave()" in body and "onConfirmClick()" in body, (
+        "save again for a failed save"
+    )
+    assert "ui.focusTypedBox()" in body, "the typed box for every other fault"
+
+
+# ---- the banner's button follows what the banner says ----
+
+
+def test_the_banner_button_has_the_check_icon_when_it_saves_again() -> None:
+    assert declared('#error-action[data-next="save"]').get("--icon") == "var(--i-check-circle)"
+    assert declared("#error-action").get("--icon") == "var(--i-keyboard)"
+
+
+def test_ui_decides_what_the_banner_button_is_from_what_the_banner_says() -> None:
+    assert "dataset.next" in UI_JS
+    sync = re.search(r"function syncFault\(\).*?\n}\n", UI_JS, re.S)
+    assert sync is not None and "syncErrorAction()" in sync.group(0)
+    typed = re.search(r"export function setTypedBox\b.*?\n}\n", UI_JS, re.S)
+    assert typed is not None and "syncErrorAction()" in typed.group(0), "the words follow the box"
+
+
+# ---- the BP sheet takes the buttons away with Save ----
+
+SHEET_OPEN = "main:has(#numeric-fix:not([hidden]))"
+LAPTOP = "@media (min-width: 1000px)"
+
+
+def test_the_open_bp_sheet_takes_both_buttons_away_with_the_save_button() -> None:
+    """Below a laptop the sheet covers the pinned bar and the notices; a button that stays in the tab order
+    under it would still send a save (or move the focus under the sheet) for a keyboard or a screen reader."""
+    for selector in ("#decision-bar", "#save-retry", "#error-action"):
+        rule = declared(f"{SHEET_OPEN} {selector}")
+        assert rule.get("visibility") == "hidden", selector
+
+
+def test_on_a_laptop_the_side_panel_leaves_save_and_its_twin_in_place() -> None:
+    for selector in ("#decision-bar", "#save-retry"):
+        rule = declared(f"{SHEET_OPEN} {selector}", LAPTOP)
+        assert rule.get("visibility") == "visible", selector
+
+
+# ---- the pinned bar must not cover a notice that was scrolled to ----
+
+
+def test_the_banner_and_its_button_keep_clear_of_the_pinned_bar_when_scrolled_to() -> None:
+    rule = next(
+        r
+        for r in style_rules()
+        if r[0] is None and "#card-alert" in r[1] and "scroll-margin-bottom" in r[2]
+    )
+    for element_id in ("#error-banner", "#error-action"):
+        assert element_id in rule[1], element_id
+    assert rule[2]["scroll-margin-bottom"] == "calc(var(--bar-h) + var(--s2))"
