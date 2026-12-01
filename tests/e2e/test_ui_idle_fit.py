@@ -28,6 +28,7 @@ PHONES = [pytest.param(390, 844, id="390x844"), pytest.param(320, 568, id="320x5
 BAND_MAX_PX = 40
 MOVE_MAX_PX = 1
 MIN_ICON_CONTRAST = 3.0
+HALO_BELOW_ORB_MAX_PX = 14  # the letters of the label under the orb start about 16 px below it
 LAXMI = "लक्ष्मी देवी"
 # A report that says nothing about the pressure: the BP row is amber and the open-items line stands in the bar.
 REPORT_WITHOUT_BP = "लक्ष्मी देवी की आज एएनसी जाँच की। तेज़ सिरदर्द है।"
@@ -54,7 +55,7 @@ SHADOWS_JS = """(selector) => {
   return shadows.map((shadow) => {
     const colour = /rgba?\\(([^)]*)\\)/.exec(shadow)[1].split(',').map(Number);
     const lengths = (shadow.replace(/rgba?\\([^)]*\\)/, '').match(/-?[\\d.]+px/g) || []).map(parseFloat);
-    return { alpha: colour.length > 3 ? colour[3] : 1, spread: lengths[3] ?? 0, blur: lengths[2] ?? 0 };
+    return { alpha: colour.length > 3 ? colour[3] : 1, spread: lengths[3] ?? 0, blur: lengths[2] ?? 0, down: lengths[1] ?? 0 };
   });
 }"""
 HOUSE_JS = """() => [...document.querySelectorAll('#household-list li button')].map((button) => {
@@ -167,6 +168,11 @@ def test_the_ready_orb_has_two_faint_rings_round_its_own(open_ui, base_url):
     assert len(halo) == 2, f"expected two halo rings beyond the solid one: {halo}"
     assert all(s["alpha"] <= 0.2 for s in halo), f"the halo is not faint: {halo}"
     assert halo[0]["spread"] < halo[1]["spread"]
+    # the letters of the label start 16 px under the orb: no ring may reach down that far, or the tint is behind them
+    lowest = max(s["spread"] + s["down"] for s in halo)
+    assert lowest <= HALO_BELOW_ORB_MAX_PX, (
+        f"a ring of the halo reaches {lowest:.0f} px under the orb, to the letters of the label: {halo}"
+    )
     orb = page.evaluate(
         "() => parseFloat(getComputedStyle(document.getElementById('mic-button'), '::before').width)"
     )
@@ -196,7 +202,17 @@ def open_draft_with_the_bp_missing(page: Page) -> None:
     )
 
 
-@pytest.mark.parametrize(("width", "height"), [pytest.param(1280, 720, id="1280x720"), PHONES[0]])
+# the sizes of the brief and the Android phones that most workers carry: the chevron is on the line at each
+CHEVRON_SIZES = [
+    pytest.param(1280, 720, id="1280x720"),
+    *PHONES,
+    pytest.param(375, 667, id="375x667"),
+    pytest.param(360, 640, id="360x640"),
+]
+LINE_ONE_ROW_MAX_PX = 56  # 48 px is the line; two lines of its words would be about 80
+
+
+@pytest.mark.parametrize(("width", "height"), CHEVRON_SIZES)
 def test_the_items_to_check_line_ends_in_a_chevron_and_still_jumps_to_the_open_item(
     open_ui, base_url, width, height
 ):
@@ -206,10 +222,18 @@ def test_the_items_to_check_line_ends_in_a_chevron_and_still_jumps_to_the_open_i
     expect(line).to_be_visible()
     icons = page.evaluate(ICON_JS, {"selector": "#open-items", "names": ["--i-chevron"]})
     after = page.evaluate(
-        """() => { const s = getComputedStyle(document.getElementById('open-items'), '::after');
-                   return { mask: s.maskImage || s.webkitMaskImage || 'none', width: parseFloat(s.width) }; }"""
+        """() => { const line = document.getElementById('open-items');
+                   const s = getComputedStyle(line, '::after');
+                   return { mask: s.maskImage || s.webkitMaskImage || 'none', width: parseFloat(s.width),
+                            display: s.display, height: line.getBoundingClientRect().height,
+                            overflows: line.scrollWidth > line.clientWidth }; }"""
     )
+    where = f"{width}x{height}"
+    assert after["display"] != "none", f"{where}: the chevron is not drawn on the line"
     assert after["mask"] != "none" and after["width"] >= 16, f"no chevron on the line: {after}"
+    assert after["height"] <= LINE_ONE_ROW_MAX_PX and not after["overflows"], (
+        f"{where}: the chevron made the line wrap or run out of its button: {after}"
+    )
     assert after["mask"] == icons["tokens"]["--i-chevron"], (
         "the line ends in something other than the chevron"
     )

@@ -161,6 +161,22 @@ def test_a_laptop_window_shorter_than_the_plain_page_fits_the_idle_page() -> Non
     )
 
 
+def test_the_two_sentences_of_the_note_that_share_a_row_are_told_apart_by_a_rule() -> None:
+    rule = declared("#honesty p + p", LAPTOP_THAT_IS_SHORT)
+    assert rule.get("border-inline-start") == "2px solid var(--edge)"
+    assert rule.get("padding-inline-start") == "var(--s4)"
+
+
+def test_the_chevron_of_the_open_items_line_is_drawn_at_every_width() -> None:
+    for media, selectors, body in style_rules():
+        if "#open-items::after" in selectors:
+            assert body.get("display") != "none", f"the chevron is switched off in {media}"
+    under_350 = "@media (max-width: 349px)"
+    assert declared("#open-items", under_350).get("padding-inline") == "var(--s2)"
+    assert declared("#open-items::before", under_350).get("margin-inline-end") == "var(--s2)"
+    assert declared("#open-items::after", under_350).get("margin-inline-start") == "var(--s1)"
+
+
 def test_the_orb_has_a_faint_halo_of_two_rings_and_the_disabled_orb_has_none() -> None:
     ready = declared("#mic-button::before").get("box-shadow", "")
     assert "var(--halo-near)" in ready and "var(--halo-far)" in ready
