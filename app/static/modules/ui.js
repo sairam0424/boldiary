@@ -293,34 +293,59 @@ export function focusRecord() {
 // something else: a red flag she cannot see is worse than a button or a notice she has to scroll to. A
 // scroll done for another element goes through here, and is taken back if it would push the banner, which
 // she can see now, out of the window. A banner that is already out of sight is no reason to hold back.
+// What she reads first of it is its head: the title and the chips. A scroll that was showing them and would
+// no longer show them is taken back too, even if most of the banner is still in the window (the BP row of
+// a heard BP stands below the date, and scrolling it above the pinned bar took the red head off the screen).
 const MIN_BANNER_VISIBLE_PX = 96;
 
-function dangerBannerInWindow() {
+// The parts of the banner she has to read first: its title, and its chips (which stand beside the title on a
+// wide screen, so the first of them can be higher than it).
+const dangerHeadParts = (banner) => [
+  banner.querySelector?.("strong"),
+  ...(banner.querySelectorAll?.("li") ?? []),
+];
+
+// Where the banner is now: how much of it is in the window, and whether the whole of its head is. A page
+// without geometry (a test double) says nothing about either, and is taken to show the banner.
+function dangerBannerView() {
   const banner = byId("danger-banner");
-  if (!banner || banner.hidden) return false;
+  if (!banner || banner.hidden) return { inWindow: false, headShown: false };
   const bottom = banner.getBoundingClientRect?.().bottom;
-  return bottom === undefined || bottom >= MIN_BANNER_VISIBLE_PX;
+  const tops = dangerHeadParts(banner)
+    .map((part) => part?.getBoundingClientRect?.().top)
+    .filter(Number.isFinite);
+  return {
+    inWindow: bottom === undefined || bottom >= MIN_BANNER_VISIBLE_PX,
+    headShown: tops.length > 0 && Math.min(...tops) >= 0,
+  };
 }
 
 function scrollKeepingDangerBanner(scroll) {
   const before = globalThis.scrollY;
-  const wasInWindow = dangerBannerInWindow();
+  const was = dangerBannerView();
   scroll();
-  if (wasInWindow && !dangerBannerInWindow()) globalThis.scrollTo?.(0, before);
+  const now = dangerBannerView();
+  const lostBanner = was.inWindow && !now.inWindow;
+  const lostHead = was.headShown && !now.headShown;
+  if (lostBanner || lostHead) globalThis.scrollTo?.(0, before);
 }
 
 // With large text or a small window the BP button can end up under the pinned bar. The button keeps a
 // scroll margin as tall as the bar, so this moves the page only when the bar would cover it, and never so
-// far that the danger banner leaves the window. The row it belongs to follows it: the button stands on the
-// header line of the row on a phone, so the value and the hint under it would otherwise be left behind the bar.
+// far that the danger banner leaves the window or loses its head. The row it belongs to follows it, as far
+// as the banner allows: the button stands on the header line of the row on a phone, so the value and the
+// hint under it would otherwise be left behind the bar. It has a guard of its own, so that a row which
+// cannot be had without the banner's head does not cost the page the button's scroll.
 function revealBpButton({ withRow = false } = {}) {
-  scrollKeepingDangerBanner(() => {
-    scrollInto(byId(FIX_OPEN_ID), { block: "nearest" });
-    if (withRow)
+  scrollKeepingDangerBanner(() =>
+    scrollInto(byId(FIX_OPEN_ID), { block: "nearest" }),
+  );
+  if (withRow)
+    scrollKeepingDangerBanner(() =>
       scrollInto(lowestPartOf(byId(`record-${BP_FIX.rowKey}`)), {
         block: "nearest",
-      });
-  });
+      }),
+    );
 }
 
 // The part of a row that stands lowest on the screen (the row itself is the one the page scrolls to for a
