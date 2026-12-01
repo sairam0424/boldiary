@@ -358,6 +358,7 @@ function bindEvents() {
   window.addEventListener("online", showNetwork);
   window.addEventListener("pagehide", releaseAudio);
   showNetwork();
+  ui.trackBarHeight(); // the room kept for the pinned bar is its real height
 }
 
 const showNetwork = () => {

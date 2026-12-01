@@ -36,7 +36,7 @@
   --e3: 0 8px 24px rgba(27, 27, 27, 0.18);
   --gutter: 16px;
   --orb: 128px;
-  --bar-h: 156px;
+  --bar-h: max(156px, var(--bar-live, 0px)); /* room kept for the pinned bar: a start value, or the bar's real height (ui.js sets --bar-live) when that is more */
   --font: "Hind", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @font-face {
@@ -492,7 +492,7 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 /* tablets */
 @media (min-width: 600px) {
   #net-banner { left: auto; max-width: min(calc(100% - 300px), 30rem); }
-  :root { --gutter: 24px; --orb: 144px; --bar-h: 104px; }
+  :root { --gutter: 24px; --orb: 144px; --bar-h: max(104px, var(--bar-live, 0px)); }
   #record-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #danger-banner { grid-template-columns: minmax(14rem, 30%) minmax(0, 1fr); min-height: 208px; }
   #danger-banner[data-level="check"] { grid-template-columns: minmax(14rem, 42%) minmax(0, 1fr); }
@@ -591,7 +591,7 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 
 /* short screens */
 @media (max-height: 560px) and (min-width: 600px) {
-  :root { --gutter: 16px; --bar-h: 72px; }
+  :root { --gutter: 16px; --bar-h: max(72px, var(--bar-live, 0px)); }
   main { gap: var(--s2); padding-top: var(--s2); }
   #danger-banner { min-height: 203px; }
   #record-card { gap: var(--s2); }

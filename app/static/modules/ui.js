@@ -271,7 +271,12 @@ function syncOpenItems(t = openItemsT) {
 }
 
 // Scrolling is a courtesy only a browser can do. A page or a test double without the call is left alone.
-const scrollInto = (element, options) => element?.scrollIntoView?.(options);
+// The room kept for the pinned bar is read from the bar as it is at this moment, so a scroll made in the
+// same breath as the card appearing (before the bar has been measured by its observer) still clears it.
+const scrollInto = (element, options) => {
+  writeBarHeight();
+  element?.scrollIntoView?.(options);
+};
 
 // The focus goes to the heading for the keyboard and for screen readers, and must not scroll: the browser
 // would centre the heading, which leaves the amber row and the buttons below the first view. The page is
@@ -578,6 +583,27 @@ export function setNumericFixBusy(busy) {
   const held = document.activeElement;
   send.disabled = busy;
   keepFocus(held, [fieldId(BP_FIX.fields[0].name), "typed-input"]);
+}
+
+// The room a scrolled-to control keeps for the pinned bar is never less than the bar really is: the bar says
+// how tall it is in --bar-live on the root (the style sheet's --bar-h is the larger of that and its start
+// value, which holds while the bar is still being filled), and says so again whenever it is resized or
+// hidden, so a larger text size or a longer line in it cannot hide a control.
+const BAR_HEIGHT_VAR = "--bar-live";
+
+function writeBarHeight() {
+  const bar = byId("decision-bar");
+  const style = document.documentElement?.style;
+  if (!bar || !style?.setProperty) return;
+  style.setProperty(BAR_HEIGHT_VAR, `${bar.offsetHeight || 0}px`);
+}
+
+export function trackBarHeight() {
+  const bar = byId("decision-bar");
+  if (!bar) return;
+  writeBarHeight();
+  if (typeof ResizeObserver === "function")
+    new ResizeObserver(writeBarHeight).observe(bar);
 }
 
 // The focus goes back to a household card after the list was drawn again (its buttons are new).
