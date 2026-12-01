@@ -523,6 +523,10 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
   #workbench { padding: var(--s4) var(--s5); gap: var(--s4); }
   #capture { padding-top: 0; }
 }
+/* from 600 to 719 px the notice (two lines) keeps 20 px more between it and the English line of the title: 24 px, where 300 px left it 4 */
+@media (min-width: 600px) and (max-width: 719px) {
+  #net-banner { max-width: calc(100% - 320px); }
+}
 @media (min-width: 600px) and (max-width: 999px) {
   #numeric-fix { left: 50%; width: min(100%, 34rem); transform: translateX(-50%); border: 2px solid var(--edge); border-bottom: 0; }
 }

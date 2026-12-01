@@ -129,3 +129,39 @@ def test_the_offline_notice_covers_no_word_and_moves_nothing_with_a_draft_open(
 ):
     page = open_draft(open_ui, base_url, width, height)
     assert_clear(page, go_offline_at_the_top(page))
+
+
+# ---- air between the notice and the title ----
+#
+# Not touching a word is the floor; beside the title the notice also keeps some air from the last word of its
+# English line. Measured along the line the two share, from the title's words to the notice's left edge.
+AIR_BESIDE_TITLE_PX = 16
+BESIDE_TITLE_SIZES = [
+    pytest.param(w, 900, id=f"{w}x900") for w in (600, 640, 700, 719, 720, 800, 1000, 1280)
+]
+TITLE_AIR_JS = """() => {
+  const notice = document.getElementById('net-banner').getBoundingClientRect();
+  const title = document.querySelector('#topbar h1');
+  let gap = Infinity;
+  for (const el of title.querySelectorAll('span, small')) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    for (const r of range.getClientRects()) {
+      const shared = Math.min(r.bottom, notice.bottom) - Math.max(r.top, notice.top);
+      if (r.width > 1 && shared > 0) gap = Math.min(gap, notice.left - r.right);
+    }
+  }
+  return gap;
+}"""
+
+
+@pytest.mark.parametrize(("width", "height"), BESIDE_TITLE_SIZES)
+def test_the_offline_notice_keeps_some_air_from_the_words_of_the_title(
+    open_ui, base_url, width, height
+):
+    page = open_idle(open_ui, base_url, width, height)
+    go_offline_at_the_top(page)
+    gap = page.evaluate(TITLE_AIR_JS)
+    assert gap >= AIR_BESIDE_TITLE_PX, (
+        f"at {width}px the offline notice is {gap:.1f}px from the last word of the title's line"
+    )
