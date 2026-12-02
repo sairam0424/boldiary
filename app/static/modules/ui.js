@@ -1,5 +1,6 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
+import { bpChipText } from "./chip-text.js";
 import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
@@ -661,11 +662,10 @@ export function focusHousehold(id) {
 // dangerBanner() lists the red flags first and the checks after them, one chip each; the level of each
 // chip follows in the same order, so the style sheet can draw a check differently from a red sign. A level
 // is written as the flag has it, and a flag without one writes nothing (it keeps the plain look).
-const chipLevels = (flags) =>
-  [
-    ...flags.filter((flag) => flag.level === "red"),
-    ...flags.filter((flag) => flag.level !== "red"),
-  ].map((flag) => flag.level);
+const chipFlags = (flags) => [
+  ...flags.filter((flag) => flag.level === "red"),
+  ...flags.filter((flag) => flag.level !== "red"),
+];
 
 function dangerChip(quote, level) {
   const attrs = level ? { "data-level": level } : {};
@@ -693,10 +693,10 @@ export function renderDanger(flags, t) {
     byId("danger-chips").replaceChildren();
     return;
   }
-  const levels = chipLevels(flags);
+  const ordered = chipFlags(flags);
   const wanted = model.chips.map((quote, index) => ({
-    quote,
-    level: levels[index],
+    quote: bpChipText(ordered[index], quote, t),
+    level: ordered[index].level,
   }));
   const shown = banner.hidden ? [] : drawnChips();
   if (banner.hidden || banner.dataset.level !== model.level)
