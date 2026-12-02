@@ -473,6 +473,8 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #numfix-send { min-height: 66px; border-color: var(--ok); background: var(--ok); color: var(--bg); font-weight: 700; --icon: var(--i-send); }
 #numfix-send:hover:not(:disabled) { background: var(--ok-ink); }
 #numfix-send .gloss { color: var(--bg); }
+#numeric-fix #numfix-send[aria-disabled="true"] { border-color: var(--edge); background: var(--surface); color: var(--muted); cursor: not-allowed; }
+#numeric-fix #numfix-send[aria-disabled="true"] .gloss { color: var(--muted); }
 #numfix-close { grid-template-columns: auto auto auto; border-color: transparent; font-weight: 500; --icon: var(--i-x); }
 #numfix-close > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); }
 #numfix-close::before { grid-row: 1; }

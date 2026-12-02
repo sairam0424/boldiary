@@ -110,7 +110,12 @@ def test_a_number_that_does_not_fit_is_refused_in_the_panel_and_nothing_is_sent(
         "request",
         lambda request: sent.append(request.url) if request.url.endswith("/api/reply") else None,
     )
-    fix_bp(page, "300", "100")
+    page.locator("#bp-fix-open").click()
+    page.locator("#numfix-sys").fill("300")
+    page.locator("#numfix-dia").fill("100")
+    # Send is switched off for 300/100 (aria-disabled), so the press that asks is Enter in the box; the grey
+    # button gives the same answer (tests/e2e/test_ui_send_gate.py)
+    page.locator("#numfix-dia").press("Enter")
     expect(page.locator("#numfix-message")).to_be_visible()
     expect(page.locator("#numfix-sys")).to_have_attribute("aria-invalid", "true")
     expect(page.locator("#numeric-fix")).to_be_visible()

@@ -6,6 +6,7 @@ import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
+import { pressSend, syncSendGate } from "./send-gate.js";
 import {
   dangerBanner,
   dangerTexts,
@@ -514,14 +515,20 @@ function buildNumericFix(panel, spec, t, onSend) {
     t("numfix.close"),
     t("numfix.close_gloss"),
   );
-  send.addEventListener("click", () => onSend(values()));
+  // Send is switched off (aria-disabled) until the numbers can be sent; a press on it, or Enter, sends only
+  // what the panel's own check lets through, and otherwise says which number is at fault (send-gate.js).
+  const press = () =>
+    pressSend({ spec, values: values(), onSend, say: showNumericFixMessage, t });
+  send.addEventListener("click", press);
   close.addEventListener("click", closeNumericFix);
   for (const input of Object.values(inputs)) {
     input.addEventListener("input", () => {
       showNumericFixMessage("");
       preview.textContent = spec.preview(values());
+      syncSendGate(send, spec, values);
     });
   }
+  syncSendGate(send, spec, values);
   const body = node("div", { attrs: { class: "numfix" } }, [
     node("p", { attrs: { id: "numfix-title", class: "numfix-title" } }, [
       node("span", { text: t(spec.titleKey) }),
@@ -550,7 +557,7 @@ function buildNumericFix(panel, spec, t, onSend) {
       event.target.localName === "input"
     ) {
       event.preventDefault();
-      onSend(values());
+      press();
     }
   });
   panel.replaceChildren(body);
