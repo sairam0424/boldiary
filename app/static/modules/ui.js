@@ -6,6 +6,7 @@ import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
+import { followSaveToRetry } from "./retry-focus.js";
 import { pressSend, syncSendGate } from "./send-gate.js";
 import {
   dangerBanner,
@@ -839,6 +840,7 @@ export function showCardAlert(text, tone = "warn") {
   alert.textContent = text || "";
   alert.hidden = !text;
   syncFault();
+  if (text && tone === FAULT_TONE) followSaveToRetry();
   if (text) scrollKeepingDangerBanner(() => scrollInto(lastLineOfRecord(), { block: "nearest" }));
 }
 

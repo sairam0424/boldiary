@@ -239,21 +239,17 @@ def test_a_failed_save_is_one_notice_in_the_bar_with_a_way_to_try_again(
         "() => document.getElementById('decision-bar').contains(document.getElementById('card-alert'))"
     )
     notice, retry_box = page.evaluate(BOX_JS, "#card-alert"), page.evaluate(BOX_JS, "#save-retry")
-    save = page.evaluate(BOX_JS, "#confirm-button")
-    group = {  # the notice and its button, as one block
-        "left": min(notice["left"], retry_box["left"]),
-        "right": max(notice["right"], retry_box["right"]),
-        "top": min(notice["top"], retry_box["top"]),
-        "bottom": max(notice["bottom"], retry_box["bottom"]),
-    }
+    # Save is not drawn while the save has failed: the notice and its one button are the whole of the bar's
+    # message, side by side or one over the other, never apart
+    expect(page.locator("#confirm-button")).to_be_hidden()
     near = max(
-        group["left"] - save["right"],
-        save["left"] - group["right"],
-        group["top"] - save["bottom"],
-        save["top"] - group["bottom"],
+        notice["left"] - retry_box["right"],
+        retry_box["left"] - notice["right"],
+        notice["top"] - retry_box["bottom"],
+        retry_box["top"] - notice["bottom"],
     )
     assert near <= 24, (
-        f"{where}: the notice and its button are {near:.0f} px from Save, not attached to it"
+        f"{where}: the notice and its button are {near:.0f} px apart, not one block in the bar"
     )
     assert 0 <= notice["top"] and notice["bottom"] <= notice["windowHeight"], (
         f"{where}: the notice is out of the window"

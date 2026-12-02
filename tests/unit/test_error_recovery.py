@@ -5,7 +5,7 @@ banner (the typed box works without the microphone and without the engine) and "
 alert of a failed save, which stands in the pinned bar over Save (the same action as the Save button, under
 words of its own, so that the two never say the same thing twice). The buttons are shown by the notice's own attributes, never by a
 script, so they cannot outlive it, and a notice that only warns (tone warn), a toast and the offline line have
-none. Both are in the notice colours, never red or amber, and at least 48 px each way. While a fault notice
+none. Neither is red or amber and both are at least 48 px each way: the banner's button is in the notice colours, the retry is the one green button of a failed bar (Save's own look). While a fault notice
 is up, the ready dot of the status strip is drawn as a grey outline: ui.js writes data-fault on the body, the
 style sheet reads it. The banner of a failed save repeats the card's alert; typing is no way on from that, so
 there the banner's button saves again (ui.js sets data-next on it and makes it wear the words of the
@@ -124,14 +124,21 @@ def test_no_other_rule_shows_a_next_step_button() -> None:
         assert all('[data-tone="error"]:not([hidden]) + #' in s for s in buttons), selectors
 
 
-def test_the_buttons_are_never_red_or_amber_and_use_the_notice_edge() -> None:
+def test_the_buttons_are_never_red_or_amber_and_the_banner_button_uses_the_notice_edge() -> None:
     for _, selectors, body in _rules_naming("error-action", "save-retry"):
         used = " ".join(body.values())
         assert "--danger" not in used and "--amber" not in used, (selectors, body)
-    for _, button_id in PAIRS:
-        rule = declared(f"#{button_id}")
-        assert rule.get("border-color") == "var(--notice-edge)", button_id
-        assert rule.get("color") == "var(--notice-fg)", button_id
+    rule = declared("#error-action")
+    assert rule.get("border-color") == "var(--notice-edge)"
+    assert rule.get("color") == "var(--notice-fg)"
+    # the retry of a failed save is not a second notice-coloured button: it is the one green button, with the
+    # look of Save (the bar then holds one message and one save-like button)
+    retry = declared("#save-retry")
+    assert retry.get("border-color") == "var(--ok)" and retry.get("background") == "var(--ok)"
+
+
+def _least_px(value: str | None) -> float:
+    return 48.0 if value in (None, "var(--target)") else float(value.removesuffix("px"))
 
 
 def test_the_buttons_keep_the_full_48px_target() -> None:
@@ -139,7 +146,7 @@ def test_the_buttons_keep_the_full_48px_target() -> None:
     assert declared(":root").get("--target") == "48px"
     for _, button_id in PAIRS:
         rule = declared(f"#{button_id}")
-        assert rule.get("min-height", "var(--target)") == "var(--target)", button_id
+        assert _least_px(rule.get("min-height")) >= 48, button_id
         assert rule.get("min-width", "var(--target)") == "var(--target)", button_id
 
 

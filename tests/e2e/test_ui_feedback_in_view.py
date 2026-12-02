@@ -87,7 +87,8 @@ def test_a_failed_save_is_written_in_the_bar_next_to_save_and_once(open_ui, base
     expect(ui.page.locator("#error-banner")).to_be_hidden()  # it is told once, in the bar
     expect(ui.page.locator("#toast")).to_be_hidden()
     alert_box = alert.bounding_box()
-    save_box = ui.page.locator("#confirm-button").bounding_box()
+    # Save is not drawn while the save has failed; the retry button stands where Save stood
+    save_box = ui.page.locator("#save-retry").bounding_box()
     assert alert_box is not None and save_box is not None
     assert abs(alert_box["y"] - save_box["y"]) < NEXT_TO_SAVE_PX
     expect(ui.page.locator("#record-card")).to_be_visible()

@@ -44,8 +44,12 @@ def test_the_failed_save_notice_is_heavy_in_the_notice_colours_and_never_red_or_
             used = " ".join(body.values())
             assert "--danger" not in used and "--amber" not in used, (selectors, body)
     assert declared("#card-alert").get("border-width") == "3px"
-    assert declared("#decision-bar #save-retry").get("border-width") == "3px"
-    assert declared("#save-retry").get("border-color") == "var(--notice-edge)"
+    # the notice is the one slate-blue thing; the retry beside it is the one green button (it has Save's own
+    # look, so the bar never shows two different save-like buttons)
+    assert declared('#card-alert[data-tone="error"]').get("--icon") == "var(--i-alert-circle)"
+    assert declared("#save-retry").get("border-color") == "var(--ok)"
+    assert declared("#save-retry").get("background") == "var(--ok)"
+    assert declared("#save-retry").get("color") == declared("#confirm-button").get("color")
 
 
 def test_the_notice_and_its_button_stand_in_the_bar_and_the_open_items_line_gives_way() -> None:
@@ -55,47 +59,85 @@ def test_the_notice_and_its_button_stand_in_the_bar_and_the_open_items_line_give
     assert declared(f"{FAILED} #open-items").get("display") == "none"
 
 
-def test_the_retry_button_is_a_target_of_at_least_52px_in_the_bar() -> None:
-    assert declared("#decision-bar #save-retry").get("min-height") == "52px"
-    assert (
-        declared("#decision-bar #save-retry", "@media (min-width: 800px)").get("min-height")
-        == "66px"
+def _px(value: str) -> float:
+    """A length of the style sheet in px: `6px`, or a `var(--s1)` that the root gives in px."""
+    token = re.fullmatch(r"var\((--[\w-]+)\)", value.strip())
+    text = _tokens(token.group(1)) if token else value
+    assert text.strip().endswith("px"), value
+    return float(text.strip().removesuffix("px"))
+
+
+def test_the_retry_is_one_green_button_the_size_and_type_of_save_and_save_is_put_away() -> None:
+    save = declared("#confirm-button")
+    retry = declared("#save-retry")
+    for name in ("min-height", "font-weight", "border-color", "background", "color"):
+        assert retry.get(name) == save.get(name), name
+    assert retry.get("min-height") == "72px"
+    assert declared("#save-retry::before").get("width") == declared("#confirm-button::before").get(
+        "width"
     )
+    # where Save changes its height or its layout, the retry follows it (one rule names both)
+    for media in (
+        "@media (max-width: 599px) and (max-height: 640px)",
+        "@media (max-height: 560px) and (min-width: 600px)",
+    ):
+        assert declared("#save-retry", media) == declared("#confirm-button", media), media
+    # while a save has failed the second save-like button is not drawn; its id and its place stay
+    hidden = declared('#card-alert[data-tone="error"]:not([hidden]) ~ #confirm-button')
+    assert hidden.get("display") == "none"
+    assert parse_page().by_id("confirm-button").tag == "button"
 
 
-def test_from_800px_the_failed_bar_is_one_row_so_that_it_is_no_taller_than_a_line_of_them() -> None:
-    wide = "@media (min-width: 800px)"
-    assert declared(FAILED, wide).get("flex-wrap") == "nowrap"
-    assert declared(f"{FAILED} #confirm-button", wide).get("flex") == "0 0 15rem"
-    assert declared(FAILED, wide).get("padding-block") == "var(--s2)"
+def test_from_600px_the_failed_bar_is_one_row_of_the_notice_and_the_one_button() -> None:
+    wide = "@media (min-width: 600px)"
+    assert declared("#save-retry", wide).get("flex") == "0 0 auto"
+    assert declared("#save-retry", wide).get("min-width") == "15rem"
+    assert declared("#card-alert", wide).get("flex") == "1 1 18rem"
+    assert declared(FAILED, wide).get("flex-wrap") is None, (
+        "nothing wraps: the notice and one button fit"
+    )
+    laptop = declared('#decision-bar #card-alert[data-tone="error"]', "@media (min-width: 800px)")
+    assert laptop.get("font-size") == "18px" and laptop.get("padding") == "var(--s2) var(--s3)"
 
 
-def test_on_a_phone_the_failed_bar_is_a_notice_over_two_buttons_side_by_side() -> None:
+def test_on_a_phone_the_failed_bar_is_the_notice_over_the_one_button_and_140px_at_most() -> None:
     phone = "@media (max-width: 599px)"
-    grid = declared(FAILED, phone)
-    assert grid.get("display") == "grid"
-    assert grid.get("grid-template-columns") == "repeat(2, minmax(0, 1fr))"
+    bar = declared(FAILED, phone)
+    assert bar.get("display") is None, "the bar stays the column that the plain bar is"
     notice = declared('#decision-bar #card-alert[data-tone="error"]', phone)
-    assert notice.get("grid-column") == "1 / -1", (
-        "the notice spans the bar, the buttons share a row"
+    assert notice.get("font-size") == "16px", (
+        "the floor of the scorecard, and the sentence is one line"
     )
-    for button in ("#save-retry", "#confirm-button"):
-        rule = declared(f"{FAILED} {button}", phone)
-        assert rule.get("grid-template-columns") == "auto minmax(0, auto)", button
-        assert rule.get("min-height") == "56px", button
-        assert rule.get("font-size") == "16px", f"{button}: the floor of the scorecard is 16 px"
-        assert declared(f"{FAILED} {button} > .gloss", phone).get("grid-row") == "2", (
-            f"{button}: the gloss goes under its words"
-        )
+    assert not declared("#decision-bar #save-retry", phone), (
+        "the retry has Save's own size on a phone"
+    )
+    # the arithmetic of the plain 390x844 phone: border, padding, a one-line notice, the gap, the button
+    padding = _px(bar["padding-block"]) * 2
+    notice_h = 2 * 3 + _px(notice["padding"].split()[0]) * 2 + 16 * float(notice["line-height"])
+    height = 2 + padding + notice_h + _px(bar["gap"]) + _px(declared("#save-retry")["min-height"])
+    assert height <= 140, f"a failed bar on a phone is {height:.0f} px"
+    # and the arithmetic of the notice in two lines, up to 379 px: the retry is its natural height there
+    narrow = "@media (max-width: 379px)"
+    tight = declared(FAILED, narrow)
+    tight_notice = declared('#decision-bar #card-alert[data-tone="error"]', narrow)
+    button = (
+        _px(declared("#decision-bar #save-retry", narrow)["padding-block"]) * 2 + 4 + 30 + 16 * 1.3
+    )
+    two_lines = (
+        2
+        + _px(tight["padding-block"]) * 2
+        + (2 * 3 + _px(tight_notice["padding-block"]) * 2 + 2 * 16 * float(notice["line-height"]))
+        + _px(tight["gap"])
+        + button
+    )
+    assert two_lines <= 140, f"a failed bar of two lines at 320 px is {two_lines:.0f} px"
 
 
-def test_at_320px_the_two_buttons_of_the_failed_bar_give_up_their_icons_not_their_size() -> None:
-    narrow = "@media (max-width: 359px)"
-    for button in ("#save-retry", "#confirm-button"):
-        assert declared(f"{FAILED} {button}::before", narrow).get("display") == "none", button
-        assert declared(f"{FAILED} {button}", narrow).get("font-size") is None, (
-            "the words keep the 16 px of the phone: a smaller font is no way to fit them"
-        )
+def test_up_to_379px_the_retry_keeps_its_icon_and_its_size_of_type() -> None:
+    narrow = "@media (max-width: 379px)"
+    assert declared(f"{FAILED} #save-retry::before", narrow).get("display") is None
+    assert declared("#decision-bar #save-retry", narrow).get("font-size") is None
+    assert declared("#decision-bar #save-retry", narrow).get("padding-block") == "var(--s1)"
 
 
 # ---- the confirmation of a save ----
