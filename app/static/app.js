@@ -8,6 +8,7 @@ import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
 import { turnAlternatives } from "./modules/nbest.js";
 import { BP_FIX } from "./modules/numeric-fix.js";
+import { placePhoneTools } from "./modules/phone-tools.js";
 import { Player } from "./modules/player.js";
 import { mapMicError, probeMic } from "./modules/probe.js";
 import {
@@ -1121,6 +1122,7 @@ async function onSampleReply(clipId, nextState) {
   await startClipTurn(clipId);
 }
 
+placePhoneTools();
 boot().catch((error) => {
   console.error("startup failed", error);
   go("error");
