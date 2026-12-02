@@ -1,4 +1,4 @@
-/* BolDiary, direction "Field": one family (Hind), one icon set, one spacing and radius scale. Phone first; no external request. */
+/* BolDiary "Field": one family (Hind), one icon set, one scale. Phone first; no external request. */
 :root {
   --fg: #1B1B1B;
   --bg: #FFFFFF;
@@ -14,11 +14,11 @@
   --surface: #F5F5F5;
   --target: 48px;
   --canvas: #F3F5F2;
-  --halo-near: rgba(27, 94, 32, 0.12); /* two faint rings round the ready orb, under the solid one and a little above its centre, so that they stay clear of the letters of the label under it */
+  --halo-near: rgba(27, 94, 32, 0.12); /* two faint halo rings, clear of the label under the orb */
   --halo-far: rgba(27, 94, 32, 0.06);
   --ok-bg: #E6F1E7;
   --ok-ink: #14471A;
-  --edge: #6B6B6B; /* borders of cards, rows, buttons and inputs: 5.3 to 1 on white, 4.9 to 1 on --canvas (3 to 1 is the floor) */
+  --edge: #6B6B6B; /* borders of cards, rows, buttons, inputs: 5.3 to 1 on white (3 to 1 is the floor) */
   --danger-ink: #7A0016;
   --notice-fg: #17304F;
   --notice-bg: #E8EEF6;
@@ -38,7 +38,7 @@
   --e3: 0 8px 24px rgba(27, 27, 27, 0.18);
   --gutter: 16px;
   --orb: 128px;
-  --bar-h: max(156px, var(--bar-live, 0px)); /* room kept for the pinned bar: a start value, or the bar's real height (ui.js sets --bar-live) when that is more */
+  --bar-h: max(156px, var(--bar-live, 0px)); /* room kept for the pinned bar: a start value, or its real height (--bar-live) if more */
   --font: "Hind", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @font-face {
@@ -192,16 +192,16 @@ button:disabled { color: var(--muted); border-color: var(--line); background: va
 #confirm-button:hover:not(:disabled) { background: var(--ok-ink); }
 #confirm-button .gloss { color: var(--bg); }
 #confirm-button::before { width: 1.5em; height: 1.5em; }
-#correct-button { min-height: 66px; --icon: var(--i-pencil); }
-#readback-play { min-height: 66px; --icon: var(--i-speaker); }
-#stop-button { min-height: 66px; --icon: var(--i-stop); }
+#correct-button { --icon: var(--i-pencil); }
+#readback-play { --icon: var(--i-speaker); }
+#stop-button { --icon: var(--i-stop); }
+#draft-actions button { min-height: 52px; border-width: 1px; font-size: 18px; font-weight: 500; }
 #sample-button,
 #sample-correct-button,
 #sample-confirm-button { --icon: var(--i-play); }
 #mute-toggle { --icon: var(--i-speaker-x); }
 #typed-submit { --icon: var(--i-send); }
-#cancel-draft { --icon: var(--i-x); border-color: transparent; background: transparent; color: var(--fg); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
-#cancel-draft:hover:not(:disabled) { background: var(--surface); }
+#cancel-draft { --icon: var(--i-x); }
 
 /* top bar; the offline slot moves nothing */
 #topbar { position: relative; display: flex; align-items: center; min-height: 56px; }
@@ -211,16 +211,25 @@ h1 > * { grid-column: 2; }
 /* one notice family, never red or amber */
 #net-banner, #error-banner, #card-alert, #toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border: 2px solid var(--notice-edge); border-radius: var(--r2); background: var(--notice-bg); color: var(--notice-fg); font-size: 18px; font-weight: 600; line-height: 1.5; --icon: var(--i-info); }
 #net-banner { position: absolute; top: 0; right: 0; left: 56px; z-index: 8; padding: var(--s2) var(--s3); line-height: 1.4; --icon: var(--i-wifi-off); }
-/* below 600 px the notice has a slot of 18 px under the title, 4 px below its last line (the gap and the card's own padding below it make up the rest): it is taller than that, so it hangs over the gap and the blank top of the card (the orb starts 39 px under the slot), and showing it moves nothing and covers no text */
+/* phone: an 18 px slot under the title; the notice stands over the English line (not drawn then) and ends 8 px above the card or banner; the mute icon is phone-tools.js's */
 @media (max-width: 599px) {
-  #topbar { display: grid; grid-template-rows: auto 18px; row-gap: var(--s1); align-items: start; }
-  #net-banner { position: relative; inset: auto; z-index: 8; }
-  /* a draft has the red banner right under the title, with words in its head: the notice keeps the two lines of room it always had there */
-  body:has(#record-card:not([hidden])) #topbar { grid-template-rows: auto minmax(72px, auto); }
+  #topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 18px; row-gap: var(--s1); align-items: start; }
+  #topbar h1 { grid-column: 1 / -1; grid-row: 1; }
+  #net-banner { grid-column: 1 / -1; position: relative; inset: auto; top: -12px; z-index: 8; padding-block: var(--s1); font-size: 16px; line-height: 1.35; }
+  body:has(#net-banner:not([hidden])) #topbar h1 .gloss { visibility: hidden; }
+  #topbar > #mute-toggle { grid-column: 2; grid-row: 1; z-index: 9; width: var(--target); margin-top: calc(var(--s1) * -1); padding: 0; border-width: 1px; background: var(--surface); --icon: var(--i-speaker); }
+  #topbar > #mute-toggle[aria-pressed="true"] { border-width: 2px; background: var(--bg); --icon: var(--i-speaker-x); }
+  #topbar > #mute-toggle::before { margin: 0; }
+  #mute-toggle > span, #mute-toggle > .gloss { position: absolute; left: -9999px; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
+  #status-pills > #sample-button { padding: 0 var(--s3); border-width: 1px; background: var(--surface); font-size: 18px; font-weight: 500; }
+  #tools:not(:has(> :not([hidden]))) { display: none; }
 }
-/* two lines of it at 320 px: 16 px, so that it stays above the orb */
+/* below 360 px the notice is two lines, right of the logo */
 @media (max-width: 359px) {
-  #net-banner { padding-block: var(--s1); font-size: 16px; line-height: 1.35; }
+  #net-banner { margin-inline-start: 56px; top: -23px; padding-block: 0; }
+}
+@media (max-width: 329px) {
+  #net-banner { top: -44px; }
 }
 
 /* the stage */
@@ -260,7 +269,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #sample-pill { padding: 0 var(--s3); border: 2px solid var(--notice-edge); border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); font-size: 16px; font-weight: 600; }
 #error-banner { width: 100%; text-align: left; }
 #error-banner[data-tone="error"] { border-width: 3px; }
-/* the next step of a fault notice: a button of its own in the notice colours. The notice's own attributes show it, so it comes and goes with the notice and no script has to remember it */
+/* the next step of a fault notice, shown by the notice's own attributes */
 #error-action,
 #save-retry { display: none; justify-self: start; border-color: var(--notice-edge); background: var(--bg); color: var(--notice-fg); }
 #error-action { --icon: var(--i-keyboard); }
@@ -271,7 +280,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #error-action:hover:not(:disabled),
 #save-retry:hover:not(:disabled) { background: var(--surface); }
 #typed { display: grid; gap: var(--s2); }
-/* the button of a fault notice says "type" in the words of the box's label, one over the other: while it is up the box's label is not drawn (the box keeps its name, ui.js writes it as aria-label) */
+/* with the "type" button up, the box's label is not drawn (it keeps its aria-label) */
 #capture:has(#error-banner[data-tone="error"]:not([hidden]) + #error-action[data-next="type"]) ~ #typed > label { display: none; }
 #typed label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
 #typed label > span { font-size: 18px; font-weight: 600; line-height: 1.5; }
@@ -284,6 +293,9 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #correct-hint { padding: var(--s2) var(--s3); border: 2px dashed var(--edge); border-radius: var(--r1); font-size: 18px; font-weight: 600; }
 #record-card[hidden] ~ #workbench #draft-actions,
 #record-card[hidden] ~ #workbench #mic-reason { display: none; }
+/* a draft puts away the idle tools; the two sample replies stay for a sample draft */
+#record-card:not([hidden]) ~ #workbench #tools > :is(#sample-button, #mute-toggle),
+#record-card:not([hidden]) ~ #workbench #tools:not(:has(:is(#sample-correct-button, #sample-confirm-button):not([hidden]))) { display: none; }
 #record-card:not([hidden]) ~ #workbench #mic-reason { display: flex; align-items: center; gap: var(--s2); grid-column: 1; font-size: 18px; font-weight: 600; text-align: left; --icon: var(--i-info); }
 #record-card:not([hidden]) ~ #workbench #capture { grid-row: 4; grid-template-columns: minmax(0, 1fr); justify-items: start; text-align: left; padding: 0; gap: var(--s1); }
 #record-card:not([hidden]) ~ #workbench #mic-button { --orb: 48px; max-width: none; padding: var(--s1) 0 var(--s1) 64px; justify-items: start; font-size: 20px; min-height: 56px; }
@@ -300,12 +312,12 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 .danger-head strong { grid-column: 2; font-size: 32px; font-weight: 700; line-height: 1.5; }
 .danger-head .gloss { grid-column: 2; color: var(--bg); }
 .danger-body { display: grid; gap: var(--s2); align-content: center; padding: var(--s3) var(--s4) var(--s4); }
-.danger-body p { font-size: 20px; font-weight: 700; line-height: 1.5; color: var(--danger-ink); }
+.danger-body p { font-size: clamp(20px, 6.2vw, 24px); font-weight: 700; line-height: 1.5; color: var(--danger-ink); }
 .danger-body p:last-child { font-size: 16px; font-weight: 500; }
 #danger-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
-#danger-chips li { padding: 0 var(--s4); border: 2px solid var(--danger-ink); border-radius: 999px; background: var(--bg); color: var(--danger-ink); font-size: 20px; font-weight: 600; line-height: 1.6; }
-#danger-chips li[data-level="check"] { border-style: dashed; border-color: var(--amber-border); color: var(--amber-fg); }
-#danger-chips li[data-level="check"]::before { content: "?"; content: "?" / ""; display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; margin-inline-end: 0.4rem; border: 2px solid currentcolor; border-radius: 50%; font-size: 14px; line-height: 1; }
+#danger-chips li { padding: 0 clamp(var(--s2), 4vw, var(--s4)); border: 2px solid var(--danger-ink); border-radius: 999px; background: var(--bg); color: var(--danger-ink); font-size: clamp(20px, 6.2vw, 24px); font-weight: 700; line-height: 1.5; }
+#danger-chips li[data-level="check"] { border-style: dashed; border-color: var(--amber-border); color: var(--amber-fg); font-size: 16px; }
+#danger-chips li[data-level="check"]::before { content: "?"; content: "?" / ""; display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin-inline-end: 0.4rem; border: 2px solid currentcolor; border-radius: 50%; font-size: 16px; line-height: 1; }
 #danger-banner[data-level="check"] { border-style: dashed; border-color: var(--amber-border); background: var(--amber-bg); color: var(--amber-fg); }
 #danger-banner[data-level="check"] .danger-head { background: transparent; color: var(--amber-fg); border-bottom: 3px dashed var(--amber-border); }
 #danger-banner[data-level="check"] .danger-head::before { --icon: var(--i-question); }
@@ -328,12 +340,12 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-heading { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.5; scroll-margin-top: var(--s2); }
 @media (max-width: 599px), (max-height: 560px) and (min-width: 600px) {
   #record-heading:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); white-space: nowrap; }
-  /* a BP that is missing, doubtful or just corrected is the first row, directly under the banner; the markup keeps its order, and reading-flow makes the keyboard and a screen reader follow the eye where the browser can */
+  /* a missing, doubtful or corrected BP is the first row; reading-flow keeps the keyboard with the eye */
   #record-rows { reading-flow: grid-order; }
   #record-bp[data-status="amber"],
   #record-bp[data-source="correction"] { order: -1; }
 }
-#record-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: 0; padding: 0 0 var(--s2); }
+#record-rows { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--s3); margin: 0; padding: 0 0 var(--s2); }
 #record-rows > div { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; align-content: start; align-items: center; padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-left: 4px solid var(--edge); border-radius: var(--r2); background: var(--bg); box-shadow: var(--e1); scroll-margin-top: var(--s2); }
 #record-rows > div::before { grid-column: 1; grid-row: 1; width: 24px; height: 24px; color: var(--muted); --icon: var(--i-quote); }
 #record-rows dt { grid-column: 2; grid-row: 1; padding-inline: var(--s2); font-size: 18px; font-weight: 600; line-height: 1.5; color: var(--muted); }
@@ -342,10 +354,11 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows .unsure { grid-row: 3; display: flex; align-items: center; gap: var(--s2); font-size: 18px; font-weight: 700; color: var(--amber-fg); }
 #record-rows .unsure-glyph { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border: 2px solid currentcolor; border-radius: 50%; font-size: 16px; line-height: 1; }
 #record-rows .quote { grid-row: 4; margin-top: var(--s1); font-size: 18px; font-weight: 500; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
-#record-rows .source { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s3); border: 2px solid var(--edge); border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 16px; font-weight: 600; line-height: 1.5; }
+#record-rows .source { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s3); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 16px; font-weight: 500; line-height: 1.5; }
 #record-rows .source::before { display: none; }
 #record-rows .hint { grid-row: 5; margin-top: var(--s1); font-size: 18px; font-weight: 600; color: var(--amber-fg); }
-#record-rows .row-fix { grid-column: 4; grid-row: 1; min-height: 56px; margin-inline-start: var(--s2); --icon: var(--i-keyboard); }
+#record-rows .row-fix { grid-column: 4; grid-row: 1; min-height: 56px; margin-inline-start: var(--s2); border-width: 1px; --icon: var(--i-keyboard); }
+#record-rows .row-fix:focus-visible { outline-offset: 2px; }
 #record-rows > div[data-status="amber"] { padding: var(--s3) var(--s4); border: 2px dashed var(--amber-border); background: var(--amber-bg); color: var(--amber-fg); }
 #record-rows > div[data-status="amber"]::before { color: var(--amber-fg); --icon: var(--i-dash); }
 #record-rows > div[data-status="amber"]:has(> .unsure)::before { --icon: var(--i-question); }
@@ -354,6 +367,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-bp[data-status="amber"] { border-width: 3px; }
 #record-bp[data-status="amber"] dd:not([class]) { font-size: 28px; }
 #record-bp:not([data-value=""]) dd:not([class]) { font-size: 32px; }
+#record-bp[data-source="correction"] dd:not([class]) { font-size: 40px; font-weight: 700; line-height: 1.2; }
 #record-bp[data-status="amber"] .row-fix { border-color: var(--amber-border); background: var(--bg); color: var(--amber-fg); }
 #record-rows > div[data-status="none"] { border: 2px dotted var(--edge); background: var(--surface); box-shadow: none; }
 #record-rows > div[data-status="none"]::before { --icon: var(--i-dash); }
@@ -362,11 +376,11 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows > div[data-source="correction"]::before { color: var(--ok-ink); --icon: var(--i-pencil); }
 #record-rows > div[data-source="correction"] dt,
 #record-rows > div[data-source="correction"] .quote { color: var(--ok-ink); }
-#record-rows > div[data-source="correction"] .source { border-color: var(--ok); color: var(--ok-ink); }
+#record-rows > div[data-source="correction"] .source { background: var(--bg); color: var(--ok-ink); }
 #record-rows > div[data-source="correction"] .source::before { display: block; width: 1em; height: 1em; --icon: var(--i-pencil); }
 #record-rows > div.flash,
 #household-list .chip.flash { outline: 3px solid var(--focus); outline-offset: 2px; animation: flash-fade 1.6s ease-out; }
-/* one ring: a row whose button holds the keyboard focus shows the focus ring alone, not the flash on top of it */
+/* one ring: a row whose button has the keyboard focus shows the focus ring alone */
 #record-rows > div.flash:has(:focus-visible) { outline: none; animation: none; }
 @keyframes flash-fade {
   from { outline-color: var(--focus); }
@@ -388,14 +402,14 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #open-items > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); color: var(--amber-fg); }
 #open-items::before { grid-row: 1; }
 #open-items::after { grid-column: 4; grid-row: 1; margin-inline-start: var(--s2); --icon: var(--i-chevron); }
-/* its icon, words, gloss and chevron need 274 px: a 360 px phone has 292, and a phone under 350 px (252 at 320) gets there with the padding and the gaps of its own instead of losing the chevron */
+/* icon, words, gloss and chevron need 274 px: under 350 px padding and gaps shrink */
 @media (max-width: 349px) {
   #open-items { padding-inline: var(--s2); }
   #open-items::before { margin-inline-end: var(--s2); }
   #open-items > .gloss,
   #open-items::after { margin-inline-start: var(--s1); }
 }
-/* a failed save: its notice stands in the pinned bar over Save, with the one button that tries again. The open-items line gives way (the amber rows are still above) so the bar does not grow by more than the notice */
+/* a failed save: its notice and one retry button stand in the bar; open-items gives way */
 #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #open-items { display: none; }
 #decision-bar #save-retry { grid-template-columns: auto auto auto; min-height: 52px; border-width: 3px; font-size: 20px; }
 #save-retry > .gloss { grid-column: 3; grid-row: 1; margin-inline-start: var(--s2); }
@@ -405,7 +419,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
   #save-retry::before { margin-inline-end: var(--s2); }
 }
 
-/* a phone: a failed save keeps the bar about as tall as the plain one (the notice, then Save again and Save side by side, each with its gloss under its words), so the BP row above the bar stays in the window beside a red banner */
+/* phone: a failed bar is about as tall as the plain one */
 @media (max-width: 599px) {
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #decision-bar #card-alert[data-tone="error"] { grid-column: 1 / -1; padding: 6px var(--s3); line-height: 1.35; }
@@ -416,13 +430,13 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry::before,
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button::before { grid-row: 1 / span 2; width: 1.25em; height: 1.25em; margin-inline-end: var(--s1); }
 }
-/* at 320 px each button is 140 px wide: its words (112 px at 16 px) keep one line without the icon, so the two buttons stay two lines tall */
+/* at 320 px each button is 140 px wide: no icon, so the words keep one line */
 @media (max-width: 359px) {
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #save-retry::before,
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button::before { display: none; }
 }
 
-/* from 800 px a failed save keeps the bar to one row: the notice, its button and Save, so the bar is no taller than a line of them */
+/* from 800 px a failed bar is one row: the notice, its button and Save */
 @media (min-width: 800px) {
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { flex-wrap: nowrap; padding-block: var(--s2); }
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button { flex: 0 0 15rem; }
@@ -431,7 +445,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
   #save-retry > .gloss { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
   #save-retry::before { grid-row: 1 / span 2; }
 }
-/* a window no taller than 560 px keeps the failed bar to its own short height: Save stacks its words and the padding is the short screen's */
+/* a window up to 560 px tall: Save stacks its words, the padding is the short screen's */
 @media (min-width: 800px) and (max-height: 560px) {
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) { padding-block: 6px; }
   #decision-bar:has(#card-alert[data-tone="error"]:not([hidden])) #confirm-button { grid-template-columns: auto minmax(0, auto); min-height: 60px; }
@@ -486,7 +500,6 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
   min-height: 72px;
   padding: var(--s3) 48px var(--s3) 52px;
   border: 1px solid var(--edge);
-  border-left: 4px solid var(--edge);
   background: var(--bg);
   box-shadow: var(--e1);
   text-align: left;
@@ -498,7 +511,7 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 #household-list li button > :nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
 #household-list li button > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; margin-top: var(--s1); }
 #household-list li button::after { position: absolute; top: 50%; right: var(--s3); width: 24px; height: 24px; margin-top: -12px; color: var(--edge); --icon: var(--i-chevron); }
-/* a phone: a household whose visit is done puts its chips on a line of their own, so that its name keeps the width it needs */
+/* phone: a done household puts its chips on a line of their own */
 @media (max-width: 599px) {
   #household-list li button:has(> .chip[data-kind="done"]) > .chip { grid-row: 3; margin-top: var(--s1); }
   #household-list li button:has(> .chip[data-kind="done"]) > .chip:nth-child(3) { grid-column: 1; justify-self: start; }
@@ -516,7 +529,7 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 .chip[data-kind="danger"]::before { --icon: var(--i-triangle); }
 
 /* saved records */
-#saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-left: 4px solid var(--edge); border-radius: var(--r2); background: var(--bg); }
+#saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-radius: var(--r2); background: var(--bg); }
 #saved-list li > :first-child { font-size: 22px; font-weight: 600; }
 #saved-list li .meta { font-size: 18px; font-weight: 500; color: var(--muted); text-wrap: balance; }
 #saved-list li .meta[data-missing] { display: inline-flex; align-items: center; gap: var(--s1); color: var(--amber-fg); --icon: var(--i-dash); }
@@ -525,7 +538,7 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 /* the status strip */
 #status-zone { display: grid; gap: var(--s1); padding: var(--s2) var(--s4); border: 1px solid var(--edge); border-radius: var(--r2); background: var(--bg); }
 #status-pills { display: flex; flex-wrap: wrap; gap: var(--s2); }
-#status-pills > p { display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); border: 2px solid var(--edge); border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 16px; font-weight: 600; line-height: 1.5; }
+#status-pills > p { display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 16px; font-weight: 500; line-height: 1.5; }
 #status-pills > p::before { width: 1.1em; height: 1.1em; }
 #demo-chip { --icon: var(--i-info); }
 #status-pills #status::before { width: 0.7em; height: 0.7em; margin-inline: 0.2em; border-radius: 50%; color: var(--ok); }
@@ -535,22 +548,24 @@ main:has(#numeric-fix:not([hidden])) #record-rows .row-fix { visibility: hidden;
 #status-pills #status[data-state="error"]::before,
 #status-pills #status[data-state="mic-blocked"]::before,
 #status-pills #status[data-state="no-speech"]::before { color: var(--notice-edge); }
-/* a fault notice is up (ui.js sets data-fault on the body): the ready dot is an outline, not a green fill beside "could not save" */
+/* a fault notice is up (body data-fault): the ready dot is an outline, not green */
 body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([data-state="mic-blocked"]):not([data-state="no-speech"])::before { box-sizing: border-box; border: 2px solid var(--edge); background: transparent; color: var(--edge); }
 #offline-ok { --icon: var(--i-wifi-off); }
-#engine-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); color: var(--muted); font-size: 16px; font-weight: 500; line-height: 1.5; }
-#engine-status h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--fg); }
+#engine-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); color: var(--muted); font-size: 16px; font-weight: 400; line-height: 1.5; }
+#engine-status h2 { margin: 0; font-size: 16px; font-weight: 400; color: var(--muted); }
 #engine-status .gloss { display: inline; margin-inline-start: var(--s2); }
 #engine-status p { margin: 0; }
-#honesty { display: grid; gap: var(--s1); font-size: 16px; font-weight: 500; line-height: 1.5; }
+#honesty { display: flex; flex-wrap: wrap; gap: 0 var(--s5); padding: var(--s2) var(--s4); border-radius: var(--r2); background: var(--notice-bg); color: var(--notice-fg); font-size: 16px; font-weight: 400; line-height: 1.5; }
+#saved-list { margin-top: var(--s3); }
+#saved-empty { font-weight: 400; }
 #toast { position: fixed; top: var(--s3); left: 50%; z-index: 40; width: max-content; max-width: min(32rem, 92vw); box-shadow: var(--e3); transform: translateX(-50%); }
-/* the confirmation of a save is not a layer: it stands in the flow under the households, where she looks after a save, covers nothing, and goes by itself */
+/* the save confirmation stands in the flow under the households and goes by itself */
 #toast[data-tone="ok"] { position: static; width: auto; max-width: none; margin-top: var(--s3); border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); box-shadow: none; transform: none; --icon: var(--i-check-circle); }
-/* a hint at the top of the window leaves the households' heading below it when the page is scrolled to them */
+/* a hint at the top leaves the households' heading below it */
 body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-margin-top: 76px; }
 
-/* narrow phones: the header of a row (mark, label, source, BP button) gives back some room, and below 380 px the BP row's source (the word "सुधार") takes the line under the heard words, so the label is never hidden behind it and the BP button stays on the header line, above its value */
-@media (max-width: 419px) {
+/* narrow phones: the row header gives back room; below 380 px the BP source drops under the heard words */
+@media (max-width: 419px), (min-width: 600px) and (max-width: 799px) {
   #record-rows .source { margin-inline-start: var(--s1); padding: 0 var(--s2); }
   #record-rows .row-fix { margin-inline-start: var(--s1); padding-inline: var(--s3); }
   #record-rows .row-fix::before { margin-inline-end: var(--s2); }
@@ -559,11 +574,13 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #record-bp .source { grid-column: 1 / -1; grid-row: 5; justify-self: start; margin: var(--s1) 0 0; }
   #record-rows .row-fix { padding-block: var(--s1); }
 }
-/* the danger chips of a 320 px screen sit side by side, the check chip beside the red one, instead of the banner growing a row */
-@media (max-width: 359px) {
-  #danger-chips li { padding-inline: var(--s2); }
+/* up to 389 px, and from 600 to 719 px, the red chip and the BP check chip sit side by side */
+@media (max-width: 389px), (min-width: 600px) and (max-width: 719px) {
+  #danger-chips { gap: 6px; }
+  #danger-chips li { padding-inline: 6px; }
+  #danger-chips li[data-level="check"]::before { width: 20px; height: 20px; margin-inline-end: 4px; }
 }
-/* a phone 600 px tall or less cannot show the whole banner (278 px at 320 wide), the BP row under it (169 px) and the pinned bar (145 px) at once. The banner keeps at least the area of the plain page's (260 px at 320 wide) and gives back 14 px of its padding and its title (28 px is its floor), the BP row and the gap above it give back 12, the bar 4, and the last line of the BP row stands 10 px above the bar instead of 24, so the title of the banner is in the window with the BP row whole above the bar */
+/* phone up to 600 px tall: the banner keeps the plain page's area (260 px at 320) but gives back padding (title floor 28 px); the BP row and the bar give back a little, so the title and the whole BP row show above the bar */
 @media (max-width: 599px) and (max-height: 600px) {
   main { gap: var(--s2); }
   .danger-head { padding-block: var(--s2); }
@@ -571,7 +588,7 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #record-rows > #record-bp[data-status="amber"] { padding-block: var(--s2); }
   #record-rows dd { scroll-margin-bottom: calc(var(--bar-h) + 10px); }
 }
-/* a phone no taller than 640 px: a Save button of 56 px and a tighter bar leave more of the record in view; the bar is 141 px tall there, so the room kept for it starts at 142 */
+/* phone up to 640 px tall: Save 56 px, a tighter bar (141 px), so the room kept for it is 142 */
 @media (max-width: 599px) and (max-height: 640px) {
   :root { --bar-h: max(142px, var(--bar-live, 0px)); }
   #decision-bar { padding-block: 6px; }
@@ -592,6 +609,8 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   .danger-body { padding: var(--s5); }
   .danger-body p { font-size: 24px; }
   .danger-body p:last-child { font-size: 18px; }
+  #danger-chips li,
+  #danger-chips li[data-level="check"] { padding-block: var(--s1); font-size: clamp(20px, calc(20px + (100vw - 600px) / 25), 24px); }
   #danger-banner[data-level="check"] .danger-head { border-bottom: 0; border-right: 3px dashed var(--amber-border); }
   #decision-bar { flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--s4); }
   #open-items { margin-inline-end: auto; }
@@ -604,14 +623,14 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #workbench { padding: var(--s4) var(--s5); gap: var(--s4); }
   #capture { padding-top: 0; }
 }
-/* from 600 to 719 px the notice (two lines) keeps 20 px more between it and the English line of the title: 24 px, where 300 px left it 4 */
+/* 600 to 719 px: the two-line notice keeps clear of the title's English line */
 @media (min-width: 600px) and (max-width: 719px) {
   #net-banner { max-width: calc(100% - 320px); }
 }
 @media (min-width: 600px) and (max-width: 999px) {
   #numeric-fix { left: 50%; width: min(100%, 34rem); transform: translateX(-50%); border: 2px solid var(--edge); border-bottom: 0; }
 }
-/* a window under 700 px tall: a shorter sheet, so the banner above it stays in view while a fix is typed */
+/* under 700 px tall: a shorter sheet keeps the banner in view */
 @media (max-height: 700px) {
   #numeric-fix { padding-block: var(--s2); }
   #numeric-fix .numfix { gap: var(--s2); }
@@ -620,7 +639,7 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
 @media (max-height: 700px) and (min-width: 600px) {
   #numeric-fix .numfix-title .gloss { display: inline; margin-inline-start: var(--s2); }
 }
-/* a short wide window (a phone on its side): one wide strip, the fields on the left, the preview and the buttons on the right */
+/* a phone on its side: one strip, fields left, preview and buttons right */
 @media (max-height: 560px) and (min-width: 600px) and (max-width: 999px) {
   #numeric-fix { left: 0; width: auto; transform: none; border: 0; border-top: 2px solid var(--edge); border-radius: var(--r3) var(--r3) 0 0; padding-inline: var(--gutter); }
   #numeric-fix .numfix { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); column-gap: var(--s5); align-items: start; }
@@ -648,6 +667,16 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
 /* laptops and projectors */
 @media (min-width: 1000px) {
   #record-card[hidden] ~ #workbench #tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* draft rail: Send is the loud one; Listen, Stop, Change, Cancel are quiet tiles in fixed slots (an unused one is blank, none moves) */
+  main:has(#record-card:not([hidden])) #workbench { padding-inline: var(--s4); }
+  #draft-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #correct-hint { grid-column: 1 / -1; }
+  #draft-actions button { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: var(--s1); }
+  #draft-actions button::before { grid-column: 1; grid-row: 1; margin: 0; }
+  #draft-actions button > span { grid-column: 1; grid-row: 2; }
+  #draft-actions button > .gloss { grid-column: 1; grid-row: 3; }
+  #draft-actions button[hidden] { display: inline-grid !important; visibility: hidden; }
+  #record-card:not([hidden]) ~ #workbench #capture:not(:has(:is(#mic-button:enabled, #error-banner:not([hidden]), #sample-pill:not([hidden])))) { display: none; }
   main > #record-card:not([hidden]) { grid-column: 1; }
   main > #record-card:not([hidden]) ~ #workbench { grid-column: 2; grid-row: auto; }
   main:has(#record-card:not([hidden])) { grid-template-columns: minmax(0, 1fr) 20rem; }
@@ -678,6 +707,22 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #household-list li button > :nth-child(2) { padding-inline: var(--s3); }
   #household-list li button > :nth-child(4) { margin-inline-start: var(--s2); }
 }
+/* the BP button on the header line of its card (the source tag drops under the heard words) */
+@media (min-width: 1200px) {
+  #record-rows .row-fix { grid-column: 4; grid-row: 1; justify-self: end; min-height: 48px; margin: 0 0 0 var(--s2); padding: 0 var(--s3); font-size: 18px; }
+  #record-rows .row-fix::before { margin-inline-end: var(--s2); }
+}
+@media (min-width: 600px) and (max-width: 799px), (min-width: 1200px) {
+  #record-bp .source { grid-column: 1 / -1; grid-row: 5; justify-self: start; margin: var(--s1) 0 0; }
+}
+/* a short laptop window: the card reaches its foot and the bar stays there */
+@media (min-width: 1100px) and (max-height: 800px) {
+  main > #record-card:not([hidden]) { display: flex; flex-direction: column; gap: 6px; min-height: calc(100vh - 208px); }
+  #record-rows { padding-bottom: 0; }
+  #readback-text { padding-block: var(--s1); }
+  :root { --bar-h: max(88px, var(--bar-live, 0px)); }
+  #decision-bar { margin-top: auto; padding-block: var(--s2); }
+}
 @media (min-width: 1248px) {
   #danger-banner { min-height: 168px; }
 }
@@ -685,15 +730,18 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   :root { --gutter: 32px; }
 }
 
-/* a laptop window shorter than the plain idle page (848 px): the idle page, the saved list included, fits in the window, so the two lines under the status strip are not cut at its edge */
+/* a laptop under 848 px tall: the idle page fits */
 @media (min-width: 1000px) and (max-height: 860px) {
   main:has(#record-card[hidden]) { row-gap: var(--s2); padding-block: var(--s2) var(--s3); }
   #topbar h1 > .gloss { grid-column: 3; grid-row: 1; align-self: end; padding-bottom: var(--s1); }
   #topbar h1 { grid-template-columns: auto auto minmax(0, 1fr); column-gap: var(--s3); }
   #topbar h1::before { grid-row: 1; }
   #topbar { min-height: 48px; }
-  #honesty { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s4); }
-  #honesty p + p { padding-inline-start: var(--s4); border-inline-start: 2px solid var(--edge); }
+  #saved-list { margin-top: 20px; }
+  #workbench { padding-block: var(--s3); gap: var(--s3); }
+  #status-zone { padding-block: 6px; }
+  #honesty { padding-block: 6px; }
+  #household-list li button { min-height: 58px; }
   #saved-list:has(> #saved-empty:not([hidden])) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); }
   #saved-list:has(> #saved-empty:not([hidden])) h2 { margin: 0; }
 }

@@ -86,15 +86,18 @@ def test_the_status_mirror_is_the_line_above_the_bar_and_hidden_from_screen_read
     assert "data-i18n" not in mirror.attrs, "its text is copied from #status, not looked up"
 
 
-def test_cancel_is_the_last_of_the_draft_actions_and_set_apart_with_less_emphasis() -> None:
+def test_cancel_is_the_last_of_the_draft_actions_and_one_of_the_quiet_tiles() -> None:
     page = parse_page()
     assert page.by_id("draft-actions").children[-1] is page.by_id("cancel-draft")
-    rule = declared("#cancel-draft")
-    assert rule.get("font-weight") == "500", "less emphasis than the bold buttons"
-    assert rule.get("border-color") == "transparent", "no box round it"
-    assert rule.get("background") == "transparent"
-    assert rule.get("min-height", "var(--target)") == "var(--target)", "the 48 px target stays"
-    assert rule.get("min-width", "var(--target)") == "var(--target)"
+    quiet = declared("#draft-actions button")
+    assert quiet.get("font-weight") == "500", "less emphasis than the bold buttons"
+    assert quiet.get("border-width") == "1px", "a light edge, not the 2 px outline of a main button"
+    assert int(quiet["min-height"].removesuffix("px")) >= 48, "the 48 px target stays"
+    own = declared("#cancel-draft")
+    assert "border-color" not in own and "background" not in own, (
+        "it is boxed like the others, not set apart"
+    )
+    assert own.get("min-width", "var(--target)") == "var(--target)"
 
 
 def test_the_bar_is_pinned_to_the_bottom_with_a_background_and_a_top_border() -> None:

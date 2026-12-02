@@ -152,19 +152,24 @@ def test_a_laptop_window_shorter_than_the_plain_page_fits_the_idle_page() -> Non
     saved = declared("#saved-list:has(> #saved-empty:not([hidden]))", LAPTOP_THAT_IS_SHORT)
     assert saved.get("display") == "flex"
     assert (
-        declared("#honesty", LAPTOP_THAT_IS_SHORT).get("grid-template-columns")
-        == "auto minmax(0, 1fr)"
-    )
-    assert (
         declared("main:has(#record-card[hidden])", LAPTOP_THAT_IS_SHORT).get("row-gap")
         == "var(--s2)"
     )
+    # the room the 28 px gap above the saved heading takes (8 px of row gap and 20 px of margin) is made by a
+    # tighter card, strip and note in that window, not by cutting the note
+    assert declared("#saved-list", LAPTOP_THAT_IS_SHORT).get("margin-top") == "20px"
+    assert declared("#workbench", LAPTOP_THAT_IS_SHORT).get("gap") == "var(--s3)"
 
 
-def test_the_two_sentences_of_the_note_that_share_a_row_are_told_apart_by_a_rule() -> None:
-    rule = declared("#honesty p + p", LAPTOP_THAT_IS_SHORT)
-    assert rule.get("border-inline-start") == "2px solid var(--edge)"
-    assert rule.get("padding-inline-start") == "var(--s4)"
+def test_the_two_sentences_of_the_note_share_one_tinted_block_with_no_rule_between_them() -> None:
+    note = declared("#honesty")
+    assert note.get("display") == "flex" and note.get("flex-wrap") == "wrap"
+    assert note.get("background") == "var(--notice-bg)" and note.get("color") == "var(--notice-fg)"
+    assert note.get("font-weight") == "400", "regular weight, not bold"
+    assert int(note["font-size"].removesuffix("px")) >= 16
+    for media, selectors, body in style_rules():
+        if any(s.startswith("#honesty p") for s in selectors):
+            assert not any("border" in name for name in body), (media, selectors, body)
 
 
 def test_the_chevron_of_the_open_items_line_is_drawn_at_every_width() -> None:

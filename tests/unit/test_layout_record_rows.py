@@ -61,10 +61,13 @@ def test_the_chip_is_in_the_header_line_and_the_heard_words_have_a_line_of_their
     assert quote not in others, "another part of the row shares the line of the heard words"
 
 
-def test_the_source_is_a_bordered_pill_so_it_cannot_be_read_as_part_of_the_quote() -> None:
+def test_the_source_is_a_grey_pill_so_it_cannot_be_read_as_part_of_the_quote() -> None:
     source = declared("#record-rows .source")
-    assert source.get("border", "").startswith("2px solid")
+    assert "border" not in source, "no outline: it must not compete with the value"
     assert source.get("border-radius") == "999px"
+    assert source.get("background") == "var(--surface)" and source.get("color") == "var(--muted)"
+    assert source.get("font-size") == "16px", "the type floor"
+    assert source.get("font-weight") in {"400", "500"}, "regular, not bold"
 
 
 def test_each_part_has_its_own_grid_row_so_a_missing_part_moves_nothing() -> None:

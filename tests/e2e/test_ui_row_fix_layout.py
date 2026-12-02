@@ -1,8 +1,10 @@
 """After a BP fix the BP row shows the value, the heard quote, the source ("सुधार") and the fix button.
 
 The button's place depends on the width. Below 1000 px it stands in the row's header line, next to the label
-and the source chip and above the value, so the text under it is not pushed down. From 1000 px, where the
-rows are narrow columns beside the side panel, it sits on a line of its own below all of the row's text.
+and the source chip and above the value, so the text under it is not pushed down. From 1000 px to 1199 px, where
+the rows are narrow columns (228 px) beside the side panel, it sits on a line of its own below all of the row's
+text. From 1200 px the columns are 256 px and more and the button is back in the header line (lane R4: the card
+is then no taller than its neighbours); the source tag drops under the heard words to make the room.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
 browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
@@ -24,8 +26,8 @@ HOUSEHOLDS = 6
 REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 AFTER_DRAFT = re.compile(r"review|readback|awaiting-confirm")
 DRAFT_WAIT_MS = 30_000
-HEADER_WIDTHS = (390, 900)
-OWN_LINE_WIDTHS = (1000, 1280)
+HEADER_WIDTHS = (390, 900, 1280, 1440)
+OWN_LINE_WIDTHS = (1000, 1100)
 TOLERANCE_PX = 1
 
 BOXES_JS = """() => {
@@ -68,7 +70,7 @@ def boxes_after_a_bp_fix(open_ui, base_url: str, width: int) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("width", HEADER_WIDTHS)
-def test_below_1000px_the_fix_button_is_in_the_header_line_above_the_value_of_the_bp_row(
+def test_below_1000px_and_from_1200px_the_fix_button_is_in_the_header_line_above_the_value_of_the_bp_row(
     open_ui, base_url: str, width: int
 ) -> None:
     boxes = boxes_after_a_bp_fix(open_ui, base_url, width)

@@ -81,11 +81,24 @@ def test_the_bar_is_pinned_on_a_wide_screen_and_on_a_phone(open_ui, base_url):
     assert phone.evaluate(POSITION_JS, "#decision-bar") == "sticky"
 
 
-@pytest.mark.parametrize("selector", ["#mic-button", "#typed-submit"])
-def test_the_bar_covers_neither_the_mic_nor_the_typed_submit(open_ui, base_url, selector):
-    page = open_with_draft(open_ui, base_url).page
+@pytest.mark.parametrize(
+    ("selector", "size"),
+    [("#typed-submit", DESKTOP), ("#mic-button", PHONE)],
+    ids=["typed-submit-on-a-laptop", "mic-on-a-phone"],
+)
+def test_the_bar_covers_neither_the_mic_nor_the_typed_submit(open_ui, base_url, selector, size):
+    page = open_with_draft(open_ui, base_url, size).page
     page.locator(selector).scroll_into_view_if_needed()
     assert page.evaluate(HIT_TEST_JS, selector), f"{selector} is under something else"
+
+
+def test_the_waiting_mic_is_not_drawn_in_the_rail_of_a_laptop_draft(open_ui, base_url):
+    """R4-1: the rail of a draft holds only draft actions; the mic that waits for the save is put away there."""
+    page = open_with_draft(open_ui, base_url, DESKTOP).page
+    expect(page.locator("#mic-button")).to_be_hidden()
+    assert page.locator("#mic-button").count() == 1, "the control is still in the page"
+    page.locator("#cancel-draft").click()
+    expect(page.locator("#mic-button")).to_be_visible()
 
 
 def test_the_banner_and_the_decision_buttons_share_the_first_view(open_ui, base_url):
