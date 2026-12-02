@@ -378,6 +378,7 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #record-rows > div[data-source="correction"] .source { background: var(--bg); color: var(--ok-ink); }
 #record-rows > div[data-source="correction"] .source::before { display: block; width: 1em; height: 1em; --icon: var(--i-pencil); }
 #record-rows > div.flash,
+#saved-list li.flash,
 #household-list .chip.flash { outline: 3px solid var(--focus); outline-offset: 2px; animation: flash-fade 1.6s ease-out; }
 /* one ring: a row whose button has the keyboard focus shows the focus ring alone */
 #record-rows > div.flash:has(:focus-visible) { outline: none; animation: none; }
@@ -535,7 +536,7 @@ body[data-fault="true"] #status-pills #status:not([data-state="error"]):not([dat
 #saved-empty { font-weight: 400; }
 #toast { position: fixed; top: var(--s3); left: 50%; z-index: 40; width: max-content; max-width: min(32rem, 92vw); box-shadow: var(--e3); transform: translateX(-50%); }
 /* the save confirmation stands in the flow under the households and goes by itself */
-#toast[data-tone="ok"] { position: static; width: auto; max-width: none; margin-top: var(--s3); border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); box-shadow: none; transform: none; --icon: var(--i-check-circle); }
+#toast[data-tone="ok"] { position: static; width: auto; max-width: none; margin-top: var(--s3); border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); font-size: 20px; font-weight: 700; box-shadow: none; transform: none; --icon: var(--i-check-circle); }
 /* a hint at the top leaves the households' heading below it */
 body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-margin-top: 76px; }
 

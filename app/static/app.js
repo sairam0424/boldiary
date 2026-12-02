@@ -646,8 +646,9 @@ async function saveVisit(via) {
   saving = true;
   interruptSpeech();
   abandonTurn();
+  let created;
   try {
-    await api.confirm({
+    created = await api.confirm({
       record: draft.record,
       via,
       corrections: model.corrections,
@@ -658,7 +659,7 @@ async function saveVisit(via) {
     return;
   }
   saving = false;
-  finishSave();
+  finishSave(created);
 }
 
 function failSave(error) {
@@ -674,7 +675,8 @@ function failSave(error) {
   go("review");
 }
 
-function finishSave() {
+// `created` is what the server answered to the save: the id of the visit that was just made.
+function finishSave(created) {
   const saved = model.draft?.record?.beneficiary?.value;
   draftSeq += 1;
   clearSaveFeedback();
@@ -700,7 +702,9 @@ function finishSave() {
   // who was saved is told with it, so the confirmation never repeats the footer's "saved" word for word
   const said = model.t("save.done");
   ui.showToast(saved?.name ? `${said}: ${saved.name}` : said, undefined, undefined, "ok");
-  refreshLists().then(() => flashSavedVisit({ householdId: saved?.id }));
+  refreshLists().then(() =>
+    flashSavedVisit({ householdId: saved?.id, visitId: created?.id }),
+  );
 }
 
 function onConfirmClick() {

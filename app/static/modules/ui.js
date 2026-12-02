@@ -742,7 +742,7 @@ export function renderSaved({ visits, todayIso, t }) {
       "li",
       {
         attrs: { "data-testid": "saved-item" },
-        data: { confirmedVia: visit.confirmed_via },
+        data: { confirmedVia: visit.confirmed_via, id: visit.id },
       },
       savedParts(savedRowModel(visit, todayIso), t),
     ),
