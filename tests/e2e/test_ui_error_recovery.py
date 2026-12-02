@@ -391,13 +391,14 @@ def test_the_engine_lines_and_the_status_words_stay_as_they_were(open_ui, base_u
 @pytest.mark.parametrize("size", SIZES, ids=SIZE_IDS)
 def test_with_the_bp_missing_the_open_items_line_is_in_view_beside_save(open_ui, base_url, size):
     """The line that invites Save does not name the open item, so the open-items button is the prompt:
-    it stands in the pinned bar with Save, both in the first screen."""
+    it stands in the pinned bar with Save, both in the first screen. With the BP the one open item it names
+    it: the label of the BP and the words for "not recorded"."""
     ui = open_sized(open_ui, base_url, size)
     page = ui.page
     typed_report(page, REPORT_WITHOUT_BP)
     open_items = page.locator("#open-items")
     expect(open_items).to_be_visible()
-    expect(open_items).to_contain_text(HI["review.open_one"])
+    expect(open_items).to_contain_text(f"{HI['field.bp']} {HI['field.none_said']}")
     expect(open_items).to_be_in_viewport()
     expect(page.locator("#confirm-button")).to_be_in_viewport()
     bar = box_of(page, "#decision-bar")

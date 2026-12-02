@@ -5,6 +5,7 @@ import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
+import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
 import {
   dangerBanner,
   dangerTexts,
@@ -226,7 +227,7 @@ export function renderRecord({ rows, readbackText, t, onFixNumber }) {
   byId("readback-text").textContent = readbackText || "";
   byId("record-card").hidden = false;
   setDraftActionsHidden(false);
-  syncOpenItems(t);
+  syncOpenItems(t, scrollInto);
   if (heldOpener) focusNumericOpener();
 }
 
@@ -235,41 +236,6 @@ export function renderRecord({ rows, readbackText, t, onFixNumber }) {
 function setDraftActionsHidden(hidden) {
   const actions = byId("draft-actions");
   if (actions) actions.hidden = hidden;
-}
-
-// ---- the open-items line beside Save ----
-// The count is the rows that are amber on the screen right now: doubtful values and missing values that
-// were expected. The grey empty danger-signs row is never counted (the app cannot know whether signs
-// exist). A tap brings the first of them into view and puts the focus on its button, if it has one.
-const OPEN_ITEMS_ID = "open-items";
-let openItemsT = null;
-
-const amberRows = () =>
-  Array.from(byId("record-rows").children).filter(
-    (row) => row.dataset.status === "amber",
-  );
-
-function jumpToFirstOpenItem() {
-  const [first] = amberRows();
-  if (!first) return;
-  scrollInto(first, { block: "center" });
-  const target = first.querySelector("button");
-  if (target) target.focus({ preventScroll: true });
-}
-
-function syncOpenItems(t = openItemsT) {
-  const button = byId(OPEN_ITEMS_ID);
-  if (!button || !t) return;
-  openItemsT = t;
-  if (!button.dataset.bound) {
-    button.dataset.bound = "1";
-    button.addEventListener("click", jumpToFirstOpenItem);
-  }
-  const count = amberRows().length;
-  button.dataset.count = String(count);
-  button.querySelector("span").textContent =
-    count === 1 ? t("review.open_one") : t("review.open_many", { n: count });
-  button.hidden = count === 0;
 }
 
 // Scrolling is a courtesy only a browser can do. A page or a test double without the call is left alone.
