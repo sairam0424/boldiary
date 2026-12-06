@@ -82,6 +82,8 @@ LIGHT_SINCE_REDESIGN = {
 NEW_LIGHT_COLOUR_TOKENS = {
     "--on-ok": "#FFFFFF",
     "--on-danger": "#FFFFFF",
+    "--danger-edge": "#B00020",
+    "--orb-off-ink": "#595959",
     "--pulse-on": "rgba(27, 94, 32, 0.45)",
     "--pulse-off": "rgba(27, 94, 32, 0)",
 }
@@ -95,6 +97,8 @@ PAIRS: tuple[tuple[str, tuple[str, ...], float, str], ...] = (
     ("--amber-fg", ("--canvas", "--bg", "--surface", "--amber-bg"), 4.5, "amber pill and row text"),
     ("--danger-ink", ("--danger-bg", "--bg"), 7.0, "text of the red banner body and the red chips"),
     ("--on-danger", ("--danger",), 7.0, "words on the solid red head"),
+    ("--danger-edge", ("--canvas", "--bg", "--surface", "--danger-bg"), 3.0, "the 3 px red edge of the banner and the red chips"),
+    ("--orb-off-ink", ("--line",), 3.0, "the mic glyph on the greyed orb"),
     ("--ok-ink", ("--ok-bg", "--bg"), 4.5, "done chip and ok toast"),
     ("--on-ok", ("--ok",), 4.5, "label of the green Save and Send buttons, glyph of the orb"),
     ("--notice-fg", ("--notice-bg", "--bg"), 4.5, "notice text"),
