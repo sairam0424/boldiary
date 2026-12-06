@@ -147,6 +147,7 @@ p { margin: 0; }
 #mic-button::after,
 #sample-button::before,
 #mute-toggle::before,
+#theme-toggle::before,
 #readback-play::before,
 #stop-button::before,
 #correct-button::before,
@@ -219,6 +220,11 @@ button:disabled { color: var(--muted); border-color: var(--line); background: va
 #sample-correct-button,
 #sample-confirm-button { --icon: var(--i-play); }
 #mute-toggle { --icon: var(--i-speaker-x); }
+/* the dark-mode switch: a 48 px icon at the right end of the top bar; its words are only for screen readers */
+#theme-toggle { --icon: var(--i-moon); width: var(--target); margin-left: auto; padding: 0; border-width: 1px; background: var(--surface); }
+#theme-toggle[aria-pressed="true"] { --icon: var(--i-sun); }
+#theme-toggle::before { margin: 0; }
+#theme-toggle > * { position: absolute; left: -9999px; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
 #typed-submit { --icon: var(--i-send); }
 #cancel-draft { --icon: var(--i-x); }
 
@@ -232,11 +238,12 @@ h1 > * { grid-column: 2; }
 #net-banner { position: absolute; top: 0; right: 0; left: 56px; z-index: 8; padding: var(--s2) var(--s3); line-height: 1.4; --icon: var(--i-wifi-off); }
 /* phone: an 18 px slot under the title; the notice stands over the English line (not drawn then) and ends 8 px above the card or banner; the mute icon is phone-tools.js's */
 @media (max-width: 599px) {
-  #topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 18px; row-gap: var(--s1); align-items: start; }
+  #topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto 18px; row-gap: var(--s1); column-gap: var(--s2); align-items: start; }
   #topbar h1 { grid-column: 1 / -1; grid-row: 1; }
   #net-banner { grid-column: 1 / -1; position: relative; inset: auto; top: -12px; z-index: 8; padding-block: var(--s1); font-size: 16px; line-height: 1.35; }
   body:has(#net-banner:not([hidden])) #topbar h1 .gloss { visibility: hidden; }
-  #topbar > #mute-toggle { grid-column: 2; grid-row: 1; z-index: 9; width: var(--target); margin-top: calc(var(--s1) * -1); padding: 0; border-width: 1px; background: var(--surface); --icon: var(--i-speaker); }
+  #topbar > #theme-toggle { grid-column: 2; grid-row: 1; z-index: 9; margin-top: calc(var(--s1) * -1); }
+  #topbar > #mute-toggle { grid-column: 3; grid-row: 1; z-index: 9; width: var(--target); margin-top: calc(var(--s1) * -1); padding: 0; border-width: 1px; background: var(--surface); --icon: var(--i-speaker); }
   #topbar > #mute-toggle[aria-pressed="true"] { border-width: 2px; background: var(--bg); --icon: var(--i-speaker-x); }
   #topbar > #mute-toggle::before { margin: 0; }
   #mute-toggle > span, #mute-toggle > .gloss { position: absolute; left: -9999px; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
@@ -592,7 +599,7 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
 
 /* tablets */
 @media (min-width: 600px) {
-  #net-banner { left: auto; max-width: min(calc(100% - 300px), 30rem); }
+  #net-banner { right: 56px; left: auto; max-width: min(calc(100% - 376px), 30rem); }
   :root { --gutter: 24px; --orb: 144px; --bar-h: max(104px, var(--bar-live, 0px)); }
   #record-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #danger-banner { grid-template-columns: minmax(14rem, 30%) minmax(0, 1fr); min-height: 208px; }
@@ -616,10 +623,6 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #typed-submit { min-height: 66px; }
   #workbench { padding: var(--s4) var(--s5); gap: var(--s4); }
   #capture { padding-top: 0; }
-}
-/* 600 to 719 px: the two-line notice keeps clear of the title's English line */
-@media (min-width: 600px) and (max-width: 719px) {
-  #net-banner { max-width: calc(100% - 320px); }
 }
 @media (min-width: 600px) and (max-width: 999px) {
   #numeric-fix { left: 50%; width: min(100%, 34rem); transform: translateX(-50%); border: 2px solid var(--edge); border-bottom: 0; }
