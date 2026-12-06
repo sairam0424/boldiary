@@ -23,7 +23,9 @@ STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
 FONT = "/static/fonts/NotoSansDevanagari-Regular.woff2"
 FILES = [
     "/static/app.js",
+    "/static/theme-init.js",
     "/static/modules/ui.js",
+    "/static/modules/theme.js",
     "/static/styles.css",
     "/static/i18n/hi.json",
     "/static/favicon.svg",

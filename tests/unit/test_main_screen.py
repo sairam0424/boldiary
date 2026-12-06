@@ -100,7 +100,12 @@ def test_every_local_reference_is_served_and_has_no_external_url(client):
     html = client.get("/").text
     refs = [a.get("src") or a.get("href") for _, a in _parse(html) if a.get("src") or a.get("href")]
     local = [ref for ref in refs if ref and ref.startswith("/")]
-    assert {"/static/styles.css", "/static/app.js", "/static/favicon.svg"} <= set(local)
+    assert {
+        "/static/theme-init.js",
+        "/static/styles.css",
+        "/static/app.js",
+        "/static/favicon.svg",
+    } <= set(local)
     assert all(ref and not ref.startswith(("http:", "https:", "//")) for ref in refs)
     for ref in local:
         r = client.get(ref)

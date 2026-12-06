@@ -19,6 +19,7 @@ import {
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { flashSavedVisit } from "./modules/saved-flash.js";
 import { statusKey } from "./modules/status-line.js";
+import { bindThemeToggle, storageOf } from "./modules/theme.js";
 import { TurnGate } from "./modules/turn-gate.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
 import { createTurnWatchdog } from "./modules/turn-watchdog.js";
@@ -1127,6 +1128,12 @@ async function onSampleReply(clipId, nextState) {
 }
 
 placePhoneTools();
+// the dark-mode switch works from the first moment, even before the dictionary arrives
+bindThemeToggle(
+  $("theme-toggle"),
+  document.documentElement,
+  storageOf(window),
+);
 boot().catch((error) => {
   console.error("startup failed", error);
   go("error");
