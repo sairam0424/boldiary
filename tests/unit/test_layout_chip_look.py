@@ -42,7 +42,7 @@ def test_a_red_chip_keeps_its_look() -> None:
 
 def test_the_banner_keeps_its_own_rules() -> None:
     banner = declared("#danger-banner")
-    assert banner.get("border") == "3px solid var(--danger)"
+    assert banner.get("border") == "3px solid var(--danger-edge)"
     assert banner.get("color") == "var(--danger-ink)", (
         "the text is the dark red, 10:1 on the pink body"
     )
