@@ -42,7 +42,7 @@ class _Elements(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.tags: list[tuple[str, dict[str, str | None]]] = []
-        self.i18n_text: dict[str, str] = {}
+        self.i18n_text: dict[str, list[str]] = {}
         self._stack: list[tuple[str, str | None, bool]] = []
 
     def handle_starttag(self, tag, attrs):
@@ -54,7 +54,7 @@ class _Elements(HTMLParser):
         self._stack.append((tag, a.get("data-i18n"), gloss))
         key = a.get("data-i18n")
         if key is not None:
-            self.i18n_text.setdefault(key, "")
+            self.i18n_text.setdefault(key, []).append("")
 
     def handle_endtag(self, tag):
         for index in range(len(self._stack) - 1, -1, -1):
@@ -67,7 +67,7 @@ class _Elements(HTMLParser):
             return
         for _, key, _ in reversed(self._stack):
             if key is not None:
-                self.i18n_text[key] += data
+                self.i18n_text[key][-1] += data
                 return
 
 
@@ -161,9 +161,11 @@ def test_static_text_matches_hi_json():
     dictionary = json.loads(_read(HI_JSON))
     parsed = _parse(_read(INDEX))
     assert parsed.i18n_text, "no data-i18n element in the page"
-    for key, text in parsed.i18n_text.items():
+    for key, texts in parsed.i18n_text.items():
         assert key in dictionary, f"{key} missing from hi.json"
-        assert " ".join(text.split()) == " ".join(dictionary[key].split()), key
+        # one key may stand on two elements (the two step strips): each one must match
+        for text in texts:
+            assert " ".join(text.split()) == " ".join(dictionary[key].split()), key
 
 
 T_CALL = re.compile(r"""\bt\(\s*["']([A-Za-z0-9_.]+)["']""")

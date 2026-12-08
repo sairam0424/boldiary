@@ -47,5 +47,6 @@
 "numfix.hint":"बटन दबाकर बीपी लिखिए",
 "mic.held":"पहले यह रिकॉर्ड सेव या रद्द कीजिए",
 "review.open_one":"1 बात जाँचनी है","review.open_many":"{n} बातें जाँचनी हैं",
-"typed.placeholder_change_bp":"जैसे: BP 150/100 या नहीं, फ़ॉलो-अप परसों"
+"typed.placeholder_change_bp":"जैसे: BP 150/100 या नहीं, फ़ॉलो-अप परसों",
+"step.speak":"बोलिए","step.check":"जाँचिए","step.change":"बदलिए","step.save":"सेव कीजिए"
 }

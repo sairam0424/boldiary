@@ -94,7 +94,7 @@ test("putting a household card down keeps the focus on that card", async () => {
     await app.pickHousehold("B03");
     assert.equal(focusedCard(app), "B03");
     await app.pickHousehold("B03");
-    assert.equal(app.doc.querySelectorAll("li")[0].querySelector("button").getAttribute("aria-pressed"), "false");
+    assert.equal(app.doc.querySelectorAll("#household-list li")[0].querySelector("button").getAttribute("aria-pressed"), "false");
     assert.equal(focusedCard(app), "B03", "the focus fell to the page");
   } finally {
     app.stop();

@@ -37,7 +37,7 @@ def test_the_switch_is_one_button_in_the_top_bar_between_the_title_and_the_notic
     assert toggle.attrs.get("data-testid") == "theme-toggle"
     assert toggle.parent is page.by_id("topbar")
     order = [child.attrs.get("id") or child.tag for child in page.by_id("topbar").children]
-    assert order == ["h1", "theme-toggle", "net-banner"], order
+    assert order == ["h1", "steps-top", "theme-toggle", "net-banner"], order
 
 
 def test_the_switch_says_whether_dark_is_on_and_its_name_never_changes() -> None:
