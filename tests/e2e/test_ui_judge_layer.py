@@ -567,3 +567,91 @@ def test_after_a_save_the_toast_the_new_record_and_its_red_chip_are_in_the_windo
     chip = frame["chip"]
     assert chip is not None, "a visit with a danger sign keeps its red chip in the list"
     assert 0 <= chip["top"] and chip["bottom"] <= frame["height"], "the red chip"
+
+
+# ---- R7-3: the try-it tile ----
+
+TILE_SIZES = [pytest.param(1280, 720, id="1280x720"), pytest.param(390, 844, id="390x844")]
+EDGE_CONTRAST = 3.0  # the 2 px edge against what it stands next to
+TILE_LABEL_CONTRAST = 7.0
+# The tile is made ready the way the page does it (the models loaded: `disabled` is off) without pressing it: this
+# test never plays the sample voice, so it makes no sound whatever the speech engine is doing.
+READY_JS = "(ready) => { document.getElementById('sample-button').disabled = !ready; }"
+TILE_JS = """() => {
+  const tile = document.getElementById('sample-button');
+  const style = getComputedStyle(tile), glyph = getComputedStyle(tile, '::before');
+  const box = tile.getBoundingClientRect();
+  const around = (el) => (el ? getComputedStyle(el).backgroundColor : null);
+  const mute = document.getElementById('mute-toggle');
+  return { box: [box.left + scrollX, box.top + scrollY, box.width, box.height], shadow: style.boxShadow,
+           background: style.backgroundColor, label: style.color, glyph: glyph.color, disabled: tile.disabled,
+           workbench: around(document.getElementById('workbench')), strip: around(document.getElementById('status-zone')),
+           muteShadow: mute ? getComputedStyle(mute).boxShadow : 'none', muteBackground: around(mute),
+           name: tile.textContent.trim().replace(/\\s+/g, ' ') };
+}"""
+
+
+def tile(page: Page, *, ready: bool) -> dict[str, Any]:
+    page.evaluate(READY_JS, ready)
+    page.wait_for_timeout(100)
+    result: dict[str, Any] = page.evaluate(TILE_JS)
+    return result
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize(("width", "height"), TILE_SIZES)
+def test_the_tile_box_is_the_same_with_the_sheet_off_and_on(
+    open_ui, base_url, width, height, theme
+):
+    page = open_page(open_ui, base_url, width, height, dark=theme == "dark")
+    for ready in (True, False):
+        on = tile(page, ready=ready)["box"]
+        page.evaluate(SHEET_OFF_JS)
+        off = tile(page, ready=ready)["box"]
+        assert max(abs(a - b) for a, b in zip(on, off, strict=True)) <= MOVED_PX, (ready, on, off)
+        page.reload()
+        page.wait_for_function("document.body.dataset.state !== 'booting'")
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize(("width", "height"), TILE_SIZES)
+def test_the_ready_tile_has_a_green_two_pixel_inset_edge_a_white_fill_and_a_dark_label(
+    open_ui, base_url, width, height, theme
+):
+    page = open_page(open_ui, base_url, width, height, dark=theme == "dark")
+    palette = tokens(page, "--ok", "--bg", "--fg", "--muted", "--surface", "--canvas", "--line")
+    look = tile(page, ready=True)
+    assert "inset" in look["shadow"] and "2px" in look["shadow"], look["shadow"]
+    assert rgb(look["shadow"]) == rgb(palette["--ok"]), "the edge is the green token"
+    assert rgb(look["background"]) == rgb(palette["--bg"]), "white (the card colour) fill"
+    assert rgb(look["label"]) == rgb(palette["--fg"])
+    assert rgb(look["glyph"]) == rgb(palette["--ok"]), "the play glyph is green"
+    assert contrast(look["label"], look["background"]) >= TILE_LABEL_CONTRAST
+    for neighbour in ("--bg", "--surface", "--canvas"):
+        assert contrast(palette["--ok"], palette[neighbour]) >= EDGE_CONTRAST, neighbour
+    assert contrast(palette["--ok"], look["workbench"]) >= EDGE_CONTRAST, (
+        "against the card it is in"
+    )
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_the_disabled_tile_keeps_its_old_look_and_differs_from_the_ready_one(
+    open_ui, base_url, theme
+):
+    page = open_page(open_ui, base_url, 1280, 720, dark=theme == "dark")
+    palette = tokens(page, "--ok", "--muted", "--surface")
+    ready = tile(page, ready=True)
+    disabled = tile(page, ready=False)
+    assert disabled["shadow"] == "none", "no green edge while the models load"
+    assert rgb(disabled["label"]) == rgb(palette["--muted"])
+    assert rgb(disabled["background"]) == rgb(palette["--surface"])
+    assert rgb(disabled["glyph"]) == rgb(palette["--muted"]), "the glyph is as grey as the label"
+    assert ready["shadow"] != disabled["shadow"] and ready["background"] != disabled["background"]
+
+
+def test_mute_stays_quiet_and_the_tile_keeps_its_name(open_ui, base_url):
+    page = open_page(open_ui, base_url, 1280, 720)
+    look = tile(page, ready=True)
+    assert look["muteShadow"] == "none", "Mute has no green edge"
+    assert look["name"] == f"{HI['sample.button']} Play a sample voice"
+    assert page.get_by_role("button", name=re.compile(HI["sample.button"])).count() == 1

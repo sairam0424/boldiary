@@ -22,3 +22,7 @@ body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm])
   body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting]) #steps-card { display: flex; }
   body:has(#net-banner:not([hidden])) #steps-top { visibility: hidden; }
 }
+#sample-button:not(:disabled) { background: var(--bg); box-shadow: inset 0 0 0 2px var(--ok); color: var(--fg); }
+#sample-button:not(:disabled)::before { color: var(--ok); }
+#sample-button:hover:not(:disabled) { background: var(--surface); }
+#status-pills > #sample-button:not(:disabled) { background: var(--bg); }
