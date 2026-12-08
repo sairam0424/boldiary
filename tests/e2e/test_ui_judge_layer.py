@@ -470,3 +470,100 @@ def test_the_offline_notice_keeps_its_place_and_the_top_strip_waits(open_ui, bas
     assert all(
         abs(before[k] - after["box"][k]) <= MOVED_PX for k in ("left", "top", "width", "height")
     )
+
+
+# ---- R7-2: the saved records stand above the status band ----
+
+FIT_SIZES = [pytest.param(1280, 720, id="1280x720"), pytest.param(1440, 900, id="1440x900")]
+SAVED_SIZES = [pytest.param(1280, 720, id="1280x720"), pytest.param(853, 480, id="853x480")]
+FIRST_LINES_PX = 96  # saved-flash.js: how much of a saved card counts as its first lines
+FIT_JS = """() => {
+  const root = document.documentElement;
+  const lines = [...document.querySelectorAll('#honesty p')].map((p) => p.getBoundingClientRect());
+  const last = lines.at(-1);
+  return { scrollHeight: root.scrollHeight, windowHeight: innerHeight, scrollTop: root.scrollTop,
+           lastLineBottom: last.bottom, lastLineTop: last.top };
+}"""
+SAVED_FRAME_JS = """() => {
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+  const item = document.querySelector('#saved-list [data-testid="saved-item"]');
+  const toast = document.getElementById('toast');
+  const chip = item && item.querySelector('.chip[data-kind="danger"]');
+  return { height: innerHeight, width: innerWidth, item: item && box(item), chip: chip && box(chip),
+           toast: toast.hidden ? null : box(toast) };
+}"""
+ORDER_JS = """() => {
+  const saved = document.getElementById('saved-list');
+  const pills = document.getElementById('status-pills');
+  const zone = document.getElementById('status-zone');
+  const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return { savedBeforePills: follows(saved, pills), savedBeforeZone: follows(saved, zone),
+           savedTop: saved.getBoundingClientRect().top, pillsTop: pills.getBoundingClientRect().top };
+}"""
+FOCUSABLE_JS = """() => {
+  const found = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+    .filter((el) => !el.disabled && el.tabIndex >= 0 && !el.closest('[hidden]') && getComputedStyle(el).visibility !== 'hidden'
+      && el.getClientRects().length > 0);
+  return { ids: found.map((el) => el.id || el.localName), inSaved: document.querySelectorAll(
+    '#saved-list a, #saved-list button, #saved-list input, #saved-list [tabindex]').length };
+}"""
+
+
+@pytest.mark.parametrize(("width", "height"), FIT_SIZES)
+def test_the_idle_page_fits_the_window_and_the_last_line_of_the_note_is_in_view(
+    open_ui, private_app, width, height
+):
+    page = open_page(open_ui, private_app, width, height)
+    fit = page.evaluate(FIT_JS)
+    assert fit["scrollHeight"] <= height, f"{fit['scrollHeight']} px tall in a {height} px window"
+    assert fit["scrollTop"] == 0
+    assert 0 <= fit["lastLineTop"] and fit["lastLineBottom"] <= height, "the last line of #honesty"
+
+
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (853, 480), (1280, 720), (1440, 900)])
+def test_the_saved_list_comes_before_the_status_pills_at_every_size(
+    open_ui, private_app, width, height
+):
+    page = open_page(open_ui, private_app, width, height)
+    order = page.evaluate(ORDER_JS)
+    assert order["savedBeforePills"] and order["savedBeforeZone"]
+    assert order["savedTop"] < order["pillsTop"], "and it is drawn above them"
+
+
+def test_the_tab_order_is_the_order_of_the_page_and_the_saved_list_adds_no_stop(
+    open_ui, private_app
+):
+    page = open_page(open_ui, private_app, 1280, 720)
+    focusable = page.evaluate(FOCUSABLE_JS)
+    assert focusable["inSaved"] == 0, "nothing in the saved list takes the keyboard"
+    stops: list[str] = []
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    for _ in range(min(10, len(focusable["ids"]))):
+        page.keyboard.press("Tab")
+        stops.append(page.evaluate("document.activeElement.id || document.activeElement.localName"))
+    assert stops == focusable["ids"][: len(stops)]
+
+
+@pytest.mark.parametrize(("width", "height"), SAVED_SIZES)
+def test_after_a_save_the_toast_the_new_record_and_its_red_chip_are_in_the_window(
+    open_ui, private_app, width, height
+):
+    """With only the app's own scroll (no scrollTo here): the frame a judge is left looking at."""
+    page = open_page(open_ui, private_app, width, height)
+    page.locator("#household-list li[data-id]", has_text=LAXMI).locator("button").click()
+    open_draft(page)  # a visit with a danger sign, typed
+    expect(page.locator("#danger-banner")).to_be_visible(timeout=DRAFT_WAIT_MS)
+    page.locator("#confirm-button").click()
+    expect(page.locator("#status")).to_have_attribute("data-state", "saved", timeout=10_000)
+    expect(page.locator("#toast")).to_be_visible()
+    page.wait_for_timeout(SETTLE_MS)
+    frame = page.evaluate(SAVED_FRAME_JS)
+    assert frame["toast"] is not None, "the confirmation is up"
+    assert 0 <= frame["toast"]["top"] and frame["toast"]["bottom"] <= frame["height"], "the toast"
+    item = frame["item"]
+    assert item is not None, "the saved record is in the list"
+    first_lines = min(item["bottom"], item["top"] + FIRST_LINES_PX)
+    assert 0 <= item["top"] and first_lines <= frame["height"], "the top 96 px of the saved record"
+    chip = frame["chip"]
+    assert chip is not None, "a visit with a danger sign keeps its red chip in the list"
+    assert 0 <= chip["top"] and chip["bottom"] <= frame["height"], "the red chip"
