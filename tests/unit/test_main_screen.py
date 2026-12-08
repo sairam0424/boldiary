@@ -103,6 +103,7 @@ def test_every_local_reference_is_served_and_has_no_external_url(client):
     assert {
         "/static/theme-init.js",
         "/static/styles.css",
+        "/static/judge.css",
         "/static/app.js",
         "/static/favicon.svg",
     } <= set(local)

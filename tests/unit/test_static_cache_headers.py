@@ -27,6 +27,7 @@ FILES = [
     "/static/modules/ui.js",
     "/static/modules/theme.js",
     "/static/styles.css",
+    "/static/judge.css",
     "/static/i18n/hi.json",
     "/static/favicon.svg",
     FONT,

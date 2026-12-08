@@ -48,8 +48,11 @@ def test_the_theme_script_is_in_the_head_before_the_style_sheet() -> None:
         if tag == "link" and attrs.get("rel") == "stylesheet"
     ]
     assert len(scripts) == 1, "the theme script is in the head once"
-    assert len(sheets) == 1
-    assert scripts[0] < sheets[0], "it runs before the style sheet, so there is no flash"
+    assert [head[i][1].get("href") for i in sheets] == [
+        "/static/styles.css",
+        "/static/judge.css",
+    ], "the two sheets, the judge layer (lane R7) after the main one"
+    assert scripts[0] < sheets[0], "it runs before the first style sheet, so there is no flash"
 
 
 def test_the_theme_script_is_a_plain_blocking_classic_script() -> None:
