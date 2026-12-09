@@ -433,3 +433,45 @@ def test_a_danger_draft_that_arrives_while_the_sheet_is_open_closes_it_and_the_b
     assert seen["hidden"] is False
     assert seen["inWindow"] is True, "the red banner is inside the window"
     assert seen["covered"] is False, "nothing (no backdrop, no sheet) covers the banner"
+
+
+# ---- lane R75c2: the second click of a double tap, and the result line in view ----
+
+SHORT_SCREEN = (853, 480)
+SHEET_BORDER_PX = 2
+RECTS_JS = """() => {
+  const box = (id) => document.getElementById(id).getBoundingClientRect();
+  const [sheet, result] = [box('about-sheet'), box('about-result')];
+  return {
+    sheet: { top: sheet.top, bottom: sheet.bottom },
+    result: { top: result.top, bottom: result.bottom },
+    viewportHeight: window.innerHeight,
+  };
+}"""
+
+
+def test_a_double_click_on_the_close_button_does_not_click_what_is_under_it(
+    open_ui: Any, base_url: str
+) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    open_sheet(page)
+    page.dblclick("#about-close")
+    wait_closed(page)
+    page.wait_for_timeout(SETTLE_MS)
+    expect(page.locator("#status")).to_have_attribute("data-state", "idle")
+
+
+def test_after_the_probe_the_result_line_is_inside_the_visible_box_of_the_sheet_at_853x480(
+    open_ui: Any, base_url: str
+) -> None:
+    page = open_page(open_ui, base_url, *SHORT_SCREEN).page
+    open_sheet(page)
+    page.click("#about-probe")
+    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
+    page.wait_for_timeout(SETTLE_MS)
+    rects = page.evaluate(RECTS_JS)
+    sheet, result = rects["sheet"], rects["result"]
+    slack = SIZE_TOLERANCE_PX
+    assert result["top"] >= sheet["top"] + SHEET_BORDER_PX - slack, rects
+    assert result["bottom"] <= sheet["bottom"] - SHEET_BORDER_PX + slack, rects
+    assert result["bottom"] <= rects["viewportHeight"] + slack, rects

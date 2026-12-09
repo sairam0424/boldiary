@@ -126,14 +126,14 @@ test("opening the sheet shows the picker collapsed, with the three stories in st
   }
 });
 
-test("each story button carries its label without the leading word, and its English line", async () => {
+test("each story button carries its full label, the sample marker included, and its English line", async () => {
   const app = await startPicker();
   try {
     stubDialog(app);
     await app.click("about-open");
     const first = app.byId("about-sample-demo_visit_laxmi");
-    assert.equal(first.querySelector("span").textContent, "लक्ष्मी देवी की एएनसी जाँच");
-    assert.equal(first.querySelector("small").textContent, "an antenatal visit for Laxmi Devi");
+    assert.equal(first.querySelector("span").textContent, "नमूना: लक्ष्मी देवी की एएनसी जाँच");
+    assert.equal(first.querySelector("small").textContent, "Sample: an antenatal visit for Laxmi Devi");
     assert.equal(first.getAttribute("data-testid"), "about-sample-demo_visit_laxmi");
   } finally {
     app.stop();
@@ -564,6 +564,37 @@ test("the predicate is re-run after the list arrives: a turn that opened meanwhi
     await app.settle();
     assert.equal(app.byId("about-samples").hidden, true);
     assert.deepEqual(buttonIds(app), []);
+  } finally {
+    app.stop();
+  }
+});
+
+const swallowEvent = (detail) => ({
+  detail,
+  stopped: false,
+  prevented: false,
+  stopPropagation() {
+    this.stopped = true;
+  },
+  preventDefault() {
+    this.prevented = true;
+  },
+});
+const clickListeners = (app) => (app.doc.listeners.get("click") || []).length;
+
+test("a pick swallows the second click of a double tap; opening the sheet installs nothing", async () => {
+  const app = await startPicker();
+  try {
+    stubDialog(app);
+    const atBoot = clickListeners(app);
+    await app.click("about-open");
+    assert.equal(clickListeners(app), atBoot, "the boot and the opening of the sheet add no click listener");
+    await app.click("about-sample-no_fever");
+    assert.equal(clickListeners(app), atBoot + 1, "the pick adds the one swallower");
+    const second = app.doc.fire("click", swallowEvent(2));
+    assert.deepEqual([second.stopped, second.prevented], [true, true]);
+    const quick = app.doc.fire("click", swallowEvent(1));
+    assert.deepEqual([quick.stopped, quick.prevented], [true, true], "a single click inside the window goes too");
   } finally {
     app.stop();
   }

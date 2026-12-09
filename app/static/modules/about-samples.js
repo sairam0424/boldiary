@@ -1,17 +1,8 @@
 // The sample list of the About sheet, the view half: one button per sample, built with createElement and
-// textContent only, so a label that comes from the API can never become markup. Pure: the list, the samples and
+// textContent only, so a label that comes from the API can never become markup. Both labels are shown exactly as
+// the manifest gives them, the sample marker included: a button must not read like a real patient's visit. Pure: the list, the samples and
 // the click handler are handed in, and nothing runs at import time. The wiring lives in app.js (lane R7-5b2).
 import { isStoryId } from "./sample-picker.js";
-
-// The section heading already says "sample", so a label's own leading word is dropped for display.
-const PREFIXES = ["नमूना: ", "Sample: "];
-
-// Drops ONE leading "नमूना: " or "Sample: "; any other text (and anything that is no string) comes back as it is.
-export function trimPrefix(text) {
-  if (typeof text !== "string") return text;
-  const prefix = PREFIXES.find((p) => text.startsWith(p));
-  return prefix ? text.slice(prefix.length) : text;
-}
 
 function make(doc, tag, attrs, text) {
   const node = doc.createElement(tag);
@@ -29,15 +20,10 @@ function sampleItem(doc, sample, onPick) {
     "data-testid": name,
   });
   button.appendChild(
-    make(doc, "span", { lang: "hi" }, trimPrefix(sample.label_hi)),
+    make(doc, "span", { lang: "hi" }, sample.label_hi),
   );
   button.appendChild(
-    make(
-      doc,
-      "small",
-      { class: "gloss", lang: "en" },
-      trimPrefix(sample.label_en),
-    ),
+    make(doc, "small", { class: "gloss", lang: "en" }, sample.label_en),
   );
   button.addEventListener("click", () => {
     if (typeof onPick === "function" && isStoryId(sample.id)) onPick(sample.id);

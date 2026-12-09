@@ -298,3 +298,11 @@ def test_the_picker_rules_declare_no_colour_so_the_pinned_pairs_are_the_only_one
 def test_the_closed_summary_adds_no_space_below_it() -> None:
     assert "margin-bottom" not in judge_declared(f"{PICK} > summary")
     assert _px(judge_declared(f"{PICK}[open] > summary")["margin-bottom"]) > 0
+
+
+def test_the_three_story_buttons_are_the_same_height_each_item_stretches_and_its_button_fills_it() -> (
+    None
+):
+    item, button = judge_declared(f"{PICK} li"), judge_declared(f"{PICK} button")
+    assert item["display"] == "grid", "the item is a grid whose one cell the button fills"
+    assert button["height"] == "100%", "the button is as tall as its stretched item"

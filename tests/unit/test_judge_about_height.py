@@ -10,7 +10,7 @@ pins three things:
 * the model reproduces the brief's figure for today's stacked sheet (about 570 px), so it is not made up;
 * the sheet with the picker CLOSED fits 1280x720 (688 px usable) with a 24 px safety margin, with an empty result
   line and with the blocked line shown;
-* with the picker OPEN no label wraps to more than three lines, and if the open sheet is taller than the window
+* the labels are shown in full (the sample marker stays); with the picker OPEN no label wraps to more than three lines, and if the open sheet is taller than the window
   it scrolls INSIDE itself (`max-height` and `overflow-y: auto`), which is accepted only because the user opened it.
 
 An estimate from the files, not a measurement: the muted batch measures the real figure.
@@ -36,6 +36,7 @@ WINDOW_MARGIN = 32  # `max-height: calc(100dvh - 32px)` of the sheet
 SAFETY = 24
 TODAY = 570.0  # the brief's figure for the sheet as it stood before the picker
 TODAY_TOLERANCE = 25.0
+MAX_OPEN_OVERSHOOT = 24.0  # how far the OPEN sheet (full labels) may exceed the window before it scrolls inside itself
 MARKER = 24.0  # the room the disclosure triangle takes at the start of the summary's first line
 GLOSS = re.compile(r'<small class="gloss" lang="en">([^<]*)</small>')
 ROW = re.compile(
@@ -84,24 +85,23 @@ def _gloss_after(marker: str) -> str:
 
 
 def _clip_labels() -> list[tuple[str, str]]:
-    """(label_hi, label_en) of the story clips, without the leading 'नमूना: ' and 'Sample: ' the picker drops."""
+    """(label_hi, label_en) of the story clips exactly as the manifest gives them: the picker shows them in full."""
     source = (STATIC / "modules" / "sample-picker.js").read_text(encoding="utf-8")
-    ids = re.findall(
-        r'"(\w+)"', re.search(r"STORY_IDS = Object\.freeze\(\[(.*?)\]\)", source, re.S)[1]
-    )  # type: ignore[index]
+    listed = re.search(r"STORY_IDS = Object\.freeze\(\[(.*?)\]\)", source, re.S)
+    assert listed, "sample-picker.js lists STORY_IDS"
+    ids = re.findall(r'"(\w+)"', listed[1])
     manifest = json.loads(
         (STATIC.parents[1] / "fixtures" / "audio" / "manifest.json").read_text("utf-8")
     )
     clips = {c["id"]: c for c in (manifest["clips"] if isinstance(manifest, dict) else manifest)}
-    return [
-        (clips[i]["label_hi"].removeprefix("नमूना: "), clips[i]["label_en"].removeprefix("Sample: "))
-        for i in ids
-    ]
+    return [(clips[i]["label_hi"], clips[i]["label_en"]) for i in ids]
 
 
 def _content_width() -> float:
     sheet = judge_declared("#about-sheet")
-    cap, gutter = re.fullmatch(r"min\((\d+)px, calc\(100vw - (\d+)px\)\)", sheet["width"]).groups()  # type: ignore[union-attr]
+    match = re.fullmatch(r"min\((\d+)px, calc\(100vw - (\d+)px\)\)", sheet["width"])
+    assert match, sheet["width"]
+    cap, gutter = match.groups()
     return min(int(cap), WINDOW_W - int(gutter)) - _frame()
 
 
@@ -202,8 +202,10 @@ def _picker(width: float, is_open: bool) -> float:
     return height + _px(judge_declared("#about-samples")["margin-bottom"])
 
 
-def box_height(**kwargs: object) -> float:
-    return sum(_parts(**kwargs).values())  # type: ignore[arg-type]
+def box_height(
+    *, picker_open: bool = False, result: tuple[str, str] | None = None, stacked: bool = False
+) -> float:
+    return sum(_parts(picker_open=picker_open, result=result, stacked=stacked).values())
 
 
 BLOCKED = (HI["about.blocked"], HI["about.blocked_gloss"])
@@ -252,3 +254,27 @@ def test_a_sheet_that_is_too_tall_open_scrolls_inside_itself() -> None:
         sheet["max-height"] == f"calc(100dvh - {WINDOW_MARGIN}px)" and sheet["overflow-y"] == "auto"
     )
     assert box_height(picker_open=True) > box_height(), "opening the picker only ever adds height"
+
+
+def test_with_the_full_labels_the_open_sheet_overshoots_the_window_by_less_than_one_text_row() -> (
+    None
+):
+    """The labels keep their sample marker (lane R75c2): the model gives 685.6 px, 705.4 px with the blocked line."""
+    for result in (None, BLOCKED):
+        over = box_height(picker_open=True, result=result) - USABLE
+        assert over <= MAX_OPEN_OVERSHOOT, f"{over:.1f} px over the {USABLE} px the window allows"
+
+
+def test_the_three_full_labels_make_buttons_of_the_same_height_in_the_model() -> None:
+    column = (_content_width() - 2 * _px(judge_declared("#about-samples ul")["gap"])) / 3
+    button = judge_declared("#about-samples button")
+    heights = {
+        round(
+            _button(
+                hi, en, column, size=_px(button["font-size"]), min_height=_px(button["min-height"])
+            ),
+            1,
+        )
+        for hi, en in _clip_labels()
+    }
+    assert heights == {115.6}, heights

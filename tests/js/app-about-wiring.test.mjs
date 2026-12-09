@@ -502,3 +502,74 @@ test("a draft that arrives while the sheet is closed calls close() on nothing", 
     app.stop();
   }
 });
+
+const swallowEvent = (detail) => ({
+  detail,
+  stopped: false,
+  prevented: false,
+  stopPropagation() {
+    this.stopped = true;
+  },
+  preventDefault() {
+    this.prevented = true;
+  },
+});
+const clickListeners = (app) => (app.doc.listeners.get("click") || []).length;
+
+test("the close button swallows the second click of a double tap; opening the sheet installs nothing", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    const atBoot = clickListeners(app);
+    await app.click("about-open");
+    assert.equal(clickListeners(app), atBoot, "the boot and the opening of the sheet add no click listener");
+    await app.click("about-close");
+    assert.equal(clickListeners(app), atBoot + 1, "the close button adds the one swallower");
+    const second = app.doc.fire("click", swallowEvent(2));
+    assert.deepEqual([second.stopped, second.prevented], [true, true]);
+  } finally {
+    app.stop();
+  }
+});
+
+test("after the verdict the result line is scrolled into view (block nearest), once, after it was written", async () => {
+  for (const outcome of ["blocked", "open"]) {
+    const app = await startApp();
+    const hand = handClock();
+    try {
+      stubDialog(app);
+      refusingFetch();
+      await app.click("about-open");
+      const line = app.byId("about-result");
+      const calls = [];
+      line.scrollIntoView = (options) => calls.push({ options, children: line.children.length });
+      await app.click("about-probe");
+      assert.deepEqual(calls, [], `not while the probe runs (${outcome})`);
+      if (outcome === "blocked") app.doc.fire("securitypolicyviolation", VIOLATION);
+      await app.settle(PROBE_WAIT_MS);
+      assert.deepEqual(calls, [{ options: { block: "nearest" }, children: 2 }], outcome);
+    } finally {
+      app.stop();
+      hand.restore();
+    }
+  }
+});
+
+test("an element without scrollIntoView (the fake DOM) still gets its line, and nothing throws", async () => {
+  const app = await startApp();
+  const hand = handClock();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    const line = app.byId("about-result");
+    line.scrollIntoView = undefined;
+    await app.click("about-probe");
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(line.children.length, 2);
+    assert.equal(line.getAttribute("data-kind"), "open");
+  } finally {
+    app.stop();
+    hand.restore();
+  }
+});

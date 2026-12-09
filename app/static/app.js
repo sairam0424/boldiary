@@ -2,6 +2,7 @@
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
 import { onSheetPointerDown } from "./modules/about-pointer.js";
+import { swallowDoubleClicks } from "./modules/about-swallow.js";
 import { renderSamples } from "./modules/about-samples.js";
 import {
   closeSheet,
@@ -605,11 +606,13 @@ async function fillSamples() {
 // A pick closes the sheet first (the focus goes back to the trigger), then plays that clip like the tile does.
 async function onPickSample(id) {
   if (!canPickSample()) return;
+  swallowDoubleClicks(document); // the second click of a double tap must not reach what lies under the button
   closeSheet($("about-sheet"));
   await onSampleClick(id);
 }
 
 function onAboutClose() {
+  swallowDoubleClicks(document);
   closeSheet($("about-sheet"));
 }
 
@@ -641,7 +644,9 @@ async function onAboutProbe() {
       ? `${model.t("about.blocked")} (${r.directive})`
       : model.t("about.not_blocked");
     const english = r.blocked ? model.t("about.blocked_gloss") : model.t("about.not_blocked_gloss");
-    setResult($("about-result"), hindi, english, r.blocked ? "blocked" : "open");
+    const line = $("about-result");
+    setResult(line, hindi, english, r.blocked ? "blocked" : "open");
+    if (typeof line.scrollIntoView === "function") line.scrollIntoView({ block: "nearest" }); // the last line of a scrolling sheet
   } finally {
     button.disabled = false;
     if ($("about-sheet").open) focusOn(button); // the disabled button let go of the focus: take it back

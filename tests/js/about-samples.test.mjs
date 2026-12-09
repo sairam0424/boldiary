@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { renderSamples, trimPrefix } from "../../app/static/modules/about-samples.js";
+import { renderSamples } from "../../app/static/modules/about-samples.js";
 import { STORY_IDS } from "../../app/static/modules/sample-picker.js";
 
 const SOURCE = readFileSync(
@@ -57,16 +57,6 @@ function rig() {
 }
 const buttonOf = (list, index) => list.children[index].children[0];
 
-test("trimPrefix drops exactly one leading 'नमूना: ' or 'Sample: ' and nothing else", () => {
-  assert.equal(trimPrefix("नमूना: लक्ष्मी देवी की एएनसी जाँच"), "लक्ष्मी देवी की एएनसी जाँच");
-  assert.equal(trimPrefix("Sample: an antenatal visit"), "an antenatal visit");
-  assert.equal(trimPrefix("Sample: Sample: twice"), "Sample: twice", "only the first one goes");
-  for (const same of ["नमूना:बिना जगह", "sample: lower case", "A Sample: inside", "नमूना", "Sample:", "", "Example: x"]) {
-    assert.equal(trimPrefix(same), same, same);
-  }
-  for (const odd of [undefined, null, 5, {}]) assert.equal(trimPrefix(odd), odd);
-});
-
 test("one li with one button per sample: the ids, the test ids and the two texts", () => {
   const { list } = rig();
   renderSamples(list, SAMPLES, () => {});
@@ -85,8 +75,8 @@ test("one li with one button per sample: the ids, the test ids and the two texts
     assert.equal(hindi.attrs.lang, "hi");
     assert.equal(english.attrs.lang, "en");
     assert.equal(english.attrs.class, "gloss");
-    assert.equal(hindi.textContent, sample.label_hi.replace(/^नमूना: /, ""));
-    assert.equal(english.textContent, sample.label_en.replace(/^Sample: /, ""));
+    assert.equal(hindi.textContent, sample.label_hi);
+    assert.equal(english.textContent, sample.label_en);
   });
   assert.deepEqual(
     list.children.map((item) => buttonOf(list, list.children.indexOf(item)).attrs.id),
@@ -128,7 +118,7 @@ test("a label is text, never markup: tags in it stay in a text node", () => {
   renderSamples(list, [sample], () => {});
   const [hindi, english] = buttonOf(list, 0).children;
   assert.equal(hindi.textContent, "<b>बोल्ड</b>");
-  assert.equal(english.textContent, "<img src=x onerror=alert(1)>");
+  assert.equal(english.textContent, "Sample: <img src=x onerror=alert(1)>");
   assert.deepEqual([hindi.children.length, english.children.length], [0, 0]);
 });
 
@@ -142,4 +132,15 @@ test("the source keeps to the rules: no HTML text sink, one import, at most 60 l
   const lines = SOURCE.split("\n").length - 1;
   assert.ok(lines <= 60, `${lines} lines`);
   assert.ok(SOURCE.includes("textContent"), "texts are set with textContent");
+});
+
+test("both labels keep the sample marker exactly as the manifest gives them", () => {
+  const { list } = rig();
+  renderSamples(list, SAMPLES, () => {});
+  SAMPLES.forEach((sample, index) => {
+    const [hindi, english] = buttonOf(list, index).children;
+    assert.ok(hindi.textContent.startsWith("नमूना: "), hindi.textContent);
+    assert.ok(english.textContent.startsWith("Sample: "), english.textContent);
+  });
+  assert.ok(!/trimPrefix|PREFIXES/.test(SOURCE), "nothing trims a label any more");
 });

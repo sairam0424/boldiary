@@ -12,7 +12,8 @@ idle and the sample pill ("कंप्यूटर से बनी नमू�
 What these cases pin: hidden when the sample button is disabled (forced with the page's own DOM, in the same task
 as the click that opens the sheet, so the status poll cannot undo it); collapsed on open with the sheet inside the
 window and no scroll of its own at 1280x720; expanded, the buttons list the story clips in order with the Hindi and
-English texts of the API (the leading word "नमूना: " / "Sample: " trimmed); every button is at least 48 px high; a
+English texts of the API in full (the Hindi starts "नमूना:", the English "Sample:"); the three buttons are
+the same height; every button is at least 48 px high; a
 pick closes the sheet, returns the focus, leaves idle and shows the pill; the section stays hidden while a typed
 draft is open (typed text needs no sound); with the details open the dialog box stays inside the window (it may
 scroll inside itself, it may not leave the window).
@@ -35,7 +36,6 @@ pytestmark = pytest.mark.e2e
 
 LAPTOP = (1280, 720)
 STORY_IDS = ["demo_visit_laxmi", "followup_corrected", "no_fever"]
-LABEL_PREFIXES = {"label_hi": "नमूना: ", "label_en": "Sample: "}
 ENGINE_WAIT_MS = 30_000
 PICKER_WAIT_MS = 10_000
 SAMPLE_WAIT_MS = 60_000  # a sample runs through the real engine: the page's own time
@@ -102,11 +102,6 @@ def expand_picker(page: Page) -> None:
     page.wait_for_function(DETAILS_OPEN_JS)
 
 
-def trimmed(text: str, key: str) -> str:
-    prefix = LABEL_PREFIXES[key]
-    return text[len(prefix) :] if text.startswith(prefix) else text
-
-
 def expected_stories(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The story clips the API really lists, in story order (what the picker must show)."""
     by_id = {clip["id"]: clip for clip in listing if clip.get("mode") == "report"}
@@ -164,8 +159,10 @@ def test_expanding_lists_the_story_clips_in_order_with_the_texts_of_the_api(
     assert [b["id"] for b in buttons] == [f"about-sample-{clip['id']}" for clip in expected]
     for button, clip in zip(buttons, expected, strict=True):
         assert button["testid"] == button["id"]
-        assert button["hindi"] == trimmed(clip["label_hi"], "label_hi")
-        assert button["gloss"] == trimmed(clip["label_en"], "label_en")
+        assert button["hindi"] == clip["label_hi"]
+        assert button["gloss"] == clip["label_en"]
+        assert button["hindi"].startswith("नमूना:"), "the sample marker stays on the label"
+        assert button["gloss"].startswith("Sample:"), "and on its English gloss"
 
 
 def test_each_story_button_is_at_least_48_px_high(
@@ -190,6 +187,20 @@ def test_with_the_details_open_the_dialog_box_stays_inside_the_window(
     assert fit["height"] <= fit["viewportHeight"], fit
     assert fit["top"] >= 0 and fit["bottom"] <= fit["viewportHeight"], fit
     assert fit["left"] >= 0 and fit["right"] <= fit["viewportWidth"], fit
+
+
+def test_the_three_story_buttons_are_the_same_height(
+    open_ui: Any, base_url: str, require_stt: None
+) -> None:
+    page = open_ready_page(open_ui, base_url)
+    open_sheet(page)
+    expand_picker(page)
+    heights = page.evaluate(
+        "() => [...document.querySelectorAll('#about-samples button')]"
+        ".map((b) => b.getBoundingClientRect().height)"
+    )
+    assert len(heights) >= 2, heights
+    assert max(heights) - min(heights) <= 0.5, heights
 
 
 # ---- picking ----
