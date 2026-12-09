@@ -32,7 +32,7 @@ from tests.helpers.judge_sheet import (
 )
 from tests.helpers.page_markup import parse_page
 
-JUDGE_BYTES_MAX = 3_072  # the end of tier P0; lane R7 tier P1 raises this to 6,144
+JUDGE_BYTES_MAX = 6_144  # the end of tier P1 (3,072 at the end of P0); a later overrun cuts the last item and never raises this again
 JUDGE_BYTES_CEILING = 6_144  # the end of tier P1: no tier may pass it
 STYLES_BYTES_AT_R7_START = 56_927  # styles.css must not change in R7 (D1)
 LINK_ORDER = ["/static/theme-init.js", "/static/styles.css", "/static/judge.css"]

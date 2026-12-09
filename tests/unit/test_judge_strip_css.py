@@ -194,8 +194,8 @@ def test_from_1100_px_the_top_strip_shows_except_while_a_draft_is_checked(
     assert _drawn(state, "steps-card", width) is checking
 
 
-def test_the_only_media_query_is_the_1100_px_one() -> None:
-    assert {media for media, _, _ in judge_rules() if media} == {WIDE}
+def test_the_only_media_queries_are_the_1100_px_one_and_the_600_px_one() -> None:
+    assert {media for media, _, _ in judge_rules() if media} == {WIDE, "@media (min-width: 600px)"}
 
 
 def test_the_offline_notice_hides_the_top_strip_it_would_stand_over() -> None:
@@ -280,6 +280,17 @@ def test_a_done_step_is_the_check_circle_mask_in_green_with_a_label_at_the_norma
     assert declared(":root")["--i-check-circle"].startswith('url("data:image/svg+xml,')
 
 
+ABOUT_IDS = {
+    "#about-open",
+    "#about-sheet",
+    "#about-title",
+    "#about-samples",
+    "#about-probe",
+    "#about-result",
+    "#about-close",
+}
+
+
 def test_the_card_strip_sits_in_the_heading_row_and_nothing_else_of_the_page_gets_a_rule() -> None:
     card = judge_declared("#steps-card")
     assert (card["position"], card["top"], card["right"]) == ("absolute", "-6px", "0")
@@ -289,7 +300,10 @@ def test_the_card_strip_sits_in_the_heading_row_and_nothing_else_of_the_page_get
         selector
         for _, selectors, _ in judge_rules()
         for selector in selectors
-        if "#" in selector and "steps" not in selector and "net-banner" not in selector
+        if "#" in selector
+        and "steps" not in selector
+        and "net-banner" not in selector
+        and not set(__import__("re").findall(r"#[\w-]+", selector)) <= ABOUT_IDS
     }
     assert all(s == "#record-card" or "#sample-button" in s for s in others), others
 

@@ -87,7 +87,7 @@ BOXES_JS = """() => {
 # The sheet off: the link disabled and the two strips taken out (see the module docstring).
 SHEET_OFF_JS = """() => {
   document.querySelector('link[href="/static/judge.css"]').disabled = true;
-  document.querySelectorAll('.steps').forEach((strip) => strip.remove());
+  document.querySelectorAll('.steps, #about-open').forEach((strip) => strip.remove());
 }"""
 # What the colour tokens are in the theme that is on (a probe through the style object, which the policy allows).
 TOKENS_JS = """(names) => {
@@ -328,13 +328,23 @@ def test_the_sheet_moves_no_box_of_the_page(open_ui, base_url, width, height, st
     page.evaluate(SHEET_OFF_JS)
     page.wait_for_timeout(SETTLE_MS)
     off = page.evaluate(BOXES_JS)
-    own = {"steps-top", "steps-card"}
+    own = {"steps-top", "steps-card", "about-open"}
     assert set(on["boxes"]) - own == set(off["boxes"]) - own
+
+    def compared(key, box):
+        # The About button stands right of the switch, so the switch is that far left: only its left edge is exempt.
+        return box[1:] if key == "theme-toggle" else box
+
     moved = {
         key: (off["boxes"][key], on["boxes"][key])
         for key in off["boxes"]
         if key not in own
-        and max(abs(a - b) for a, b in zip(off["boxes"][key], on["boxes"][key], strict=True))
+        and max(
+            abs(a - b)
+            for a, b in zip(
+                compared(key, off["boxes"][key]), compared(key, on["boxes"][key]), strict=True
+            )
+        )
         > MOVED_PX
     }
     assert moved == {}, f"{len(moved)} box(es) moved because of judge.css: {moved}"
