@@ -8,9 +8,10 @@ look as they did. It runs in the light and the dark theme.
 
 It was written in a silent lane (no browser at all): it was collected, not run. It uses no microphone, no sample
 voice and no sound. The probe chips are made here, in the page, with the same class and `data-kind` that ui.js
-writes (textContent and dataset only, so the strict policy is not touched); the real chips of the household
-list are read as they come and judged against the roster household by household
-(never by counting chips: an earlier test may have saved a visit on the shared server). The name sorts after `test_ui_contract.py` for the reason in the neighbours: the
+writes (textContent and dataset only, so the strict policy is not touched); every household of the list
+is judged from DATA, never from its own chip: the roster's `due` day counts and the visits that `/api/visits`
+holds say which chips it must wear, so a household with a missing chip fails, and the case passes on a clean
+volume and on one that earlier tests wrote visits to. The name sorts after `test_ui_contract.py` for the reason in the neighbours: the
 session browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
 """
 
@@ -38,7 +39,7 @@ ROSTER_DUE = {
     )["households"]
     if row.get("due") is not None
 }
-SAVED_KINDS = ("done", "danger")  # the chips of a household that has a visit saved today
+VISITS_PATH = "/api/visits"  # the list of saved visits the page itself reads (GET)
 SETTLE_MS = 500
 MOVED_PX = 0.5
 LABEL_FLOOR = 4.5
@@ -103,11 +104,20 @@ PROBE_JS = """(words) => {
   }
   return found;
 }"""
-# The chips the household list drew itself (none of the probes): the household, the kind ui.js wrote, the words, the colours.
-REAL_JS = """() => Array.from(document.querySelectorAll('#household-list li[data-id] .chip:not([data-probe])')).map((chip) => {
-  const s = getComputedStyle(chip);
-  return { id: chip.closest('li[data-id]').dataset.id, kind: chip.dataset.kind, text: chip.textContent, colours: [s.borderTopColor, s.backgroundColor, s.color] };
-})"""
+# Every household the list drew, with the chips it wears (none of the probes): the data-id of the `li`, and per chip
+# the kind ui.js wrote, the words and the colours. A household with no chip comes back with an empty list.
+REAL_JS = """() => Array.from(document.querySelectorAll('#household-list li[data-id]')).map((li) => ({
+  id: li.dataset.id,
+  chips: Array.from(li.querySelectorAll('.chip:not([data-probe])')).map((chip) => {
+    const s = getComputedStyle(chip);
+    return { kind: chip.dataset.kind, text: chip.textContent, colours: [s.borderTopColor, s.backgroundColor, s.color] };
+  }),
+}))"""
+# Today as the page reckons it (app.js `todayIso`: India's calendar day): a visit is saved today only when its
+# `visit_date` is this string.
+TODAY_JS = "() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())"
+# The three colours each chip kind wears, by kind.
+CHIP_COLOURS = {"due": CALM, "overdue": AMBER, "done": DONE, "danger": DANGER}
 
 
 def open_page(open_ui: Any, base_url: str, width: int, height: int, theme: str) -> Page:
@@ -185,44 +195,110 @@ def test_the_done_and_the_danger_chip_look_as_they_did_and_the_sheet_is_what_cal
     assert on["due"]["colours"] == colours_of(palette, CALM), "with the sheet it is calm"
 
 
+def saved_today(visits: list[dict[str, Any]], today: str) -> tuple[set[str], set[str]]:
+    """The households with a visit saved today and, among them, those whose visit carried a danger sign.
+
+    This is the page's own rule (`renderHouseholdList` in app.js): a visit counts when its `visit_date` is today's
+    date in India. A visit of an earlier day does not turn a date chip into a done chip.
+    """
+    todays = [visit for visit in visits if visit.get("visit_date") == today]
+    saved = {visit["beneficiary_id"] for visit in todays}
+    danger = {
+        visit["beneficiary_id"]
+        for visit in todays
+        if isinstance(visit.get("danger"), list) and visit["danger"]
+    }
+    return saved, danger
+
+
+def expected_kinds(household: str, saved: set[str], danger: set[str]) -> list[str]:
+    """The chip kinds a household must wear, from the roster and the visits alone (ui.js `dueChips`).
+
+    A saved household wears the done chip, and the danger chip too when its visit carried a danger sign; any other
+    household wears one date chip (`overdue` for a negative day count, `due` otherwise) if the roster gives it a
+    `due` count, and no chip at all if it does not.
+    """
+    if household in saved:
+        return ["done", "danger"] if household in danger else ["done"]
+    if household not in ROSTER_DUE:
+        return []
+    return ["overdue" if ROSTER_DUE[household] < 0 else "due"]
+
+
+def evidence_line(judged: list[tuple[str, list[str]]], saved: set[str]) -> str:
+    """One line of what was judged: each household with the kinds it must wear, and who was saved today."""
+    kinds = ", ".join(f"{household}={'+'.join(want) or 'none'}" for household, want in judged)
+    return f"judged {len(judged)}: {kinds}; saved today: {', '.join(sorted(saved)) or 'none'}"
+
+
+def check_chip(
+    household: str, chip: dict[str, Any], palette: dict[str, str], evidence: str
+) -> None:
+    """One drawn chip: the colours of its kind and the words of its kind (a date chip also says its day)."""
+    kind, text = chip["kind"], chip["text"].strip()
+    assert kind in CHIP_COLOURS, (household, chip, evidence)
+    assert chip["colours"] == colours_of(palette, CHIP_COLOURS[kind]), (household, chip, evidence)
+    if kind != "due":
+        assert text == WORDS[kind], (household, chip, evidence)
+        return
+    assert text, (household, chip, evidence)
+    assert text != WORDS["overdue"], (household, chip, evidence)
+    fixed = {0: HI["due.today"], 1: HI["due.tomorrow"], 2: HI["due.day_after"]}.get(
+        ROSTER_DUE[household]
+    )
+    assert fixed is None or text == fixed, (household, ROSTER_DUE[household], chip, evidence)
+
+
+def judge_households(
+    rows: list[dict[str, Any]], palette: dict[str, str], saved: set[str], danger: set[str]
+) -> list[tuple[str, list[str]]]:
+    """Judge EVERY household from data: none is skipped, a missing chip fails, a stray chip fails.
+
+    `rows` is what REAL_JS returned: one entry per `li[data-id]`, each with the chips it wears. Every roster
+    household with a `due` count must be listed, so a household the list lost is a failure too.
+    """
+    drawn = {row["id"]: row["chips"] for row in rows}
+    assert len(drawn) == len(rows), f"a household is listed twice: {[row['id'] for row in rows]}"
+    missing = sorted(set(ROSTER_DUE) - set(drawn))
+    assert not missing, f"roster households with a date are not in the list: {missing}"
+    judged: list[tuple[str, list[str]]] = []
+    for household in sorted(drawn):
+        want = expected_kinds(household, saved, danger)
+        got = sorted(chip["kind"] for chip in drawn[household])
+        evidence = evidence_line([*judged, (household, want)], saved)
+        assert got == sorted(want), (
+            f"{household} wears {got}, its data asks for {sorted(want)}",
+            drawn[household],
+            evidence,
+        )
+        for chip in drawn[household]:
+            check_chip(household, chip, palette, evidence)
+        judged.append((household, want))
+    return judged
+
+
 @pytest.mark.parametrize("theme", THEMES)
 def test_the_chips_the_household_list_drew_follow_their_kind(open_ui, base_url, theme):
-    """Each household's chip is judged against the roster's own `due` count, whatever the store holds.
+    """Every household is judged from DATA, never from the chip it drew: none is skipped, a missing chip fails.
 
-    The test runs on the session server that earlier tests have written visits to, so it never counts chips:
-    a household whose chip is `done` or `danger` has a saved visit and is skipped (those two kinds are checked
-    below by their colours alone); every other household must wear one date chip, `overdue` and amber with the
-    words of `due.overdue` when its roster day count is negative, `due` and calm otherwise.
+    Which households are saved comes from the server: the visits that `GET /api/visits` holds (read with
+    `page.request`, the page's own list) whose `visit_date` is today in India, the page's own rule. The roster
+    (`beneficiaries.json`, the `due` day counts) says the rest. Then, for every household the list drew:
+    a saved one wears the done chip (and the danger chip when its visit carried a danger sign); an unsaved one in
+    the roster wears EXACTLY ONE date chip, `overdue` and amber with the words of `due.overdue` for a negative
+    day count, `due` and calm otherwise; one with no `due` count wears no date chip. Every roster household with
+    a date must be listed at all. The case holds on a clean volume and on one that earlier tests saved visits to.
+    The evidence line (the households judged and the kinds each must wear) is in every failure message and is
+    printed, so `-rP` shows it.
     """
     page = open_page(open_ui, base_url, 1280, 720, theme)
     palette = tokens(page)
-    real = page.evaluate(REAL_JS)
-    assert real, "at least one household drew a chip"
-    by_household: dict[str, list[dict[str, Any]]] = {}
-    for chip in real:
-        by_household.setdefault(chip["id"], []).append(chip)
-    for household, chips in by_household.items():
-        if any(chip["kind"] in SAVED_KINDS for chip in chips):
-            continue  # a visit saved by an earlier test: the roster's date no longer shows
-        assert household in ROSTER_DUE, (
-            f"{household} drew a date chip but has no `due` in the roster"
-        )
-        assert len(chips) == 1, (household, chips)
-        (chip,) = chips
-        if ROSTER_DUE[household] < 0:
-            assert chip["kind"] == "overdue", (household, ROSTER_DUE[household], chip)
-            assert chip["text"].strip() == HI["due.overdue"], (household, chip)
-            assert chip["colours"] == colours_of(palette, AMBER), (household, chip)
-        else:
-            assert chip["kind"] == "due", (household, ROSTER_DUE[household], chip)
-            assert chip["text"].strip() != HI["due.overdue"], (household, chip)
-            assert chip["colours"] == colours_of(palette, CALM), (household, chip)
-    want = {
-        "due": colours_of(palette, CALM),
-        "overdue": colours_of(palette, AMBER),
-        "done": colours_of(palette, DONE),
-        "danger": colours_of(palette, DANGER),
-    }
-    for chip in real:
-        assert chip["kind"] in want, chip
-        assert chip["colours"] == want[chip["kind"]], chip
+    today: str = page.evaluate(TODAY_JS)
+    response = page.request.get(base_url + VISITS_PATH)
+    assert response.ok, (VISITS_PATH, response.status, response.text())
+    saved, danger = saved_today(response.json(), today)
+    judged = judge_households(page.evaluate(REAL_JS), palette, saved, danger)
+    evidence = evidence_line(judged, saved)
+    assert judged, f"nothing was judged: every household was skipped ({evidence})"
+    assert any(want for _, want in judged), f"no household was asked for a chip ({evidence})"
+    print(f"chips judged ({theme}, {today}): {evidence}")

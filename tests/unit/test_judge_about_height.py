@@ -11,7 +11,10 @@ pins three things:
 * the sheet with the picker CLOSED fits 1280x720 (688 px usable) with a 24 px safety margin, with an empty result
   line and with the blocked line shown;
 * the labels are shown in full (the sample marker stays); with the picker OPEN no label wraps to more than three lines, and if the open sheet is taller than the window
-  it scrolls INSIDE itself (`max-height` and `overflow-y: auto`), which is accepted only because the user opened it.
+  it scrolls INSIDE itself (`max-height` and `overflow-y: auto`), which is accepted only because the user opened it,
+  and only by two text rows of a story button at most;
+* the story row of the open picker is as tall as the tallest label of the CURRENT story clips (read from `STORY_IDS`,
+  never a number copied from today's clips), and every button fills that row.
 
 An estimate from the files, not a measurement: the muted batch measures the real figure.
 """
@@ -36,7 +39,7 @@ WINDOW_MARGIN = 32  # `max-height: calc(100dvh - 32px)` of the sheet
 SAFETY = 24
 TODAY = 570.0  # the brief's figure for the sheet as it stood before the picker
 TODAY_TOLERANCE = 25.0
-MAX_OPEN_OVERSHOOT = 24.0  # how far the OPEN sheet (full labels) may exceed the window before it scrolls inside itself
+EPSILON = 1e-6
 MARKER = 24.0  # the room the disclosure triangle takes at the start of the summary's first line
 GLOSS = re.compile(r'<small class="gloss" lang="en">([^<]*)</small>')
 ROW = re.compile(
@@ -179,7 +182,18 @@ def _parts(
     return parts
 
 
-def _picker(width: float, is_open: bool) -> float:
+def _story_heights(labels: list[tuple[str, str]], width: float) -> list[float]:
+    """The natural height of one story button per label, in the three columns of the open picker."""
+    gap = _px(judge_declared("#about-samples ul")["gap"])
+    button = judge_declared("#about-samples button")
+    column = (width - 2 * gap) / 3
+    return [
+        _button(hi, en, column, size=_px(button["font-size"]), min_height=_px(button["min-height"]))
+        for hi, en in labels
+    ]
+
+
+def _picker(width: float, is_open: bool, labels: list[tuple[str, str]] | None = None) -> float:
     summary = judge_declared("#about-samples > summary")
     size, line_height = _px(summary["font-size"]), float(summary["line-height"])
     gloss = _gloss_after('<summary id="about-pick"')
@@ -190,15 +204,7 @@ def _picker(width: float, is_open: bool) -> float:
     )
     if is_open:
         height += _px(judge_declared("#about-samples[open] > summary")["margin-bottom"])
-        gap = _px(judge_declared("#about-samples ul")["gap"])
-        button = judge_declared("#about-samples button")
-        column = (width - 2 * gap) / 3
-        height += max(
-            _button(
-                hi, en, column, size=_px(button["font-size"]), min_height=_px(button["min-height"])
-            )
-            for hi, en in _clip_labels()
-        )
+        height += max(_story_heights(_clip_labels() if labels is None else labels, width))
     return height + _px(judge_declared("#about-samples")["margin-bottom"])
 
 
@@ -256,25 +262,51 @@ def test_a_sheet_that_is_too_tall_open_scrolls_inside_itself() -> None:
     assert box_height(picker_open=True) > box_height(), "opening the picker only ever adds height"
 
 
-def test_with_the_full_labels_the_open_sheet_overshoots_the_window_by_less_than_one_text_row() -> (
+def _two_story_rows() -> float:
+    """Two text rows of a story button, from the CSS: its font size times the page's button line height."""
+    size = _px(judge_declared("#about-samples button")["font-size"])
+    return 2 * size * float(declared("button")["line-height"])
+
+
+def test_the_open_sheet_overshoots_the_window_by_less_than_two_text_rows_of_a_story_button() -> (
     None
 ):
-    """The labels keep their sample marker (lane R75c2): the model gives 685.6 px, 705.4 px with the blocked line."""
+    """The cap is stated in the CSS (two rows of the story button text), not measured on today's three clips."""
+    cap = _two_story_rows()
     for result in (None, BLOCKED):
         over = box_height(picker_open=True, result=result) - USABLE
-        assert over <= MAX_OPEN_OVERSHOOT, f"{over:.1f} px over the {USABLE} px the window allows"
-
-
-def test_the_three_full_labels_make_buttons_of_the_same_height_in_the_model() -> None:
-    column = (_content_width() - 2 * _px(judge_declared("#about-samples ul")["gap"])) / 3
-    button = judge_declared("#about-samples button")
-    heights = {
-        round(
-            _button(
-                hi, en, column, size=_px(button["font-size"]), min_height=_px(button["min-height"])
-            ),
-            1,
+        assert over <= cap, (
+            f"{over:.1f} px over the {USABLE} px the window allows, cap {cap:.1f} px"
         )
-        for hi, en in _clip_labels()
-    }
-    assert heights == {115.6}, heights
+
+
+def _open_row(labels: list[tuple[str, str]]) -> float:
+    """What the open picker adds for its story row: the open picker less the closed one less the summary margin."""
+    width = _content_width()
+    margin = _px(judge_declared("#about-samples[open] > summary")["margin-bottom"])
+    return _picker(width, True, labels) - _picker(width, False, labels) - margin
+
+
+def test_the_story_row_is_the_tallest_current_label_and_every_button_fills_it() -> None:
+    labels, width = _clip_labels(), _content_width()
+    assert labels, "the picker lists at least one story clip"
+    item, button = judge_declared("#about-samples li"), judge_declared("#about-samples button")
+    assert item["display"] == "grid", "each item is a grid whose one cell the button fills"
+    assert button["height"] == "100%", (
+        "so every button is as tall as its item, the tallest one's height"
+    )
+    natural = _story_heights(labels, width)
+    row = _open_row(labels)
+    assert abs(row - max(natural)) < EPSILON, f"row {row:.1f} px, natural heights {natural}"
+    assert all(height <= row + EPSILON for height in natural), (natural, row)
+
+
+def test_the_story_row_is_the_tallest_label_for_any_labels_even_uneven_ones() -> None:
+    """Labels of very different lengths: the heights differ, the row is still the maximum (a pin of one shared
+    height would be red here, with no defect in the sheet)."""
+    short = ("नमूना: छोटा", "Sample: short")
+    long = (" ".join(["नमूना: बहुत लंबा नाम"] * 8), " ".join(["Sample: a very long name"] * 8))
+    labels = [short, long, short]
+    natural = _story_heights(labels, _content_width())
+    assert len({round(height, 1) for height in natural}) > 1, natural
+    assert abs(_open_row(labels) - max(natural)) < EPSILON, natural

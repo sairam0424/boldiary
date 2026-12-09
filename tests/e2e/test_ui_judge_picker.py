@@ -15,7 +15,8 @@ window and no scroll of its own at 1280x720; expanded, the buttons list the stor
 English texts of the API in full (the Hindi starts "नमूना:", the English "Sample:"); the three buttons are
 the same height; every button is at least 48 px high; a
 pick closes the sheet, returns the focus, leaves idle and shows the pill; the section stays hidden while a typed
-draft is open (typed text needs no sound); with the details open the dialog box stays inside the window (it may
+draft is open (no microphone and no sample voice, but the page reads a typed draft back aloud 1.5 s later,
+so it is silent ONLY under the mute layer of the muted batch (Chromium with --mute-audio), never in a bare run); with the details open the dialog box stays inside the window (it may
 scroll inside itself, it may not leave the window).
 
 Not tested here, on purpose: that a clip's draft matches its label (the muted batch's own gate), the disclosure
@@ -42,7 +43,8 @@ SAMPLE_WAIT_MS = 60_000  # a sample runs through the real engine: the page's own
 DRAFT_WAIT_MS = 30_000
 SETTLE_MS = 500
 TARGET_PX = 48
-# A typed draft needs no sound: the BP is missing and "तेज सिर दर्द" is a red sign (as in test_ui_draft_fit.py).
+# A typed draft is read back aloud by the page 1.5 s later (a clip from /api/tts): run only under the mute layer.
+# The BP is missing and "तेज सिर दर्द" is a red sign (as in test_ui_draft_fit.py).
 SENTENCE = "लक्ष्मी देवी की आज एनसी जांच की पी एक सौ पचास पाता सौ है तेज सिर दर्द है"
 # A typed visit that can be saved: it names the household and the visit type (the report of test_ui_decision_bar.py).
 SAVE_SENTENCE = (

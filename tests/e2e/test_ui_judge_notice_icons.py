@@ -7,8 +7,9 @@ the three and asks: the notice meets neither button, it ends at least 8 px befor
 has no box at 839 px and below and has one from 840 px. It runs on the idle page and with a typed draft open (the
 page is scrolled to the top first, as in `test_ui_notice_clear.py`, whose typed flow it follows).
 
-It was written in a silent lane (no browser at all): it was collected, not run. It uses no microphone, no sample
-voice and no sound. The name sorts after `test_ui_contract.py`: the session browser that `open_ui` starts keeps
+It was written in a silent lane (no browser at all): it was collected, not run. It uses no microphone and no sample
+voice, but its typed cases make a draft and the page reads a typed draft back aloud by itself 1.5 s later
+(a clip from /api/tts), so it is silent ONLY under the mute layer of the muted batch (Chromium with --mute-audio), never in a bare run. The name sorts after `test_ui_contract.py`: the session browser that `open_ui` starts keeps
 Playwright's event loop alive, and an `open_app` test after it fails.
 """
 

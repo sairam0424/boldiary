@@ -102,7 +102,8 @@ ROWS_JS = """() => [...document.querySelectorAll('#about-sheet .about-row')].map
   };
 })"""
 RESULT_TEXT_JS = "document.getElementById('about-result').textContent.trim()"
-# A typed visit with a red sign (the report of test_ui_decision_bar.py); typed text needs no sound.
+# A typed visit with a red sign (the report of test_ui_decision_bar.py); the page reads a typed draft back aloud 1.5 s later (a clip from /api/tts),
+# so this file runs only under the mute layer of the muted batch (Chromium with --mute-audio).
 DANGER_SENTENCE = (
     "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
 )
