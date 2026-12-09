@@ -108,7 +108,13 @@ def test_a_strip_has_nothing_to_tab_to_and_no_script(strip_id: str) -> None:
 def test_the_top_strip_is_in_the_top_bar_between_the_title_and_the_switch() -> None:
     page = parse_page()
     assert page.by_id("steps-top").parent is page.by_id("topbar")
-    assert _children_ids(page, "topbar") == ["h1", "steps-top", "theme-toggle", "net-banner"]
+    assert _children_ids(page, "topbar") == [
+        "h1",
+        "steps-top",
+        "theme-toggle",
+        "net-banner",
+        "about-open",
+    ]
 
 
 def test_the_card_strip_is_the_first_child_of_the_record_card_before_its_heading() -> None:

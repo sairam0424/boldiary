@@ -48,5 +48,8 @@
 "mic.held":"पहले यह रिकॉर्ड सेव या रद्द कीजिए",
 "review.open_one":"1 बात जाँचनी है","review.open_many":"{n} बातें जाँचनी हैं",
 "typed.placeholder_change_bp":"जैसे: BP 150/100 या नहीं, फ़ॉलो-अप परसों",
-"step.speak":"बोलिए","step.check":"जाँचिए","step.change":"बदलिए","step.save":"सेव कीजिए"
+"step.speak":"बोलिए","step.check":"जाँचिए","step.change":"बदलिए","step.save":"सेव कीजिए",
+"about.open":"इस प्रोटोटाइप के बारे में","about.probe":"बाहर भेजकर देखिए",
+"about.blocked":"रोका गया: ब्राउज़र ने यह एक परीक्षण अनुरोध रोक दिया","about.not_blocked":"रोका नहीं गया",
+"about.pick":"दूसरा नमूना चुनिए"
 }

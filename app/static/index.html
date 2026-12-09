@@ -19,6 +19,7 @@
 <ol class="steps" id="steps-top" aria-hidden="true"><li><span class="n">1</span><span data-i18n="step.speak">बोलिए</span><small class="gloss" lang="en">Speak</small></li><li><span class="n">2</span><span data-i18n="step.check">जाँचिए</span><small class="gloss" lang="en">Check</small></li><li><span class="n">3</span><span data-i18n="step.change">बदलिए</span><small class="gloss" lang="en">Change</small></li><li><span class="n">4</span><span data-i18n="step.save">सेव कीजिए</span><small class="gloss" lang="en">Save</small></li></ol>
 <button id="theme-toggle" data-testid="theme-toggle" type="button" aria-pressed="false"><span data-i18n="theme.toggle">डार्क मोड</span><small class="gloss" lang="en">Dark mode</small></button>
 <div id="net-banner" data-testid="net-banner" role="status" data-i18n="net.offline" hidden>इंटरनेट बंद है, कोई बात नहीं। ऐप चलता रहेगा</div>
+<button id="about-open" data-testid="about-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v6M12 7.5v.01"></path></svg><span data-i18n="about.open">इस प्रोटोटाइप के बारे में</span><small class="gloss" lang="en">About this prototype</small></button>
 </header>
 <div id="danger-banner" data-testid="danger-banner" role="alert" data-level="red" aria-label="ख़तरे का संकेत! ANM या PHC को तुरंत बताइए" hidden>
 <p class="danger-head"><strong data-i18n="danger.title">ख़तरे का संकेत!</strong><small class="gloss" lang="en">Danger sign! Tell ANM or PHC at once</small></p>
@@ -106,5 +107,15 @@
 <p data-i18n="disclaimer.prototype">यह प्रोटोटाइप है, मरीज़ की देखभाल के लिए नहीं। ख़तरे के संकेतों की सूची अभी किसी चिकित्सक ने नहीं जाँची है</p>
 </div>
 </main>
+<dialog id="about-sheet" data-testid="about-sheet" aria-labelledby="about-title">
+<h2 id="about-title" data-testid="about-title" tabindex="-1"><span data-i18n="about.open">इस प्रोटोटाइप के बारे में</span><small class="gloss" lang="en">About this prototype</small></h2>
+<div class="about-row"><p data-i18n="demo.chip">डेमो डेटा: सभी मरीज़ काल्पनिक हैं</p><small class="gloss" lang="en">Demo data: every patient is fictional.</small></div>
+<div class="about-row"><p data-i18n="privacy.note">माइक की आवाज़ सेव नहीं होती, सिर्फ़ लिखा रिकॉर्ड रखा जाता है</p><small class="gloss" lang="en">Microphone audio is not saved; only the written record is kept.</small></div>
+<div class="about-row"><p data-i18n="disclaimer.prototype">यह प्रोटोटाइप है, मरीज़ की देखभाल के लिए नहीं। ख़तरे के संकेतों की सूची अभी किसी चिकित्सक ने नहीं जाँची है</p><small class="gloss" lang="en">This is a prototype, not for patient care. The danger-sign list has not yet been checked by a clinician.</small></div>
+<div id="about-samples" data-testid="about-samples" hidden><h3><span data-i18n="about.pick">दूसरा नमूना चुनिए</span><small class="gloss" lang="en">Choose another sample</small></h3><ul></ul></div>
+<button id="about-probe" data-testid="about-probe" type="button"><span data-i18n="about.probe">बाहर भेजकर देखिए</span><small class="gloss" lang="en">Try to send data out</small></button>
+<p id="about-result" data-testid="about-result" role="status"></p>
+<button id="about-close" data-testid="about-close" type="button"><span data-i18n="numfix.close">बंद कीजिए</span><small class="gloss" lang="en">Close</small></button>
+</dialog>
 </body>
 </html>
