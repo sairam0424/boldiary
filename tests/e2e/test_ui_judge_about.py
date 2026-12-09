@@ -1,6 +1,6 @@
 """The About sheet in a real browser (lane R7P1: R7-4c). Written and COLLECTED only; the silent lane never runs it.
 
-The trigger is a 48 px icon button at the end of the top bar from 600 px up (not drawn on a phone). It opens a native
+The trigger is a 48 px icon button at the end of the top bar from 840 px up (not drawn below it). It opens a native
 `<dialog>` through `showModal()`: the heading takes the focus, the sheet fits a 1280x720 window with no scroll of
 its own, and it closes by the close button, by Esc and by a click on the dimmed area outside its box, each time
 giving the focus back to the trigger. A click on the sheet's own padding (inside its box, outside every child) is a
@@ -55,7 +55,16 @@ MIN_TEXT_CONTRAST = 4.5
 MAX_PROBE_CONSOLE_ERRORS = 3
 DEVANAGARI = re.compile("[ऀ-ॿ]")
 LAPTOP = (1280, 720)
-TRIGGER_SIZES = [pytest.param(1280, 720, id="1280x720"), pytest.param(1100, 800, id="1100x800")]
+TRIGGER_SIZES = [
+    pytest.param(1280, 720, id="1280x720"),
+    pytest.param(1100, 800, id="1100x800"),
+    pytest.param(853, 480, id="853x480"),
+]
+NO_TRIGGER_SIZES = [
+    pytest.param(700, 900, id="700x900"),
+    pytest.param(600, 900, id="600x900"),
+    pytest.param(390, 844, id="390x844"),
+]
 CLOSERS = [
     pytest.param("button", id="close-button"),
     pytest.param("escape", id="escape"),
@@ -153,8 +162,11 @@ def test_the_trigger_is_visible_48_px_square_and_inside_the_window(
     assert box["y"] >= 0 and box["y"] + box["height"] <= height, box
 
 
-def test_the_trigger_is_not_drawn_on_a_phone(open_ui: Any, base_url: str) -> None:
-    page = open_page(open_ui, base_url, 390, 844).page
+@pytest.mark.parametrize(("width", "height"), NO_TRIGGER_SIZES)
+def test_the_trigger_is_not_drawn_below_840_px(
+    open_ui: Any, base_url: str, width: int, height: int
+) -> None:
+    page = open_page(open_ui, base_url, width, height).page
     assert not page.locator("#about-open").is_visible()
     assert (
         page.evaluate("getComputedStyle(document.getElementById('about-open')).display") == "none"

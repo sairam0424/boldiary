@@ -1,7 +1,7 @@
 /* BolDiary judge layer (lane R7): loads after styles.css and uses its tokens only. */
-.steps { display: none; margin: 0; padding: 0; list-style: none; align-items: center; gap: 32px; max-width: 560px; font-size: 18px; line-height: 1.3; color: var(--muted); }
+.steps { display: none; margin: 0; padding: 0; list-style: none; align-items: center; gap: 28px; max-width: 560px; font-size: 18px; line-height: 1.3; color: var(--muted); }
 .steps li { position: relative; display: grid; grid-template-columns: 28px auto; column-gap: 8px; align-items: center; min-height: 36px; }
-.steps li + li::before { content: ""; position: absolute; top: 50%; right: 100%; width: 16px; height: 2px; margin: -1px 8px 0 0; background: var(--line); }
+.steps li + li::before { content: ""; position: absolute; top: 50%; right: 100%; width: 16px; height: 2px; margin: -1px 6px 0 0; background: var(--line); }
 .steps .n { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; font-size: 16px; font-weight: 700; line-height: 1; color: var(--muted); }
 .steps li > :not(.n) { grid-column: 2; }
 #steps-top { margin-left: auto; }
@@ -28,10 +28,10 @@ body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm])
 #status-pills > #sample-button:not(:disabled) { background: var(--bg); }
 /* R7-6: the date chips are calm; only the overdue chip keeps the amber of styles.css. */
 .chip[data-kind="due"] { border-color: var(--edge); background: var(--bg); color: var(--fg); }
-/* R7-4: the About trigger (an icon from 600 px up; the offline notice makes room for it) and its dialog. */
+/* R7-4: the About trigger (an icon from 840 px up; the offline notice makes room for it) and its dialog. */
 #about-open { display: none; width: var(--target); margin-left: var(--s1); padding: 0; border-width: 1px; background: var(--surface); }
 #about-open > span, #about-open > .gloss { position: absolute; left: -9999px; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 600px) {
+@media (min-width: 840px) {
   #about-open { display: inline-grid; }
   #net-banner { right: calc(56px + var(--target) + var(--s1)); }
 }

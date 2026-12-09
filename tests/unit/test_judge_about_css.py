@@ -1,7 +1,7 @@
 """The About trigger and dialog in judge.css (lane R7 tier P1, R7-4b2).
 
 The trigger `#about-open` is an icon-only 48 px button that stands last in the top bar, right of the dark-mode
-switch, from 600 px up; the dialog `#about-sheet` is a plain centred sheet. Everything is tokens and plain
+switch, from 840 px up; the dialog `#about-sheet` is a plain centred sheet. Everything is tokens and plain
 lengths: no colour literal, no `!important`, no `url(`, no `color-mix`, no new custom property. The colour
 numbers are computed from the token blocks of the light and the dark theme of `styles.css`.
 """
@@ -15,6 +15,7 @@ import pytest
 from tests.helpers.colour import contrast
 from tests.helpers.judge_sheet import (
     JUDGE_CSS,
+    css_length,
     judge_declared,
     judge_rules,
     judge_text,
@@ -23,7 +24,7 @@ from tests.helpers.judge_sheet import (
 from tests.helpers.page_markup import declared
 
 WIDE = "@media (min-width: 1100px)"
-FROM_600 = "@media (min-width: 600px)"
+FROM_840 = "@media (min-width: 840px)"
 OPEN = "#about-open"
 SHEET = "#about-sheet"
 SLOT = "calc(56px + var(--target) + var(--s1))"  # the 56 px of styles.css, the 48 px button and its 4 px gap
@@ -90,7 +91,7 @@ def test_the_new_rules_use_tokens_and_plain_lengths_only() -> None:
 # ---- the trigger ----
 
 
-def test_the_trigger_is_a_48_px_square_icon_and_is_not_drawn_below_600_px() -> None:
+def test_the_trigger_is_a_48_px_square_icon_and_is_not_drawn_below_840_px() -> None:
     base = judge_declared(OPEN)
     assert base["display"] == "none", "hidden by default"
     assert _px(base["width"]) == 48
@@ -100,7 +101,7 @@ def test_the_trigger_is_a_48_px_square_icon_and_is_not_drawn_below_600_px() -> N
     assert base["padding"] == "0" and base["margin-left"] == "var(--s1)"
     assert [
         m for m, s, b in judge_rules() if OPEN in s and "display" in b and b["display"] != "none"
-    ] == [FROM_600]
+    ] == [FROM_840]
 
 
 @pytest.mark.parametrize("child", ["span", ".gloss"])
@@ -116,17 +117,21 @@ def test_nothing_hides_the_glyph_so_the_accessible_name_stays_and_the_icon_shows
     assert selectors == {OPEN, f"{OPEN} > span", f"{OPEN} > .gloss"}, selectors
 
 
-def test_exactly_two_media_queries_and_the_600_px_one_holds_two_rules() -> None:
-    assert {m for m, _, _ in judge_rules() if m} == {WIDE, FROM_600}
-    inside = [(s, b) for m, s, b in judge_rules() if m == FROM_600]
+def test_exactly_two_media_queries_and_the_840_px_one_holds_two_rules() -> None:
+    assert {m for m, _, _ in judge_rules() if m} == {WIDE, FROM_840}
+    inside = [(s, b) for m, s, b in judge_rules() if m == FROM_840]
     assert inside == [([OPEN], {"display": "inline-grid"}), (["#net-banner"], {"right": SLOT})], (
         inside
     )
 
 
 def test_the_offline_notice_stands_left_of_the_switch_and_the_button() -> None:
-    reserved = 56 + _px("var(--target)") + _px(judge_declared(OPEN)["margin-left"])
-    assert reserved == 108 and SLOT == "calc(56px + var(--target) + var(--s1))"
+    """Its `right` is what styles.css keeps free for the switch plus the box and the margin of the trigger."""
+    tokens = declared(":root")
+    keeps = css_length(declared("#net-banner", "@media (min-width: 600px)")["right"], tokens)
+    own = judge_declared(OPEN)
+    trigger = css_length(own["width"], tokens) + css_length(own["margin-left"], tokens)
+    assert css_length(judge_declared("#net-banner", FROM_840)["right"], tokens) == keeps + trigger
 
 
 # ---- the dialog ----

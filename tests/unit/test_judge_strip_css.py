@@ -20,6 +20,7 @@ from tests.helpers.judge_sheet import (
     BP_PANEL_OPEN,
     STATIC,
     Node,
+    css_length,
     judge_declared,
     judge_rules,
     matches,
@@ -31,6 +32,7 @@ HI = json.loads((STATIC / "i18n" / "hi.json").read_text(encoding="utf-8"))
 MACHINE = (STATIC / "modules" / "machine.js").read_text(encoding="utf-8")
 INDEX = (STATIC / "index.html").read_text(encoding="utf-8")
 WIDE = "@media (min-width: 1100px)"
+FROM_840 = "@media (min-width: 840px)"
 ALLOWED_TOKENS = {
     "--ok",
     "--on-ok",
@@ -194,8 +196,8 @@ def test_from_1100_px_the_top_strip_shows_except_while_a_draft_is_checked(
     assert _drawn(state, "steps-card", width) is checking
 
 
-def test_the_only_media_queries_are_the_1100_px_one_and_the_600_px_one() -> None:
-    assert {media for media, _, _ in judge_rules() if media} == {WIDE, "@media (min-width: 600px)"}
+def test_the_only_media_queries_are_the_1100_px_one_and_the_840_px_one() -> None:
+    assert {media for media, _, _ in judge_rules() if media} == {WIDE, FROM_840}
 
 
 def test_the_offline_notice_hides_the_top_strip_it_would_stand_over() -> None:
@@ -238,6 +240,14 @@ def test_the_numbers_of_the_look() -> None:
     assert (connector["width"], connector["height"]) == ("16px", "2px")
     assert connector["background"] == "var(--line)"
     assert "font-weight" not in steps, "a later or done label is the page's own 500"
+
+
+def test_the_connector_has_the_same_air_on_both_sides() -> None:
+    gap = css_length(judge_declared(".steps")["gap"], declared(":root"))
+    connector = judge_declared(".steps li + li::before")
+    drawn = css_length(connector["width"], declared(":root"))
+    right = css_length(connector["margin"].split()[1], declared(":root"))
+    assert gap - drawn - right == right, "the connector is centred between two steps"
 
 
 def _role_rule(kind: str) -> dict[str, str]:
@@ -351,19 +361,47 @@ def _gutter(viewport: int) -> float:
     )
 
 
+def _about_drawn_from() -> int:
+    """The width from which judge.css draws the About trigger: the one min-width query that gives it a display."""
+    starts = [
+        int(found.group(1))
+        for media, selectors, body in judge_rules()
+        if "#about-open" in selectors
+        and body.get("display", "none") != "none"
+        and (found := re.fullmatch(r"@media \(min-width: (\d+)px\)", media or ""))
+    ]
+    assert len(starts) == 1, starts
+    return starts[0]
+
+
+def _about_slot(viewport: int) -> float:
+    """What the About trigger takes of the header row at this width: its box and its margin, as judge.css has them."""
+    if viewport < _about_drawn_from():
+        return 0.0
+    own, tokens = judge_declared("#about-open"), declared(":root")
+    return css_length(own["width"], tokens) + css_length(own["margin-left"], tokens)
+
+
 def test_the_strip_is_at_most_560_px_wide() -> None:
     assert 300 <= _strip_width() <= _px(judge_declared(".steps")["max-width"]), _strip_width()
 
 
 @pytest.mark.parametrize("viewport", [1100, 1280, 1366, 1440])
 def test_the_top_strip_keeps_24_px_from_the_title_and_from_the_switch(viewport: int) -> None:
-    """Two auto margins (the strip's and the switch's) share what is left, so the two gaps are equal."""
+    """Two auto margins (the strip's and the switch's) share what is left, so the two gaps are equal.
+
+    The About trigger stands right of the switch, 4 px away, from the width judge.css draws it: its box and its
+    margin come out of the same row.
+    """
     assert judge_declared("#steps-top") == {"margin-left": "auto"}
     assert declared("#theme-toggle").get("margin-left") == "auto"
+    assert viewport >= _about_drawn_from(), "the trigger is drawn at every width this test reads"
     inside = min(viewport, PAGE_MAX_PX) - 2 * _gutter(viewport)
     switch = _px(declared(":root")["--target"])
+    about = _about_slot(viewport)
+    assert about > 0
     for title in _title_widths():
-        left_over = inside - title - _strip_width() - switch
+        left_over = inside - title - _strip_width() - switch - about
         assert left_over / 2 >= CLEAR_PX + SHAPING_ALLOWANCE_PX, (
             f"{viewport}: {left_over / 2:.1f} px each side (title {title:.0f}, strip {_strip_width():.0f})"
         )

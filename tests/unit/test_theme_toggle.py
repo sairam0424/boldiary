@@ -15,6 +15,7 @@ import re
 import pytest
 from fontTools.ttLib import TTFont
 
+from tests.helpers.judge_sheet import Rule, css_length, judge_text, rules_in
 from tests.helpers.page_markup import STATIC, declared, parse_page, style_rules
 
 HI = json.loads((STATIC / "i18n" / "hi.json").read_text(encoding="utf-8"))
@@ -171,27 +172,75 @@ def _notice_widest() -> float:
     return text + icon + gap + 2 * _px(declared(":root")["--s3"]) + 2 * 2
 
 
-def test_from_600px_the_offline_notice_stands_left_of_the_switch_and_keeps_its_air_from_the_title() -> (
-    None
-):
-    notice = declared("#net-banner", TABLET)
-    right = _px(notice["right"])
-    target, gap = _px(declared(":root")["--target"]), _px(declared(":root")["--s2"])
-    assert right >= target + gap, "the notice ends 8 px before the switch begins"
-    reserve = re.fullmatch(r"min\(calc\(100% - (\d+)px\), 30rem\)", notice["max-width"])
-    assert reserve, notice["max-width"]
+MIN_WIDTH = re.compile(r"@media \(min-width: (\d+)px\)")
+
+
+def _judge_value(rules: list[Rule], selector: str, prop: str, viewport: int) -> str | None:
+    """What judge.css gives `prop` of `selector` at this width: the last rule outside a query or in a min-width query that reaches it."""
+    found = None
+    for media, selectors, body in rules:
+        reach = MIN_WIDTH.fullmatch(media) if media else None
+        if (media is None or (reach and viewport >= int(reach.group(1)))) and selector in selectors:
+            found = body.get(prop, found)
+    return found
+
+
+def _notice_clearances(judge_css: str) -> tuple[float, float]:
+    """(the least air between the notice and the title, the least room between it and the switch and the trigger).
+
+    Over 600 to 1440 px wide, from styles.css and the given text of judge.css: where judge.css sets the notice's
+    `right` or draws the About trigger (a min-width query that reaches the width), that value is the one used.
+    """
+    rules, tokens = rules_in(judge_css), declared(":root")
+    styles = declared("#net-banner", TABLET)
+    reserve = re.fullmatch(r"min\(calc\(100% - (\d+)px\), 30rem\)", styles["max-width"])
+    assert reserve, styles["max-width"]
+    target, gap = _px(tokens["--target"]), _px(tokens["--s2"])
     _, stacked, beside = _title_parts()
     widest = _notice_widest()
-    worst = float("inf")
+    air = room = float("inf")
     for viewport in range(600, 1441):
+        right_text = _judge_value(rules, "#net-banner", "right", viewport) or styles["right"]
+        right = css_length(right_text, tokens)
+        drawn = _judge_value(rules, "#about-open", "display", viewport) not in (None, "none")
+        trigger = 0.0
+        if drawn:
+            for prop in ("width", "margin-left"):
+                trigger += css_length(
+                    _judge_value(rules, "#about-open", prop, viewport) or "0px", tokens
+                )
+        room = min(room, right - (target + gap + trigger))
         gutter = 32 if viewport >= 1440 else 24
         top_bar = min(viewport, PAGE_MAX_PX) - 2 * gutter
         width = min(widest, top_bar - right, top_bar - float(reserve.group(1)), 30 * 16)
-        left = top_bar - right - width
-        worst = min(worst, left - (beside if viewport >= 1000 else stacked))
-    assert worst >= AIR_BESIDE_TITLE_PX, (
-        f"the notice is {worst:.1f} px from the title at its worst width"
+        air = min(air, top_bar - right - width - (beside if viewport >= 1000 else stacked))
+    return air, room
+
+
+def test_from_600px_the_offline_notice_stands_left_of_the_switch_and_keeps_its_air_from_the_title() -> (
+    None
+):
+    air, room = _notice_clearances(judge_text())
+    assert room >= 0, f"the notice would lie {-room:.0f} px over the switch or the About trigger"
+    assert air >= AIR_BESIDE_TITLE_PX, (
+        f"the notice is {air:.1f} px from the title at its worst width"
     )
+
+
+def test_the_model_sees_the_notice_override_of_judge_css_at_the_old_600_px_placement() -> None:
+    real = judge_text()
+    old = real.replace("@media (min-width: 840px)", "@media (min-width: 600px)")
+    assert old != real, "the sheet holds the 840 px query that this mutation moves back to 600 px"
+    air, _ = _notice_clearances(old)
+    assert air < AIR_BESIDE_TITLE_PX, f"the old placement still shows {air:.1f} px of air"
+
+
+def test_the_model_sees_a_notice_left_under_the_about_trigger() -> None:
+    real = judge_text()
+    bare = re.sub(r"\s*#net-banner \{[^}]*\}", "", real)
+    assert bare != real, "the sheet holds the notice rule that this mutation removes"
+    _, room = _notice_clearances(bare)
+    assert room < 0, f"without the override the notice keeps {room:.0f} px from the trigger"
 
 
 def test_the_old_tablet_only_override_of_the_notice_width_is_gone() -> None:

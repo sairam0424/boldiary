@@ -241,3 +241,14 @@ def matches(selector: str, node: Node) -> bool:
         return False
 
     return _match_compound(parts[-1], node) and climb(len(parts) - 2, node.parent)
+
+
+def css_length(value: str, tokens: dict[str, str]) -> float:
+    """A length of the sheets in px: `48px`, a token `var(--target)`, or a sum `calc(56px + var(--target) + var(--s1))`."""
+    text = re.sub(r"var\((--[\w-]+)\)", lambda found: tokens[found.group(1)], value.strip())
+    inside = re.fullmatch(r"calc\((.*)\)", text)
+    total = 0.0
+    for term in (inside.group(1) if inside else text).split(" + "):
+        assert term.strip().endswith("px"), f"not a px length: {value!r}"
+        total += float(term.strip()[:-2])
+    return total
