@@ -11,6 +11,10 @@ STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
 INDEX = STATIC / "index.html"
 HI_JSON = STATIC / "i18n" / "hi.json"
 W3 = "http://www.w3.org/"
+# The one narrow exception to "no external URL": the About sheet's send probe (see send-probe.js).
+PROBE_URL = "https://offline-check.invalid/"
+PROBE_HOST = "offline-check.invalid"
+PROBE_FILE = "modules/send-probe.js"
 VOID_TAGS = {"meta", "link", "input", "br", "hr", "img", "source", "area", "base", "col", "wbr"}
 
 PAGE_IDS = (
@@ -121,12 +125,47 @@ def test_every_referenced_asset_exists():
     assert checked >= 6
 
 
+def _foreign_urls(text: str) -> list[str]:
+    """Every http(s) literal of `text` except the w3.org namespaces and the one allow-listed probe address."""
+    found = re.findall(r"https?://[^\s\"'<>)]+", text)
+    return [url for url in found if not url.startswith(W3) and url != PROBE_URL]
+
+
 def test_no_external_urls():
     for path in _files("*.html", "*.css", "*.svg", "*.js", "i18n/*.json"):
         text = _read(path)
-        for url in re.findall(r"https?://[^\s\"'<>)]+", text):
-            assert url.startswith(W3), f"{path.name}: {url}"
+        foreign = _foreign_urls(text)
+        assert not foreign, f"{path.name}: {foreign}"
         assert "@import" not in text, path.name
+
+
+def test_the_probe_address_is_the_only_literal_the_url_test_lets_through():
+    assert _foreign_urls(f'fetch("{PROBE_URL}", {{ mode: "no-cors" }});') == []
+    assert _foreign_urls('xmlns="http://www.w3.org/2000/svg"') == []
+    for other in (
+        "https://example.com/",
+        "https://offline-check.invalid.example/",
+        "https://offline-check.invalid/x",
+        "https://offline-check.invalid",
+        "http://offline-check.invalid/",
+        "https://sub.offline-check.invalid/",
+    ):
+        assert _foreign_urls(f'fetch("{other}")') == [other], other
+    both = f'a("{PROBE_URL}"); b("https://example.com/");'
+    assert _foreign_urls(both) == ["https://example.com/"]
+
+
+def test_the_probe_address_occurs_once_and_only_in_the_send_probe_module():
+    holders = {}
+    for path in sorted(STATIC.rglob("*")):
+        relative = path.relative_to(STATIC)
+        if not path.is_file() or "fonts" in relative.parts:
+            continue
+        count = path.read_bytes().count(PROBE_HOST.encode())
+        if count:
+            holders[relative.as_posix()] = count
+    assert holders == {PROBE_FILE: 1}, holders
+    assert _read(STATIC / PROBE_FILE).count(PROBE_URL) == 1
 
 
 def test_no_inline_script_style_or_handlers():
