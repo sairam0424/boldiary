@@ -33,6 +33,8 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.helpers.page_waits import wait_until
+
 pytestmark = pytest.mark.e2e
 
 LAPTOP = (1280, 720)
@@ -90,24 +92,24 @@ def open_ready_page(open_ui: Any, base_url: str) -> Page:
     """The idle page at 1280x720 with the speech engine ready (the sample button is enabled)."""
     page = open_ui(base_url).page
     page.set_viewport_size({"width": LAPTOP[0], "height": LAPTOP[1]})
-    page.wait_for_function(SAMPLE_READY_JS, timeout=ENGINE_WAIT_MS)
-    page.wait_for_function("document.body.dataset.state === 'idle'", timeout=ENGINE_WAIT_MS)
+    wait_until(page, SAMPLE_READY_JS, timeout_ms=ENGINE_WAIT_MS)
+    wait_until(page, "document.body.dataset.state === 'idle'", timeout_ms=ENGINE_WAIT_MS)
     return page
 
 
 def open_sheet(page: Page) -> None:
     page.click("#about-open")
-    page.wait_for_function(OPEN_JS)
+    wait_until(page, OPEN_JS)
 
 
 def wait_closed(page: Page) -> None:
-    page.wait_for_function(f"!({OPEN_JS})")
+    wait_until(page, f"!({OPEN_JS})")
 
 
 def expand_picker(page: Page) -> None:
     expect(page.locator("#about-samples")).to_be_visible(timeout=PICKER_WAIT_MS)
     page.click("#about-pick")
-    page.wait_for_function(DETAILS_OPEN_JS)
+    wait_until(page, DETAILS_OPEN_JS)
 
 
 def expected_stories(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -124,7 +126,7 @@ def test_the_picker_is_hidden_while_the_sample_button_is_disabled(
 ) -> None:
     page = open_ready_page(open_ui, base_url)
     page.evaluate(DISABLE_AND_OPEN_JS)
-    page.wait_for_function(OPEN_JS)
+    wait_until(page, OPEN_JS)
     page.wait_for_timeout(SETTLE_MS)
     assert page.locator("#about-sheet").is_visible()
     assert not page.locator("#about-samples").is_visible()

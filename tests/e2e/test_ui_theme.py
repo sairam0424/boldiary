@@ -94,9 +94,11 @@ TEXT_JS = """() => {
     if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) continue;
     if (r.width <= 2 || r.height <= 2) continue; // drawn for a screen reader only
     const what = (el.id ? '#' + el.id : el.localName + (el.className ? '.' + String(el.className).split(' ')[0] : '')) + ' "' + own[0].slice(0, 24) + '"';
-    const ground = behind(el);
+    // A glyph set to transparent and drawn by a mask (the done step's check) is not a word: judge the fill the mask cuts, on what the badge stands on.
+    const drawn = parse(style.color).a === 0 && (style.maskImage || style.webkitMaskImage || 'none') !== 'none';
+    const ground = behind(drawn ? el.parentElement : el);
     if (!ground) { skipped.push(what); continue; }
-    const ink = over(parse(style.color), ground);
+    const ink = over(parse(drawn ? style.backgroundColor : style.color), ground);
     found.push({ what, ink: [ink.r, ink.g, ink.b].map(Math.round), ground: [ground.r, ground.g, ground.b].map(Math.round) });
   }
   return { found, skipped };

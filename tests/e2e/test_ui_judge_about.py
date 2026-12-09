@@ -35,6 +35,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.helpers.colour import contrast
+from tests.helpers.page_waits import wait_until
 
 pytestmark = pytest.mark.e2e
 
@@ -165,11 +166,11 @@ def open_page(
 
 def open_sheet(page: Page) -> None:
     page.click("#about-open")
-    page.wait_for_function(OPEN_JS)
+    wait_until(page, OPEN_JS)
 
 
 def wait_closed(page: Page) -> None:
-    page.wait_for_function(f"!({OPEN_JS})")
+    wait_until(page, f"!({OPEN_JS})")
 
 
 def arm_click_counter(page: Page) -> None:
@@ -276,7 +277,7 @@ def test_the_sheet_closes_and_the_focus_returns_to_the_trigger(
         page.mouse.click(rect["left"] / 2, rect["top"] + rect["height"] / 2)
     wait_closed(page)
     assert not page.locator("#about-sheet").is_visible()
-    page.wait_for_function(f"({FOCUS_ID_JS}) === 'about-open'")
+    wait_until(page, f"({FOCUS_ID_JS}) === 'about-open'")
 
 
 def test_a_click_on_the_padding_inside_the_box_does_not_close_the_sheet(
@@ -344,7 +345,7 @@ def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_t
     errors_before = len(ui.console_errors)
     open_sheet(page)
     page.click("#about-probe")
-    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
+    wait_until(page, RESULT_FILLED_JS, timeout_ms=RESULT_TIMEOUT_MS)
     line = page.evaluate(RESULT_TEXT_JS)
     assert line.startswith(HI["about.blocked"].strip()), line
     assert "connect-src" in line, line
@@ -390,7 +391,7 @@ def test_the_result_line_reads_at_least_4_5_to_1_in_both_themes(
     )
     open_sheet(page)
     page.click("#about-probe")
-    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
+    wait_until(page, RESULT_FILLED_JS, timeout_ms=RESULT_TIMEOUT_MS)
     colours = page.evaluate(RESULT_COLOURS_JS)
     assert colours["ground"], "no background found behind the result line"
     assert colours["glossInk"], "the result line has no English line"
@@ -410,7 +411,7 @@ def test_the_result_line_reads_at_least_4_5_to_1_in_both_themes(
 def test_a_double_click_on_the_trigger_leaves_the_sheet_open(open_ui: Any, base_url: str) -> None:
     page = open_page(open_ui, base_url, *LAPTOP).page
     page.dblclick("#about-open")
-    page.wait_for_function(OPEN_JS)
+    wait_until(page, OPEN_JS)
     page.wait_for_timeout(SETTLE_MS)
     assert page.evaluate(OPEN_JS) is True, "the second click of a double click hit the backdrop"
 
@@ -436,8 +437,8 @@ def test_after_the_probe_the_focus_is_back_on_the_probe_button(open_ui: Any, bas
     page = open_page(open_ui, base_url, *LAPTOP).page
     open_sheet(page)
     page.click("#about-probe")
-    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
-    page.wait_for_function(f"({FOCUS_ID_JS}) === 'about-probe'")
+    wait_until(page, RESULT_FILLED_JS, timeout_ms=RESULT_TIMEOUT_MS)
+    wait_until(page, f"({FOCUS_ID_JS}) === 'about-probe'")
     assert page.evaluate("document.getElementById('about-probe').disabled") is False
 
 
@@ -514,7 +515,7 @@ def test_after_the_probe_the_result_line_is_inside_the_visible_box_of_the_sheet_
     page = open_page(open_ui, base_url, *SHORT_SCREEN).page
     open_sheet(page)
     page.click("#about-probe")
-    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
+    wait_until(page, RESULT_FILLED_JS, timeout_ms=RESULT_TIMEOUT_MS)
     page.wait_for_timeout(SETTLE_MS)
     rects = page.evaluate(RECTS_JS)
     sheet, result = rects["sheet"], rects["result"]

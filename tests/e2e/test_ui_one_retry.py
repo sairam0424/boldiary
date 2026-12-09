@@ -208,6 +208,8 @@ def test_the_retry_is_green_and_has_the_size_of_type_of_save(open_ui, base_url, 
     save_box = page.evaluate(BOX_JS, "#confirm-button")
     page.locator("#confirm-button").click()
     expect(page.locator("#card-alert")).to_have_text(HI["save.failed"])
+    # the retry opens under the pointer that clicked Save: compare the resting looks, not :hover
+    page.mouse.move(0, 0)
     page.wait_for_timeout(SETTLE_MS)
     retry_look = page.evaluate(LOOK_JS, "#save-retry")
     retry_box = page.evaluate(BOX_JS, "#save-retry")

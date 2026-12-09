@@ -4,8 +4,9 @@ The three status chips are tinted fills with a one-pixel edge (the edge keeps 3 
 against the card, the dot and the offline icon stay; the offline chip is drawn only while the browser is
 offline, so that test runs online and offline), the five engine captions are one wrapped line of regular
 weight, the two sentences of the note are one tinted block of regular weight at 16 px or more with no bar between
-them, there are 28 to 32 px between that block and the heading of the saved records, and the empty-state
-sentence is of regular weight. The page still fits the window (1280x720 and 1440x900) with the whole note on
+them, the saved records stand above the status band (R7-2) with 28 to 32 px between the row above them and
+their heading, the note is the last block and clear of the band, and the empty-state sentence is of regular
+weight. The page still fits the window (1280x720 and 1440x900) with the whole note on
 screen, and the words "demo data", "prototype" and "not checked by a clinician" are still there.
 
 Typed flow only: it needs no speech engine. The file name starts with test_ui_ so that it sorts after the tests
@@ -27,6 +28,7 @@ LAPTOPS = [pytest.param(1280, 720, id="1280x720"), pytest.param(1440, 900, id="1
 MIN_EDGE_CONTRAST = 3.0
 MIN_TEXT_CONTRAST = 7.0
 GAP_MIN_PX, GAP_MAX_PX = 28, 32
+BAND_GAP_MIN_PX = 8  # grid row-gap between blocks: 8 px under 860 px tall, 16 px above
 HEADING_TO_SENTENCE_PX = 12
 ENGINE_IDS = ("engine-stt", "engine-tts", "engine-models", "engine-cloud")
 OFFLINE_PILL = "#offline-ok"
@@ -49,8 +51,11 @@ FOOTER_JS = """() => {
     ink: css(el).color, top: top(el), text: el.textContent, right: el.getBoundingClientRect().right, left: el.getBoundingClientRect().left }));
   const heading = document.querySelector('#saved-list h2');
   const empty = document.getElementById('saved-empty');
-  return { chips, captions, sentences,
-           note: { fill: css(note).backgroundColor, bottom: note.getBoundingClientRect().bottom, bars: sentences.length },
+  const box = (id) => document.getElementById(id).getBoundingClientRect();
+  const aboveBottom = Math.max(box('workbench').bottom, box('household-list').bottom);
+  return { chips, captions, sentences, aboveBottom, savedBottom: box('saved-list').bottom,
+           zone: { top: box('status-zone').top, bottom: box('status-zone').bottom },
+           note: { fill: css(note).backgroundColor, top: note.getBoundingClientRect().top, bottom: note.getBoundingClientRect().bottom, bars: sentences.length },
            heading: { top: top(heading), bottom: heading.getBoundingClientRect().bottom },
            empty: { weight: css(empty).fontWeight, top: top(empty) },
            page: { scrollHeight: document.documentElement.scrollHeight, height: innerHeight, width: innerWidth } };
@@ -148,9 +153,21 @@ def test_the_note_is_one_tinted_block_of_regular_sentences_with_a_clear_gap_abov
             where,
             sentence,
         )
-    gap = footer["heading"]["top"] - footer["note"]["bottom"]
+    # R7-2 (660f25b) stands the saved records above the status band: the page ends row above, saved list,
+    # status band, note. The 28 to 32 px window is now the gap between the row above and the saved heading.
+    gap = footer["heading"]["top"] - footer["aboveBottom"]
     assert GAP_MIN_PX <= gap <= GAP_MAX_PX, (
-        f"{where}: {gap:.0f} px between the note and the saved heading"
+        f"{where}: {gap:.0f} px between the row above and the saved heading"
+    )
+    zone, note = footer["zone"], footer["note"]
+    assert zone["top"] - footer["savedBottom"] >= BAND_GAP_MIN_PX - 0.5, (
+        f"{where}: the saved list touches the status band"
+    )
+    assert note["top"] - zone["bottom"] >= BAND_GAP_MIN_PX - 0.5, (
+        f"{where}: the note touches the status band"
+    )
+    assert note["bottom"] > footer["heading"]["bottom"], (
+        f"{where}: the note is not below the saved heading"
     )
     assert footer["empty"]["weight"] in {"400", "500"} and footer["empty"]["weight"] != "700"
     page_ = footer["page"]

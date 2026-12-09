@@ -643,8 +643,7 @@ TILE_JS = """() => {
   return { box: [box.left + scrollX, box.top + scrollY, box.width, box.height], shadow: style.boxShadow,
            background: style.backgroundColor, label: style.color, glyph: glyph.color, disabled: tile.disabled,
            workbench: around(document.getElementById('workbench')), strip: around(document.getElementById('status-zone')),
-           muteShadow: mute ? getComputedStyle(mute).boxShadow : 'none', muteBackground: around(mute),
-           name: tile.textContent.trim().replace(/\\s+/g, ' ') };
+           muteShadow: mute ? getComputedStyle(mute).boxShadow : 'none', muteBackground: around(mute) };
 }"""
 
 
@@ -710,5 +709,7 @@ def test_mute_stays_quiet_and_the_tile_keeps_its_name(open_ui, base_url):
     page = open_page(open_ui, base_url, 1280, 720)
     look = tile(page, ready=True)
     assert look["muteShadow"] == "none", "Mute has no green edge"
-    assert look["name"] == f"{HI['sample.button']} Play a sample voice"
+    expect(page.locator("#sample-button")).to_have_accessible_name(
+        f"{HI['sample.button']} Play a sample voice"
+    )
     assert page.get_by_role("button", name=re.compile(HI["sample.button"])).count() == 1
