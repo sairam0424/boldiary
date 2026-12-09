@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import * as pointer from "../../app/static/modules/about-pointer.js";
 import * as sheet from "../../app/static/modules/about-sheet.js";
 import { FakeDocument } from "./support/fake-dom.mjs";
 
-const { TITLE_ID, closeSheet, onBackdropClick, onSheetClosed, openSheet, setResult } = sheet;
+const { TITLE_ID, closeSheet, focusOn, onBackdropClick, onSheetClosed, openSheet, setResult } = sheet;
+const { SETTLE_MS, onSheetPointerDown } = pointer;
 const SOURCE = readFileSync(
   new URL("../../app/static/modules/about-sheet.js", import.meta.url),
   "utf8",
@@ -48,10 +50,11 @@ function rig(name = "a") {
   return { log, focusOptions, dialog, heading, trigger };
 }
 
-// An open sheet with the log cleared, ready for a click.
+// An open sheet with the log cleared, ready for a click. It was opened at time 0, long before the real clock
+// that onBackdropClick reads by default, so the settle window of the first moments is over.
 function opened() {
   const harness = rig();
-  openSheet(harness.dialog, harness.trigger);
+  openSheet(harness.dialog, harness.trigger, () => 0);
   harness.log.length = 0;
   return harness;
 }
@@ -293,6 +296,7 @@ test("Esc is left to the dialog: there is no key handler, and nothing runs when 
   assert.deepEqual(Object.keys(sheet).sort(), [
     "TITLE_ID",
     "closeSheet",
+    "focusOn",
     "onBackdropClick",
     "onSheetClosed",
     "openSheet",
@@ -301,4 +305,196 @@ test("Esc is left to the dialog: there is no key handler, and nothing runs when 
   assert.equal(/keydown|keyup|keypress|Escape/.test(SOURCE), false);
   assert.equal(/\b(document|window|navigator)\b\./.test(SOURCE), false);
   assert.ok(SOURCE.split("\n").length - (SOURCE.endsWith("\n") ? 1 : 0) <= 60);
+});
+
+// ---- lane R74d2: the double click, the drag and the focus helper ----
+const OUT = Object.freeze({ clientX: 10, clientY: 10 }); // outside BOX
+const IN = Object.freeze({ clientX: 300, clientY: 200 }); // inside BOX
+const POINTER_SOURCE = readFileSync(
+  new URL("../../app/static/modules/about-pointer.js", import.meta.url),
+  "utf8",
+);
+
+// A clock the test moves by hand; openSheet and onBackdropClick are given its `now`.
+function handClock(start = 5000) {
+  let t = start;
+  return {
+    now: () => t,
+    advance: (ms) => {
+      t += ms;
+    },
+  };
+}
+
+function openedAt(clock, name = "a") {
+  const harness = rig(name);
+  openSheet(harness.dialog, harness.trigger, clock.now);
+  harness.log.length = 0;
+  return harness;
+}
+
+test("a backdrop click 100 ms after the sheet opened does not close it, one 600 ms after does", () => {
+  assert.equal(SETTLE_MS, 400);
+  const clock = handClock();
+  const { log, dialog } = openedAt(clock);
+  clock.advance(100);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog, clock.now), false);
+  assert.deepEqual(log, []);
+  assert.equal(dialog.open, true);
+  clock.advance(500);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog, clock.now), true);
+  assert.deepEqual(log, ["close a", "focus trigger a"]);
+  assert.equal(dialog.open, false);
+});
+
+test("the settle window ends at 400 ms: 399 ms still holds the sheet, 400 ms lets the click close it", () => {
+  for (const [elapsed, closes] of [[0, false], [399, false], [400, true], [401, true]]) {
+    const clock = handClock();
+    const { dialog } = openedAt(clock);
+    clock.advance(elapsed);
+    const result = onBackdropClick({ target: dialog, ...OUT }, dialog, clock.now);
+    assert.equal(result, closes, `${elapsed} ms after the open`);
+    assert.equal(dialog.open, !closes, `${elapsed} ms after the open`);
+  }
+});
+
+test("the second click of a double click (detail 2 or more) never closes the sheet, however late", () => {
+  for (const detail of [2, 3, 10]) {
+    const clock = handClock();
+    const { log, dialog } = openedAt(clock);
+    clock.advance(5000);
+    assert.equal(onBackdropClick({ target: dialog, detail, ...OUT }, dialog, clock.now), false, `detail ${detail}`);
+    assert.deepEqual(log, [], `detail ${detail}`);
+    assert.equal(dialog.open, true);
+  }
+  for (const extra of [{ detail: 1 }, { detail: 0 }, {}]) {
+    const clock = handClock();
+    const { dialog } = openedAt(clock);
+    clock.advance(5000);
+    assert.equal(onBackdropClick({ target: dialog, ...extra, ...OUT }, dialog, clock.now), true, JSON.stringify(extra));
+  }
+});
+
+test("the open time is kept per dialog and starts again on every open", () => {
+  const clock = handClock();
+  const first = rig("a");
+  const second = rig("b");
+  openSheet(first.dialog, first.trigger, clock.now);
+  clock.advance(1000);
+  openSheet(second.dialog, second.trigger, clock.now);
+  clock.advance(100);
+  assert.equal(onBackdropClick({ target: second.dialog, ...OUT }, second.dialog, clock.now), false);
+  assert.equal(onBackdropClick({ target: first.dialog, ...OUT }, first.dialog, clock.now), true);
+  openSheet(first.dialog, first.trigger, clock.now);
+  clock.advance(100);
+  assert.equal(onBackdropClick({ target: first.dialog, ...OUT }, first.dialog, clock.now), false);
+  clock.advance(300);
+  assert.equal(onBackdropClick({ target: first.dialog, ...OUT }, first.dialog, clock.now), true);
+});
+
+test("a sheet that was never opened through openSheet has no open time, so only the point decides", () => {
+  const { dialog } = rig();
+  dialog.open = true;
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog, handClock().now), true);
+});
+
+test("a press inside the box whose click ends on the backdrop does not close the sheet", () => {
+  const { log, dialog } = opened();
+  onSheetPointerDown({ ...IN }, dialog);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), false);
+  assert.deepEqual(log, []);
+  assert.equal(dialog.open, true);
+});
+
+test("a press on the backdrop with its click on the backdrop closes the sheet", () => {
+  const { log, dialog } = opened();
+  onSheetPointerDown({ ...OUT }, dialog);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), true);
+  assert.deepEqual(log, ["close a", "focus trigger a"]);
+});
+
+test("with no recorded press the point of the click still decides", () => {
+  const closing = opened();
+  assert.equal(onBackdropClick({ target: closing.dialog, ...OUT }, closing.dialog), true);
+  const staying = opened();
+  assert.equal(onBackdropClick({ target: staying.dialog, ...IN }, staying.dialog), false);
+  assert.equal(staying.dialog.open, true);
+});
+
+test("a press with no usable point or box records nothing, so the point of the click decides", () => {
+  for (const point of [{}, { clientX: NaN, clientY: 5 }, { clientX: 5 }, { clientX: "5", clientY: "5" }]) {
+    const { dialog } = opened();
+    onSheetPointerDown(point, dialog);
+    assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), true, JSON.stringify(point));
+  }
+  const { dialog } = opened();
+  delete dialog.getBoundingClientRect;
+  onSheetPointerDown({ ...IN }, dialog);
+  dialog.getBoundingClientRect = () => ({ ...BOX });
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), true, "a press with no box is not a press inside");
+});
+
+test("a press is used for one click only: the next click without a press of its own is judged by its point", () => {
+  const { dialog, heading } = opened();
+  onSheetPointerDown({ ...IN }, dialog);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), false);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog), true);
+  const other = opened();
+  onSheetPointerDown({ ...IN }, other.dialog);
+  assert.equal(onBackdropClick({ target: other.heading, ...OUT }, other.dialog), false);
+  assert.equal(onBackdropClick({ target: other.dialog, ...OUT }, other.dialog), true, "a click on a child used the press up");
+  assert.ok(heading);
+});
+
+test("the press is remembered per dialog", () => {
+  const a = opened();
+  const b = opened();
+  onSheetPointerDown({ ...IN }, a.dialog);
+  assert.equal(onBackdropClick({ target: b.dialog, ...OUT }, b.dialog), true, "b had no press of its own");
+  assert.equal(onBackdropClick({ target: a.dialog, ...OUT }, a.dialog), false, "a pressed inside");
+});
+
+test("opening the sheet again forgets a press that was recorded before", () => {
+  const clock = handClock();
+  const { dialog, trigger } = openedAt(clock);
+  onSheetPointerDown({ ...IN }, dialog);
+  closeSheet(dialog);
+  openSheet(dialog, trigger, clock.now);
+  clock.advance(1000);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog, clock.now), true);
+});
+
+test("the press rule and the time rule both hold: a press outside does not beat the settle window or a double click", () => {
+  const clock = handClock();
+  const { dialog } = openedAt(clock);
+  onSheetPointerDown({ ...OUT }, dialog);
+  clock.advance(100);
+  assert.equal(onBackdropClick({ target: dialog, ...OUT }, dialog, clock.now), false, "inside the window");
+  clock.advance(1000);
+  onSheetPointerDown({ ...OUT }, dialog);
+  assert.equal(onBackdropClick({ target: dialog, detail: 2, ...OUT }, dialog, clock.now), false, "a double click");
+  onSheetPointerDown({ ...OUT }, dialog);
+  assert.equal(onBackdropClick({ target: dialog, detail: 1, ...OUT }, dialog, clock.now), true);
+});
+
+test("focusOn moves the focus without scrolling and ignores anything that cannot take it", () => {
+  const seen = [];
+  focusOn({ focus: (options) => seen.push(options) });
+  assert.deepEqual(seen, [{ preventScroll: true }]);
+  for (const nothing of [null, undefined, {}, { focus: "no" }]) focusOn(nothing);
+});
+
+test("about-pointer.js stays small and pure: at most 60 lines, no key handler, nothing at import", () => {
+  assert.ok(POINTER_SOURCE.split("\n").length - (POINTER_SOURCE.endsWith("\n") ? 1 : 0) <= 60);
+  assert.equal(/keydown|keyup|keypress|Escape/.test(POINTER_SOURCE), false);
+  assert.equal(/\b(document|window|navigator)\b\./.test(POINTER_SOURCE), false);
+  assert.deepEqual(Object.keys(pointer).sort(), [
+    "SETTLE_MS",
+    "clock",
+    "isOutside",
+    "isSettling",
+    "markOpened",
+    "onSheetPointerDown",
+    "takePress",
+  ]);
 });

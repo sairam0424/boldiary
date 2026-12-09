@@ -11,6 +11,7 @@ const BOX = Object.freeze({ left: 200, right: 600, top: 100, bottom: 500 });
 const OUTSIDE = Object.freeze({ clientX: 20, clientY: 20 });
 const INSIDE = Object.freeze({ clientX: 400, clientY: 300 });
 const PROBE_WAIT_MS = 800;
+const OPEN_SETTLED_MS = 600; // longer than the 400 ms after which a click on the backdrop may close the sheet
 const AUTO_READBACK_MS = 1500;
 const VIOLATION = Object.freeze({ effectiveDirective: "connect-src", blockedURI: PROBE_URL, disposition: "enforce" });
 const REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है";
@@ -49,6 +50,29 @@ function refusingFetch() {
     calls.push({ url, options });
     return Promise.reject(new TypeError("Failed to fetch"));
   };
+  return calls;
+}
+
+// The page's Date.now (the moment the sheet opened) is driven by hand: `later(ms)` moves it on.
+function handClock(startMs = 1_000_000) {
+  const real = Date.now;
+  let now = startMs;
+  Date.now = () => now;
+  return {
+    later: (ms) => {
+      now += ms;
+    },
+    restore: () => {
+      Date.now = real;
+    },
+  };
+}
+
+// Replaces focus() of one element by a recorder (the fake's own focus is not called any more): each call
+// keeps its options and whether the element was disabled at that moment, since a disabled button cannot take focus.
+function recordFocus(element) {
+  const calls = [];
+  element.focus = (options) => calls.push({ options, disabled: element.disabled });
   return calls;
 }
 
@@ -101,9 +125,11 @@ test("the close button closes the sheet and the focus goes back to the trigger",
 
 test("a click on the dimmed area outside the box closes the sheet, a click inside the box does not", async () => {
   const app = await startApp();
+  const hand = handClock();
   try {
     const { calls, dialog } = stubDialog(app);
     await app.click("about-open");
+    hand.later(OPEN_SETTLED_MS); // the first moments after the open ignore a backdrop click (lane R74d2)
     dialog.fire("click", INSIDE);
     dialog.fire("click", {});
     assert.equal(calls.close, 0, "a point inside the box, or none, leaves the sheet open");
@@ -113,6 +139,7 @@ test("a click on the dimmed area outside the box closes the sheet, a click insid
     assert.equal(app.focusedId(), "about-open");
   } finally {
     app.stop();
+    hand.restore();
   }
 });
 
@@ -293,5 +320,100 @@ test("Esc with the sheet never opened stops the read-back, as before the sheet e
     assert.equal(app.state(), "awaiting-confirm");
   } finally {
     app.stop();
+  }
+});
+
+// ---- lane R74d2: the double click, the drag and the focus of the probe button ----
+
+test("a double click on the trigger keeps the sheet open: its second click lands on the backdrop at once", async () => {
+  const app = await startApp();
+  const hand = handClock();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    dialog.fire("pointerdown", OUTSIDE);
+    hand.later(120);
+    dialog.fire("click", { ...OUTSIDE, detail: 2 });
+    assert.equal(calls.close, 0, "the second click of a double click, 120 ms after the open");
+    dialog.fire("pointerdown", OUTSIDE);
+    dialog.fire("click", { ...OUTSIDE, detail: 1 });
+    assert.equal(calls.close, 0, "a backdrop click inside the first 400 ms is ignored too");
+    hand.later(OPEN_SETTLED_MS);
+    dialog.fire("pointerdown", OUTSIDE);
+    dialog.fire("click", { ...OUTSIDE, detail: 2 });
+    assert.equal(calls.close, 0, "a double click never closes the sheet, whenever it comes");
+    dialog.fire("pointerdown", OUTSIDE);
+    dialog.fire("click", { ...OUTSIDE, detail: 1 });
+    assert.equal(calls.close, 1, "a lone click on the backdrop after the first moments closes it");
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+    hand.restore();
+  }
+});
+
+test("a press that starts inside the box and a click that ends on the backdrop leaves the sheet open", async () => {
+  const app = await startApp();
+  const hand = handClock();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    hand.later(OPEN_SETTLED_MS);
+    dialog.fire("pointerdown", INSIDE);
+    dialog.fire("click", OUTSIDE);
+    assert.equal(calls.close, 0, "a text selection dragged out of the sheet is not a backdrop click");
+    assert.equal(dialog.open, true);
+    dialog.fire("pointerdown", OUTSIDE);
+    dialog.fire("click", OUTSIDE);
+    assert.equal(calls.close, 1, "a press and a click on the backdrop close it");
+  } finally {
+    app.stop();
+    hand.restore();
+  }
+});
+
+test("after the verdict the focus goes back to the probe button, enabled again, without scrolling", async () => {
+  for (const outcome of ["blocked", "open"]) {
+    const app = await startApp();
+    const hand = handClock();
+    try {
+      stubDialog(app);
+      refusingFetch();
+      await app.click("about-open");
+      const probe = app.byId("about-probe");
+      const focusCalls = recordFocus(probe);
+      await app.click("about-probe");
+      focusCalls.length = 0; // the click itself put the focus on the button
+      assert.equal(probe.disabled, true, "the button waits while the probe runs");
+      assert.deepEqual(focusCalls, [], `no focus move while the probe runs (${outcome})`);
+      if (outcome === "blocked") app.doc.fire("securitypolicyviolation", VIOLATION);
+      await app.settle(PROBE_WAIT_MS);
+      assert.equal(probe.disabled, false);
+      assert.deepEqual(focusCalls, [{ options: { preventScroll: true }, disabled: false }], outcome);
+    } finally {
+      app.stop();
+      hand.restore();
+    }
+  }
+});
+
+test("when the sheet was closed while the probe ran, the focus is not pulled back to the probe button", async () => {
+  const app = await startApp();
+  const hand = handClock();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    const focusCalls = recordFocus(app.byId("about-probe"));
+    await app.click("about-probe");
+    focusCalls.length = 0; // the click itself put the focus on the button
+    await app.click("about-close");
+    assert.equal(app.focusedId(), "about-open");
+    await app.settle(PROBE_WAIT_MS);
+    assert.deepEqual(focusCalls, [], "a closed sheet keeps the focus on its trigger");
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+    hand.restore();
   }
 });

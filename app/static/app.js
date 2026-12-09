@@ -1,8 +1,10 @@
 // BolDiary page controller. One immutable `model`, replaced on every change; the server is stateless
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
+import { onSheetPointerDown } from "./modules/about-pointer.js";
 import {
   closeSheet,
+  focusOn,
   onBackdropClick,
   onSheetClosed,
   openSheet,
@@ -363,6 +365,7 @@ function bindEvents() {
   $("about-open").addEventListener("click", onAboutOpen);
   $("about-close").addEventListener("click", onAboutClose);
   $("about-sheet").addEventListener("click", onAboutClick);
+  $("about-sheet").addEventListener("pointerdown", onAboutPointerDown);
   $("about-sheet").addEventListener("close", onAboutClosed);
   $("about-probe").addEventListener("click", onAboutProbe);
   document.addEventListener("keydown", onKeyDown);
@@ -553,6 +556,10 @@ function onAboutClick(event) {
   onBackdropClick(event, $("about-sheet"));
 }
 
+function onAboutPointerDown(event) {
+  onSheetPointerDown(event, $("about-sheet"));
+}
+
 function onAboutClosed() {
   onSheetClosed($("about-open"));
 }
@@ -576,6 +583,7 @@ async function onAboutProbe() {
     setResult($("about-result"), hindi, english, r.blocked ? "blocked" : "open");
   } finally {
     button.disabled = false;
+    if ($("about-sheet").open) focusOn(button); // the disabled button let go of the focus: take it back
   }
 }
 

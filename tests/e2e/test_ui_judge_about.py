@@ -44,6 +44,9 @@ PROBE_HOST = "offline-check.invalid"
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 NET_SCHEMES = {"http", "https", "ws", "wss"}
 SETTLE_MS = 500
+OPEN_SETTLE_MS = (
+    500  # longer than the 400 ms after which a click on the backdrop may close the sheet
+)
 RESULT_TIMEOUT_MS = 5000  # far above the 800 ms wait of the probe itself
 TRIGGER_PX = 48
 SIZE_TOLERANCE_PX = 0.5
@@ -196,6 +199,9 @@ def test_the_sheet_closes_and_the_focus_returns_to_the_trigger(
     elif how == "escape":
         page.keyboard.press("Escape")
     else:
+        page.wait_for_timeout(
+            OPEN_SETTLE_MS
+        )  # a backdrop click in the first 400 ms is ignored (lane R74d2)
         rect = page.evaluate(RECT_JS)
         page.mouse.click(rect["left"] / 2, rect["top"] + rect["height"] / 2)
     wait_closed(page)
@@ -306,3 +312,40 @@ def test_the_result_line_reads_at_least_4_5_to_1_in_both_themes(
     assert ratio >= MIN_TEXT_CONTRAST, (
         f"{theme}: {colours['ink']} on {colours['ground']} is {ratio:.2f}:1"
     )
+
+
+# ---- lane R74d2: the double click, the drag and the focus of the probe button ----
+
+
+def test_a_double_click_on_the_trigger_leaves_the_sheet_open(open_ui: Any, base_url: str) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    page.dblclick("#about-open")
+    page.wait_for_function(OPEN_JS)
+    page.wait_for_timeout(SETTLE_MS)
+    assert page.evaluate(OPEN_JS) is True, "the second click of a double click hit the backdrop"
+
+
+def test_a_press_inside_the_sheet_released_on_the_backdrop_leaves_it_open(
+    open_ui: Any, base_url: str
+) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    open_sheet(page)
+    page.wait_for_timeout(OPEN_SETTLE_MS)  # the time rule must not be what keeps the sheet open
+    rect = page.evaluate(RECT_JS)
+    title = page.locator("#about-title").bounding_box()
+    assert title is not None
+    page.mouse.move(title["x"] + title["width"] / 2, title["y"] + title["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(rect["left"] / 2, rect["top"] + rect["height"] / 2, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(SETTLE_MS)
+    assert page.evaluate(OPEN_JS) is True, "a drag that ended on the backdrop closed the sheet"
+
+
+def test_after_the_probe_the_focus_is_back_on_the_probe_button(open_ui: Any, base_url: str) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    open_sheet(page)
+    page.click("#about-probe")
+    page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
+    page.wait_for_function(f"({FOCUS_ID_JS}) === 'about-probe'")
+    assert page.evaluate("document.getElementById('about-probe').disabled") is False
