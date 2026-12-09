@@ -51,5 +51,6 @@
 "step.speak":"बोलिए","step.check":"जाँचिए","step.change":"बदलिए","step.save":"सेव कीजिए",
 "about.open":"इस प्रोटोटाइप के बारे में","about.probe":"बाहर भेजकर देखिए",
 "about.blocked":"रोका गया: ब्राउज़र ने यह एक परीक्षण अनुरोध रोक दिया","about.not_blocked":"रोका नहीं गया",
-"about.pick":"दूसरा नमूना चुनिए"
+"about.pick":"दूसरा नमूना चुनिए",
+"about.blocked_gloss":"Blocked: the browser refused this one test request","about.not_blocked_gloss":"No refusal was seen within a second: tell the builder"
 }

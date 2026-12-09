@@ -35,7 +35,15 @@ NEW_KEYS = {
     "about.blocked": "रोका गया: ब्राउज़र ने यह एक परीक्षण अनुरोध रोक दिया",
     "about.not_blocked": "रोका नहीं गया",
     "about.pick": "दूसरा नमूना चुनिए",
+    "about.blocked_gloss": "Blocked: the browser refused this one test request",
+    "about.not_blocked_gloss": "No refusal was seen within a second: tell the builder",
 }
+RESULT_KEYS = (
+    "about.blocked",
+    "about.not_blocked",
+    "about.blocked_gloss",
+    "about.not_blocked_gloss",
+)
 IN_THE_MARKUP = ("about.open", "about.probe", "about.pick")
 REUSED_KEYS = ("demo.chip", "privacy.note", "disclaimer.prototype", "numfix.close")
 ENGLISH_LINES = (
@@ -44,7 +52,7 @@ ENGLISH_LINES = (
     "Microphone audio is not saved; only the written record is kept.",
     "This is a prototype, not for patient care. The danger-sign list has not yet been checked by a clinician.",
     "Choose another sample",
-    "Try to send data out",
+    "Test: try one request to the outside",
     "Close",
 )
 
@@ -185,8 +193,11 @@ def test_the_english_lines_are_the_ones_of_the_brief() -> None:
     assert len(found) == len(ENGLISH_LINES) + 1
 
 
-def test_the_five_new_keys_are_exactly_the_about_keys_of_the_dictionary() -> None:
+def test_the_seven_new_keys_are_exactly_the_about_keys_of_the_dictionary() -> None:
     assert {k: v for k, v in HI.items() if k.startswith("about.")} == NEW_KEYS
+    assert len(NEW_KEYS) == 7, (
+        "the five of the brief and the two English lines of the probe results"
+    )
 
 
 def test_the_keys_the_markup_shows_are_used_by_data_i18n_and_say_what_the_dictionary_says() -> None:
@@ -195,10 +206,11 @@ def test_the_keys_the_markup_shows_are_used_by_data_i18n_and_say_what_the_dictio
     assert set(IN_THE_MARKUP) <= used
     for key in IN_THE_MARKUP:
         assert f'data-i18n="{key}">{NEW_KEYS[key]}<' in HTML, key
-    for key in ("about.blocked", "about.not_blocked"):
+    for key in RESULT_KEYS:
         assert key not in used, (
             f"{key} is written by the script into the result line, not by the markup"
         )
+        assert NEW_KEYS[key] not in HTML, f"the words of {key} are not in the markup"
 
 
 def test_the_probe_address_is_not_written_in_the_page() -> None:

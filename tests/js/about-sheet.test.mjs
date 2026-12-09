@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as sheet from "../../app/static/modules/about-sheet.js";
+import { FakeDocument } from "./support/fake-dom.mjs";
 
 const { TITLE_ID, closeSheet, onBackdropClick, onSheetClosed, openSheet, setResult } = sheet;
 const SOURCE = readFileSync(
@@ -239,28 +240,53 @@ test("the native close event, which Esc and every other close raise, returns the
   assert.doesNotThrow(() => onSheetClosed(undefined));
 });
 
-test("setResult writes the text and marks the line blocked or open", () => {
-  const line = {
-    textContent: "",
-    attributes: new Map(),
-    setAttribute(name, value) {
-      this.attributes.set(name, value);
-    },
-  };
-  setResult(line, "रोका गया", "blocked");
-  assert.equal(line.textContent, "रोका गया");
-  assert.equal(line.attributes.get("data-kind"), "blocked");
-  setResult(line, "रोका नहीं गया", "open");
-  assert.equal(line.textContent, "रोका नहीं गया");
-  assert.equal(line.attributes.get("data-kind"), "open");
+const HINDI_LINE = "रोका गया: ब्राउज़र ने यह एक परीक्षण अनुरोध रोक दिया (connect-src)";
+const ENGLISH_LINE = "Blocked: the browser refused this one test request";
+
+// A real element of the fake DOM, so that the children setResult builds can be looked at.
+function resultLine() {
+  const doc = new FakeDocument();
+  const line = doc.createElement("p");
+  doc.body.append(line);
+  return line;
+}
+
+test("setResult writes the Hindi sentence in a span, then its English line, and marks the line blocked or open", () => {
+  const line = resultLine();
+  setResult(line, HINDI_LINE, ENGLISH_LINE, "blocked");
+  assert.equal(line.children.length, 2);
+  const [hindi, english] = line.children;
+  assert.equal(hindi.localName, "span");
+  assert.equal(hindi.textContent, HINDI_LINE);
+  assert.equal(english.localName, "small");
+  assert.equal(english.getAttribute("class"), "gloss");
+  assert.equal(english.getAttribute("lang"), "en");
+  assert.equal(english.textContent, ENGLISH_LINE);
+  assert.equal(line.getAttribute("data-kind"), "blocked");
+  setResult(line, "रोका नहीं गया", "No refusal was seen", "open");
+  assert.equal(line.children.length, 2, "the old verdict is replaced, never added to");
+  assert.equal(line.children[0].textContent, "रोका नहीं गया");
+  assert.equal(line.children[1].textContent, "No refusal was seen");
+  assert.equal(line.getAttribute("data-kind"), "open");
 });
 
 test("a kind that is not blocked is never shown as blocked", () => {
-  const line = { textContent: "", setAttribute(name, value) { this[name] = value; } };
-  setResult(line, "x", "whatever");
-  assert.equal(line["data-kind"], "open");
-  setResult(line, "x", undefined);
-  assert.equal(line["data-kind"], "open");
+  const line = resultLine();
+  setResult(line, "x", "y", "whatever");
+  assert.equal(line.getAttribute("data-kind"), "open");
+  setResult(line, "x", "y", undefined);
+  assert.equal(line.getAttribute("data-kind"), "open");
+});
+
+test("the result line is built with createElement and textContent: markup in a sentence stays text", () => {
+  assert.equal(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(SOURCE), false);
+  const line = resultLine();
+  setResult(line, "<b>hi</b>", "<i>en</i>", "blocked");
+  assert.equal(line.children.length, 2, "the angle brackets are text, not new elements");
+  assert.equal(line.children[0].children.length, 0);
+  assert.equal(line.children[1].children.length, 0);
+  assert.equal(line.children[0].textContent, "<b>hi</b>");
+  assert.equal(line.children[1].textContent, "<i>en</i>");
 });
 
 test("Esc is left to the dialog: there is no key handler, and nothing runs when the module is imported", () => {

@@ -100,7 +100,8 @@ RESULT_COLOURS_JS = r"""() => {
     const alpha = (/,\s*([\d.]+)\)$/.exec(bg) || [null, '1'])[1];
     if (bg !== 'transparent' && Number(alpha) > 0) ground = bg;
   }
-  return { ink, ground };
+  const gloss = line.querySelector('small.gloss');
+  return { ink, glossInk: gloss ? getComputedStyle(gloss).color : '', ground };
 }"""
 
 
@@ -255,6 +256,10 @@ def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_t
     line = page.evaluate(RESULT_TEXT_JS)
     assert line.startswith(HI["about.blocked"].strip()), line
     assert "connect-src" in line, line
+    assert HI["about.blocked_gloss"] in line, line
+    gloss = page.locator("#about-result small.gloss[lang='en']")
+    assert gloss.count() == 1, "the result line has exactly one English line"
+    assert gloss.inner_text().strip() == HI["about.blocked_gloss"]
     assert page.locator("#about-result").get_attribute("data-kind") == "blocked"
     assert page.locator("#about-probe").is_enabled(), "the button is usable again"
     assert page.evaluate(OPEN_JS) is True, "the sheet stays open after the probe"
@@ -292,6 +297,11 @@ def test_the_result_line_reads_at_least_4_5_to_1_in_both_themes(
     page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
     colours = page.evaluate(RESULT_COLOURS_JS)
     assert colours["ground"], "no background found behind the result line"
+    assert colours["glossInk"], "the result line has no English line"
+    gloss_ratio = contrast(colours["glossInk"], colours["ground"])
+    assert gloss_ratio >= MIN_TEXT_CONTRAST, (
+        f"{theme}: the English line {colours['glossInk']} on {colours['ground']} is {gloss_ratio:.2f}:1"
+    )
     ratio = contrast(colours["ink"], colours["ground"])
     assert ratio >= MIN_TEXT_CONTRAST, (
         f"{theme}: {colours['ink']} on {colours['ground']} is {ratio:.2f}:1"

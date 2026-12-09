@@ -41,7 +41,16 @@ export function onBackdropClick(event, dialog) {
 }
 
 // Anything but "blocked" is shown as "open": the line never claims a refusal it was not told about.
-export function setResult(el, text, kind) {
-  el.textContent = text;
+// The line holds the Hindi sentence in a span, then its English line (small.gloss) like every label.
+// Built with createElement and textContent only: both sentences are text, never markup.
+export function setResult(el, hindi, english, kind) {
+  const doc = el.ownerDocument;
+  const hindiNode = doc.createElement("span");
+  hindiNode.textContent = hindi;
+  const englishNode = doc.createElement("small");
+  englishNode.setAttribute("class", "gloss");
+  englishNode.setAttribute("lang", "en");
+  englishNode.textContent = english;
+  el.replaceChildren(hindiNode, englishNode);
   el.setAttribute("data-kind", kind === "blocked" ? "blocked" : "open");
 }

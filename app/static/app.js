@@ -569,10 +569,11 @@ async function onAboutProbe() {
       setTimer: (f, ms) => setTimeout(f, ms),
       clearTimer: (h) => clearTimeout(h),
     });
-    const text = r.blocked
+    const hindi = r.blocked
       ? `${model.t("about.blocked")} (${r.directive})`
       : model.t("about.not_blocked");
-    setResult($("about-result"), text, r.blocked ? "blocked" : "open");
+    const english = r.blocked ? model.t("about.blocked_gloss") : model.t("about.not_blocked_gloss");
+    setResult($("about-result"), hindi, english, r.blocked ? "blocked" : "open");
   } finally {
     button.disabled = false;
   }

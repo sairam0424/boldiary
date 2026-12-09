@@ -52,6 +52,20 @@ function refusingFetch() {
   return calls;
 }
 
+// The result line as the page builds it: the Hindi sentence in a span, then its English gloss line.
+function assertResultLine(app, hindi, english, kind) {
+  const line = app.byId("about-result");
+  assert.equal(line.children.length, 2);
+  const [hindiNode, englishNode] = line.children;
+  assert.equal(hindiNode.localName, "span");
+  assert.equal(hindiNode.textContent, hindi);
+  assert.equal(englishNode.localName, "small");
+  assert.equal(englishNode.getAttribute("class"), "gloss");
+  assert.equal(englishNode.getAttribute("lang"), "en");
+  assert.equal(englishNode.textContent, english);
+  assert.equal(line.getAttribute("data-kind"), kind);
+}
+
 test("the trigger opens the sheet once, empties the old result line and puts the focus on the heading", async () => {
   const app = await startApp();
   try {
@@ -148,8 +162,7 @@ test("the probe shows the blocked line with the directive when the browser repor
     assert.equal(app.text("about-result"), "");
     app.doc.fire("securitypolicyviolation", VIOLATION);
     await app.settle();
-    assert.equal(app.text("about-result"), `${HINDI["about.blocked"]} (connect-src)`);
-    assert.equal(app.byId("about-result").getAttribute("data-kind"), "blocked");
+    assertResultLine(app, `${HINDI["about.blocked"]} (connect-src)`, HINDI["about.blocked_gloss"], "blocked");
     assert.equal(app.byId("about-probe").disabled, false);
   } finally {
     app.stop();
@@ -167,8 +180,7 @@ test("with no report from the browser the line says not blocked, and a rejected 
     assert.equal(app.byId("about-probe").disabled, true, "still waiting before the wait is over");
     assert.equal(app.text("about-result"), "");
     await app.settle(100);
-    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
-    assert.equal(app.byId("about-result").getAttribute("data-kind"), "open");
+    assertResultLine(app, HINDI["about.not_blocked"], HINDI["about.not_blocked_gloss"], "open");
     assert.equal(app.byId("about-probe").disabled, false);
   } finally {
     app.stop();
@@ -185,7 +197,7 @@ test("a violation of some other policy or address does not count as the probe's 
     app.doc.fire("securitypolicyviolation", { ...VIOLATION, effectiveDirective: "img-src" });
     app.doc.fire("securitypolicyviolation", { ...VIOLATION, blockedURI: "https://example.com/" });
     await app.settle(PROBE_WAIT_MS);
-    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    assertResultLine(app, HINDI["about.not_blocked"], HINDI["about.not_blocked_gloss"], "open");
   } finally {
     app.stop();
   }
@@ -199,12 +211,13 @@ test("the same verdict twice is written again: the line is empty while the secon
     await app.click("about-open");
     await app.click("about-probe");
     await app.settle(PROBE_WAIT_MS);
-    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    assertResultLine(app, HINDI["about.not_blocked"], HINDI["about.not_blocked_gloss"], "open");
     await app.click("about-probe");
     assert.equal(app.text("about-result"), "", "the old verdict is gone at once");
+    assert.equal(app.byId("about-result").children.length, 0, "and so are its two lines");
     assert.equal(app.byId("about-result").getAttribute("data-kind"), null);
     await app.settle(PROBE_WAIT_MS);
-    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    assertResultLine(app, HINDI["about.not_blocked"], HINDI["about.not_blocked_gloss"], "open");
   } finally {
     app.stop();
   }
@@ -218,10 +231,11 @@ test("opening the sheet again empties the verdict of the last visit", async () =
     await app.click("about-open");
     await app.click("about-probe");
     await app.settle(PROBE_WAIT_MS);
-    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    assertResultLine(app, HINDI["about.not_blocked"], HINDI["about.not_blocked_gloss"], "open");
     await app.click("about-close");
     await app.click("about-open");
     assert.equal(app.text("about-result"), "");
+    assert.equal(app.byId("about-result").children.length, 0);
     assert.equal(app.byId("about-result").getAttribute("data-kind"), null);
   } finally {
     app.stop();
