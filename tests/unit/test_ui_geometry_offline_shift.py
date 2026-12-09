@@ -1,27 +1,40 @@
-"""The rule the browser tests of the offline notice share for what may move when the offline pill appears.
+"""The rule the browser test of the offline pill uses for what the pill's own row may move.
 
 `#offline-ok` is drawn only while the line is offline. It is a new box in the wrapping flex row
 `#status-pills`, so at a narrow width it wraps onto a row of its own and the blocks after that strip (the engine
-report, the note) move down by that row. The browser tests that compare positions before and after going offline
-(`test_ui_idle_fit.py`, `test_ui_phone_header.py`, `test_ui_notice_clear.py`) judge the move with
+report, the note) move down by that row. The three browser tests of the offline NOTICE (`test_ui_idle_fit.py`,
+`test_ui_phone_header.py`, `test_ui_notice_clear.py`) hold the pill shown in both snapshots and keep the strict
+rule of at most 1 px at every width; the pill's own appearance is judged in `test_ui_judge_pill.py` with
 `offline_shift_failures`. These cases pin the rule itself, with no browser, so a rule that stopped catching a
 shift would be seen here:
 
 - every element before the pill, or inside `#status-pills`: at most 1 px either way;
 - every element after `#status-pills`: at most 1 px sideways, and down by at least 0 and at most G + 1 px, where
   G is how far the bottom edge of `#status-pills` moved;
-- from 853 px wide the three chips share one row: G is at most 1 px and the old rule (1 px, every element, both
-  ways) applies unchanged;
+- G itself is at most `PILL_ROW_MAX_PX` (one chip row) at every width, `max_growth` being the argument that
+  carries the cap;
+- from 853 px wide the three chips are expected to share one row: G is at most 1 px and the old rule (1 px,
+  every element, both ways) applies unchanged;
 - a failure names the element and G.
+
+The one-row height of 44 px and the 853 px width are estimates from CSS arithmetic, to be measured in batch 1
+(the only chip measured so far is `#demo-chip`, 239.1 x 26 px, in `ux/design/r6/ac-extra-L.json`).
 """
 
 from __future__ import annotations
 
 import pytest
 
-from tests.helpers.ui_geometry import ONE_ROW_FROM_PX, SHIFT_MAX_PX, offline_shift_failures
+from tests.helpers.ui_geometry import (
+    ONE_ROW_FROM_PX,
+    PILL_ROW_MAX_PX,
+    SHIFT_MAX_PX,
+    offline_shift_failures,
+)
 
-ROW_PX = 44.0  # a chip row and the gap above it: what the pill's own row adds at a phone width
+# One chip row and the gap above it: the most the pill's own row may add at a phone width. It is the cap of
+# the helper, an estimate from CSS arithmetic (26 px chip + 8 px gap + 10 px slack), to be measured in batch 1.
+ROW_PX = float(PILL_ROW_MAX_PX)
 PHONE_PX = 390
 DEMO_PX = 1280
 WIDTHS = [320, 390, 599, 600, 700, 852, 853, 1000, 1280, 1440]
@@ -153,3 +166,40 @@ def test_every_failing_element_is_listed_and_the_good_ones_are_not() -> None:
     ]
     failures = offline_shift_failures(moves, ROW_PX, PHONE_PX)
     assert [f.split(":")[0] for f in failures] == ["a", "c"]
+
+
+def test_the_growth_cap_is_one_chip_row_and_row_px_is_that_cap() -> None:
+    assert PILL_ROW_MAX_PX == 44
+    assert ROW_PX == float(PILL_ROW_MAX_PX)
+
+
+@pytest.mark.parametrize("width", [320, 360, 390, 599, 600, 700, 852])
+def test_below_853px_a_growth_of_one_row_passes_and_two_rows_fail(width: int) -> None:
+    one_row = [("engine-status", 0.0, ROW_PX, True), ("honesty", 0.0, ROW_PX, True)]
+    two_rows = [("engine-status", 0.0, 2 * ROW_PX, True), ("honesty", 0.0, 2 * ROW_PX, True)]
+    assert offline_shift_failures(one_row, ROW_PX, width) == []
+    failures = offline_shift_failures(two_rows, 2 * ROW_PX, width)
+    # the blocks below followed the strip exactly, so G itself is the one thing over the cap
+    assert len(failures) == 1, failures
+    assert f"G = {2 * ROW_PX:.1f}" in failures[0]
+    assert f"{PILL_ROW_MAX_PX} px" in failures[0]
+
+
+@pytest.mark.parametrize(
+    ("growth", "passes"),
+    [(0.0, True), (ROW_PX - 0.5, True), (ROW_PX, True), (ROW_PX + 0.5, False), (2 * ROW_PX, False)],
+)
+@pytest.mark.parametrize("width", [320, 390, 700])
+def test_the_cap_is_on_g_itself_even_when_no_element_moved(
+    width: int, growth: float, passes: bool
+) -> None:
+    assert (offline_shift_failures([], growth, width) == []) is passes
+
+
+def test_the_cap_is_an_argument_and_defaults_to_one_row() -> None:
+    assert offline_shift_failures([], 30.0, PHONE_PX, max_growth=30.0) == []
+    assert len(offline_shift_failures([], 30.5, PHONE_PX, max_growth=30.0)) == 1
+    assert offline_shift_failures([], ROW_PX, PHONE_PX) == []
+    assert len(offline_shift_failures([], ROW_PX + 0.5, PHONE_PX)) == 1
+    # a higher cap is only there when the caller names it
+    assert offline_shift_failures([], 2 * ROW_PX, PHONE_PX, max_growth=2 * ROW_PX) == []

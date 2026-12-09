@@ -130,20 +130,27 @@ ICON_JS = """(args) => {
 }"""
 
 
-# ---- what the offline pill may move ----
+# ---- what the offline pill may move (judged by test_ui_judge_pill.py) ----
 #
 # `#offline-ok` is drawn only while the line is offline. It is a new box in the wrapping flex row `#status-pills`,
-# and where the three chips (about 614 px with their gaps) do not share one row it wraps onto a row of its own:
-# the blocks after the strip (the engine report, the note) then move down by that row. The browser tests that
-# compare positions before and after going offline measure two things and judge them with
-# `offline_shift_failures`:
-#   - `BELOW_PILLS_JS`, a page-side test that is true for an element after `#status-pills` and outside it; each
-#     test puts it in its own list of positions (the pill and the notice stay out of that list);
+# and where the three chips do not share one row it wraps onto a row of its own: the blocks after the strip (the
+# engine report, the note) then move down by that row. Chip widths of 254, 145 and 199 px (about 614 px with their
+# gaps) are an ESTIMATE from CSS arithmetic, to be measured in batch 1; the only chip measured so far is
+# `#demo-chip`, 239.1 x 26 px (ux/design/r6/ac-extra-L.json).
+# The three browser tests of the offline NOTICE (idle_fit, phone_header, notice_clear) do not use this rule: they
+# hold the pill shown in both snapshots and keep the strict rule (1 px, every element, every width). Only the
+# test of the pill's own appearance measures two things and judges them with `offline_shift_failures`:
+#   - `BELOW_PILLS_JS`, a page-side test that is true for an element after `#status-pills` and outside it; the test
+#     puts it in its list of positions (the pill and the notice stay out of that list);
 #   - `PILLS_BOTTOM_JS`, read before and after going offline: the difference is G, the growth of `#status-pills`.
-SHIFT_MAX_PX = 1  # the old bound: nothing that was there may move more than this for the notice
-ONE_ROW_FROM_PX = (
-    853  # from here the chips share one row, so the pill adds no row and the old rule is exact
-)
+SHIFT_MAX_PX = 1  # the old bound: nothing that was there may move more than this
+# From this width the chips are expected to share one row, so the pill adds no row and the old rule is exact.
+# An estimate from CSS arithmetic (three chips about 614 px, room W - 82 px), to be measured in batch 1.
+ONE_ROW_FROM_PX = 853
+# The most G may be at any width: one chip row. A conservative ESTIMATE from CSS arithmetic (a chip about 26 px
+# high + the 8 px gap + 10 px of slack = 44 px), UNMEASURED: the first muted batch measures G (the test records
+# it as `offline_pill_growth`) and this number is then set from the measurement.
+PILL_ROW_MAX_PX = 44
 
 PILLS_BOTTOM_JS = "() => document.getElementById('status-pills').getBoundingClientRect().bottom"
 BELOW_PILLS_JS = (
@@ -155,14 +162,17 @@ BELOW_PILLS_JS = (
 Move = tuple[str, float, float, bool]  # (element name, dx, dy, after the strip and outside it)
 
 
-def offline_shift_failures(moves: Iterable[Move], growth: float, width: int) -> list[str]:
+def offline_shift_failures(
+    moves: Iterable[Move], growth: float, width: int, max_growth: float = PILL_ROW_MAX_PX
+) -> list[str]:
     """What moved more than the offline pill's own row allows; an empty list when nothing did.
 
     `growth` is G, the change of the bottom edge of `#status-pills` between online and offline, and `width` is the
-    viewport width. Every element before the pill or inside the strip may move at most `SHIFT_MAX_PX` either way.
+    viewport width. G itself may be at most `max_growth` (one chip row, `PILL_ROW_MAX_PX`) at every width.
+    Every element before the pill or inside the strip may move at most `SHIFT_MAX_PX` either way.
     Every element after the strip may move at most `SHIFT_MAX_PX` sideways and down by 0 to G + `SHIFT_MAX_PX`.
-    From `ONE_ROW_FROM_PX` the chips share one row: G itself may be at most `SHIFT_MAX_PX` and every element,
-    below the strip too, keeps the old rule of at most `SHIFT_MAX_PX` either way.
+    From `ONE_ROW_FROM_PX` the chips are expected to share one row: G itself may be at most `SHIFT_MAX_PX` and
+    every element, below the strip too, keeps the old rule of at most `SHIFT_MAX_PX` either way.
     """
     one_row = width >= ONE_ROW_FROM_PX
     failures: list[str] = []
@@ -170,6 +180,10 @@ def offline_shift_failures(moves: Iterable[Move], growth: float, width: int) -> 
         failures.append(
             f"#status-pills grew by G = {growth:.1f} px: from {ONE_ROW_FROM_PX} px wide the chips share one row"
             f" ({width} px here), so it may grow {SHIFT_MAX_PX} px at most"
+        )
+    if growth > max_growth:
+        failures.append(
+            f"#status-pills grew by G = {growth:.1f} px: more than one chip row, the cap is {max_growth:.0f} px"
         )
     for name, dx, dy, below in moves:
         low, high = (

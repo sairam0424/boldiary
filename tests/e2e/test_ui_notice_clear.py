@@ -3,11 +3,10 @@
 At a phone width the notice used to be drawn over the title and its English line. It now has a slot of its
 own that is always there (empty while the line is online), so the page does not move when the notice comes
 and goes, and from a tablet up it stands right of the title. Checked from 320 to 1440 px wide, on the idle
-page and with a draft open, by the boxes of every word on the page. The offline pill, drawn only while the
-line is offline, is left out of the position comparison and checked on its own: it is the one new box in the
-flow of the status strip, so what is after that strip may move down by the growth G of the strip (the row the
-pill wraps onto at a phone width) and by nothing else, and from 853 px, where the chips share one row, nothing
-moves at all. Typed flow only: it needs no speech engine.
+page and with a draft open, by the boxes of every word on the page. The offline pill, which `showNetwork()`
+leaves shown when the line is offline, is held shown in both snapshots of the position comparison, so the
+notice is all that changes; the pill's own appearance is tested in test_ui_judge_pill.py. Typed flow only: it
+needs no speech engine.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
 browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
@@ -17,12 +16,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 from playwright.sync_api import Page, expect
-
-from tests.helpers.ui_geometry import BELOW_PILLS_JS, PILLS_BOTTOM_JS, offline_shift_failures
 
 pytestmark = pytest.mark.e2e
 
@@ -33,6 +29,7 @@ HOUSEHOLDS = 6
 DRAFT_WAIT_MS = 30_000
 # What the recogniser heard in a real take: the BP is missing and "तेज सिर दर्द" is a danger sign.
 SENTENCE = "लक्ष्मी देवी की आज एनसी जांच की पी एक सौ पचास पाता सौ है तेज सिर दर्द है"
+MOVED_PX = 1
 OVERLAP_PX = 1
 
 IDLE_SIZES = [
@@ -65,18 +62,17 @@ COVERED_WORDS_JS = """() => {
   }
   return hits;
 }""".replace("OVERLAP", str(OVERLAP_PX))
-# Where every element outside the notice and the offline pill is, so the same call before and after
-# shows what moved: left, top, whether it is after the status strip and outside it, and a name.
+# Where every element outside the notice and the offline pill is (the pill is held shown in both
+# snapshots), so the same call before and after shows what moved.
 POSITIONS_JS = """() => {
   const notice = document.getElementById('net-banner');
   const pill = document.getElementById('offline-ok');
-  const below = BELOW_PILLS;
   return [...document.body.querySelectorAll('*')].map((el) => {
     if (notice.contains(el) || pill.contains(el) || el.getClientRects().length === 0) return null;
     const r = el.getBoundingClientRect();
-    return [r.left, r.top, below(el), el.id || el.localName];
+    return [r.left, r.top];
   });
-}""".replace("BELOW_PILLS", BELOW_PILLS_JS)
+}"""
 
 
 def open_idle(open_ui, base_url: str, width: int, height: int) -> Page:
@@ -96,45 +92,39 @@ def open_draft(open_ui, base_url: str, width: int, height: int) -> Page:
     return page
 
 
-Rows = list[list[Any] | None]
-
-
-def go_offline_at_the_top(page: Page) -> tuple[Rows, float]:
-    """The notice shown the way the page shows it: the browser goes offline. Returns the boxes before and
-    the bottom edge of the status strip before."""
+def go_offline_at_the_top(page: Page) -> list[list[float] | None]:
+    """The notice shown the way the page shows it: the browser goes offline. Returns the boxes before."""
     page.evaluate("window.scrollTo(0, 0)")
     pill = page.locator("#offline-ok")
     expect(pill).to_be_hidden()  # online: the pill is not drawn
-    before: Rows = page.evaluate(POSITIONS_JS)
-    pills_before: float = page.evaluate(PILLS_BOTTOM_JS)
+    # showNetwork() leaves the pill shown when offline, so it is held shown in both snapshots: going
+    # offline then moves nothing by more than 1 px at any width. The pill's own appearance (its row, the
+    # growth of the strip) is tested in test_ui_judge_pill.py.
+    page.evaluate("document.getElementById('offline-ok').hidden = false")
+    before: list[list[float] | None] = page.evaluate(POSITIONS_JS)
     page.context.set_offline(True)
     expect(page.locator("#net-banner")).to_be_visible()
-    expect(pill).to_be_visible()  # offline: it is, and it is the one new box in the flow
-    return before, pills_before
+    expect(pill).to_be_visible()  # offline: it is, and nothing else may move for it
+    return before
 
 
-def assert_clear(page: Page, before_offline: tuple[Rows, float]) -> None:
-    before, pills_before = before_offline
+def assert_clear(page: Page, before: list[list[float] | None]) -> None:
     notice = page.locator("#net-banner")
     expect(notice).to_have_text(HI["net.offline"])
     expect(page.locator("#offline-ok")).to_have_text(HI["status.offline_ok"])
     assert notice.get_attribute("role") == "status"
     covered = page.evaluate(COVERED_WORDS_JS)
     assert covered == [], f"the offline notice is drawn over: {covered}"
-    after: Rows = page.evaluate(POSITIONS_JS)
-    growth = page.evaluate(PILLS_BOTTOM_JS) - pills_before  # G
+    after: list[list[float] | None] = page.evaluate(POSITIONS_JS)
     assert len(before) == len(after)
-    moves = [
-        (now[3], now[0] - was[0], now[1] - was[1], was[2])
-        for was, now in zip(before, after, strict=True)
-        if was is not None and now is not None
+    moved = [
+        index
+        for index, (was, now) in enumerate(zip(before, after, strict=True))
+        if was is not None
+        and now is not None
+        and max(abs(a - b) for a, b in zip(was, now, strict=True)) > MOVED_PX
     ]
-    viewport = page.viewport_size
-    assert viewport is not None
-    failures = offline_shift_failures(moves, growth, viewport["width"])
-    assert failures == [], (
-        f"the notice and the offline pill moved more than the pill's own row (G = {growth:.1f} px): {failures}"
-    )
+    assert moved == [], f"{len(moved)} element(s) moved when the notice appeared"
 
 
 @pytest.mark.parametrize(("width", "height"), IDLE_SIZES)
