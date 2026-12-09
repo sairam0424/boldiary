@@ -11,6 +11,7 @@ const BOX = Object.freeze({ left: 200, right: 600, top: 100, bottom: 500 });
 const OUTSIDE = Object.freeze({ clientX: 20, clientY: 20 });
 const INSIDE = Object.freeze({ clientX: 400, clientY: 300 });
 const PROBE_WAIT_MS = 800;
+const SAMPLE_LIST_URL = "/api/fixtures"; // the picker's list, asked for when the sheet opens (lane R75b2)
 const OPEN_SETTLED_MS = 600; // longer than the 400 ms after which a click on the backdrop may close the sheet
 const AUTO_READBACK_MS = 1500;
 const VIOLATION = Object.freeze({ effectiveDirective: "connect-src", blockedURI: PROBE_URL, disposition: "enforce" });
@@ -157,22 +158,27 @@ test("the close event of the dialog, which Esc raises too, puts the focus back o
   }
 });
 
-test("opening the sheet sends nothing; the one request is sent by the probe button, to the probe address, with no body", async () => {
+test("opening the sheet asks only for the same-origin sample list; the one request out is sent by the probe button, to the probe address, with no body", async () => {
   const app = await startApp();
   try {
     stubDialog(app);
     const calls = refusingFetch();
     await app.click("about-open");
     await app.settle(PROBE_WAIT_MS);
-    assert.deepEqual(calls, [], "no request before the probe is pressed");
+    assert.deepEqual(
+      calls.map((c) => c.url),
+      [SAMPLE_LIST_URL],
+      "the sheet opens with the one same-origin request for the sample picker and nothing to the probe address",
+    );
     await app.click("about-probe");
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, PROBE_URL);
-    assert.equal(calls[0].options.mode, "no-cors");
-    assert.equal(calls[0].options.credentials, "omit");
-    assert.equal("body" in calls[0].options, false);
+    const probes = calls.filter((c) => c.url === PROBE_URL);
+    assert.equal(probes.length, 1);
+    assert.equal(probes[0].options.mode, "no-cors");
+    assert.equal(probes[0].options.credentials, "omit");
+    assert.equal("body" in probes[0].options, false);
     await app.settle(PROBE_WAIT_MS);
-    assert.equal(calls.length, 1, "one press sends one request");
+    assert.equal(calls.filter((c) => c.url === PROBE_URL).length, 1, "one press sends one request");
+    assert.equal(calls.length, 2, "the sample list and the one probe request are all that was sent");
   } finally {
     app.stop();
   }

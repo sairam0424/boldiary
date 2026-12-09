@@ -2,6 +2,7 @@
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
 import { onSheetPointerDown } from "./modules/about-pointer.js";
+import { renderSamples } from "./modules/about-samples.js";
 import {
   closeSheet,
   focusOn,
@@ -26,6 +27,7 @@ import {
   withoutReadback,
 } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
+import { chooseSamples, isStoryId } from "./modules/sample-picker.js";
 import { flashSavedVisit } from "./modules/saved-flash.js";
 import { probeSend } from "./modules/send-probe.js";
 import { statusKey } from "./modules/status-line.js";
@@ -546,6 +548,47 @@ function clearAboutResult() {
 function onAboutOpen() {
   clearAboutResult();
   openSheet($("about-sheet"), $("about-open"));
+  fillSamples();
+}
+
+// The picker is offered only while a sample could start: the button is enabled, no draft is open, the page is idle.
+const canPickSample = () =>
+  !$("sample-button").disabled && model.draft === null && state === "idle";
+
+// Fills the collapsed picker from the fixture list the sample clips already use (fetched once, never at boot).
+async function fillSamples() {
+  const box = $("about-samples");
+  if (!canPickSample()) {
+    box.hidden = true;
+    return;
+  }
+  if (!fixtureList) fixtureList = api.fixtures();
+  const asked = fixtureList;
+  let list;
+  try {
+    list = await asked;
+  } catch (error) {
+    if (fixtureList === asked) fixtureList = null; // the next open asks again
+    console.warn("sample list could not be loaded", error);
+    box.hidden = true;
+    return;
+  }
+  if (!$("about-sheet").open) return; // closed while the list was loading
+  const samples = chooseSamples(list);
+  if (samples.length === 0) {
+    box.hidden = true;
+    return;
+  }
+  renderSamples(box.querySelector("ul"), samples, onPickSample);
+  box.open = false;
+  box.hidden = false;
+}
+
+// A pick closes the sheet first (the focus goes back to the trigger), then plays that clip like the tile does.
+async function onPickSample(id) {
+  if ($("sample-button").disabled || model.draft) return;
+  closeSheet($("about-sheet"));
+  await onSampleClick(id);
 }
 
 function onAboutClose() {
@@ -1177,7 +1220,9 @@ async function startClipTurn(clipId) {
   }
 }
 
-async function onSampleClick() {
+async function onSampleClick(arg) {
+  // the tile's listener passes an Event: only a story id picks another clip
+  const id = typeof arg === "string" && isStoryId(arg) ? arg : SAMPLE_VISIT;
   hub.ensure();
   if (micUsable) ui.showError(""); // the "no microphone here" notice stays
   interruptSpeech();
@@ -1185,7 +1230,7 @@ async function onSampleClick() {
   update({ finalText: "", partialText: "", levels: [] });
   showTranscript();
   go("listening");
-  await startClipTurn(SAMPLE_VISIT);
+  await startClipTurn(id);
 }
 
 async function onSampleReply(clipId, nextState) {
