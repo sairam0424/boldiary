@@ -33,6 +33,8 @@ MACHINE = (STATIC / "modules" / "machine.js").read_text(encoding="utf-8")
 INDEX = (STATIC / "index.html").read_text(encoding="utf-8")
 WIDE = "@media (min-width: 1100px)"
 FROM_840 = "@media (min-width: 840px)"
+# lane R76b: under 375 px the open-items line stacks its two languages
+PHONE_OPEN_ITEMS = "@media (max-width: 374px)"
 ALLOWED_TOKENS = {
     "--ok",
     "--on-ok",
@@ -196,8 +198,8 @@ def test_from_1100_px_the_top_strip_shows_except_while_a_draft_is_checked(
     assert _drawn(state, "steps-card", width) is checking
 
 
-def test_the_only_media_queries_are_the_1100_px_one_and_the_840_px_one() -> None:
-    assert {media for media, _, _ in judge_rules() if media} == {WIDE, FROM_840}
+def test_the_only_media_queries_are_the_1100_px_the_840_px_and_the_374_px_open_items_one() -> None:
+    assert {media for media, _, _ in judge_rules() if media} == {WIDE, FROM_840, PHONE_OPEN_ITEMS}
 
 
 def test_the_offline_notice_hides_the_top_strip_it_would_stand_over() -> None:
@@ -308,12 +310,16 @@ def test_the_card_strip_sits_in_the_heading_row_and_nothing_else_of_the_page_get
     assert judge_declared("#steps-top") == {"margin-left": "auto"}
     others = {
         selector
-        for _, selectors, _ in judge_rules()
+        for media, selectors, _ in judge_rules()
         for selector in selectors
         if "#" in selector
         and "steps" not in selector
         and "net-banner" not in selector
         and not set(__import__("re").findall(r"#[\w-]+", selector)) <= ABOUT_IDS
+        and not (
+            media == PHONE_OPEN_ITEMS
+            and set(__import__("re").findall(r"#[\w-]+", selector)) == {"#open-items"}
+        )
     }
     assert all(s == "#record-card" or "#sample-button" in s for s in others), others
 

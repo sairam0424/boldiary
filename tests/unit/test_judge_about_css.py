@@ -26,6 +26,8 @@ from tests.helpers.page_markup import declared
 
 WIDE = "@media (min-width: 1100px)"
 FROM_840 = "@media (min-width: 840px)"
+# lane R76b: under 375 px the open-items line stacks its two languages
+PHONE_OPEN_ITEMS = "@media (max-width: 374px)"
 OPEN = "#about-open"
 SHEET = "#about-sheet"
 SLOT = "calc(56px + var(--target) + var(--s1))"  # the 56 px of styles.css, the 48 px button and its 4 px gap
@@ -173,8 +175,8 @@ def test_nothing_hides_the_glyph_so_the_accessible_name_stays_and_the_icon_shows
     assert selectors == {OPEN, f"{OPEN} > span", f"{OPEN} > .gloss"}, selectors
 
 
-def test_exactly_two_media_queries_and_the_840_px_one_holds_two_rules() -> None:
-    assert {m for m, _, _ in judge_rules() if m} == {WIDE, FROM_840}
+def test_exactly_three_media_queries_and_the_840_px_one_holds_two_rules() -> None:
+    assert {m for m, _, _ in judge_rules() if m} == {WIDE, FROM_840, PHONE_OPEN_ITEMS}
     inside = [(s, b) for m, s, b in judge_rules() if m == FROM_840]
     assert inside == [([OPEN], {"display": "inline-grid"}), (["#net-banner"], {"right": SLOT})], (
         inside
