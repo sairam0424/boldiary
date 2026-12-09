@@ -84,11 +84,17 @@ BOXES_JS = """() => {
   }
   return { boxes, scrollHeight: document.documentElement.scrollHeight };
 }"""
-# The sheet off: the link disabled and the two strips taken out (see the module docstring).
+# The sheet off: the link disabled, the two strips and the About trigger taken out (see the module docstring).
 SHEET_OFF_JS = """() => {
   document.querySelector('link[href="/static/judge.css"]').disabled = true;
   document.querySelectorAll('.steps, #about-open').forEach((strip) => strip.remove());
 }"""
+# The left margin the About trigger keeps from the switch, as the page computes it (read with the sheet on).
+ABOUT_MARGIN_JS = "parseFloat(getComputedStyle(document.getElementById('about-open')).marginLeft)"
+ABOUT_PX = 48  # the About trigger is a 48 px square (--target)
+# Below 840 px the trigger is not drawn and nothing may move at all. Each wide size of the test below is paired with
+# one narrower size that its idle case also checks, so the number of collected cases of this file does not change.
+BELOW_TRIGGER_SIZES = {1100: (839, 720), 1280: (700, 900), 1366: (600, 900), 1440: (390, 844)}
 # What the colour tokens are in the theme that is on (a probe through the style object, which the policy allows).
 TOKENS_JS = """(names) => {
   const probe = document.createElement('i');
@@ -315,40 +321,81 @@ def test_the_top_bar_keeps_its_height_with_the_strip_in_it(open_ui, base_url, wi
     assert with_strip >= (48 if short else 56) - MOVED_PX
 
 
+def sheet_on_and_off(page: Page) -> tuple[dict[str, Any], dict[str, Any], float]:
+    """The boxes of the page with the sheet on and then off, and the About trigger's computed left margin."""
+    on = page.evaluate(BOXES_JS)
+    margin = page.evaluate(ABOUT_MARGIN_JS)
+    page.evaluate(SHEET_OFF_JS)
+    page.wait_for_timeout(SETTLE_MS)
+    return on, page.evaluate(BOXES_JS), margin
+
+
+def moved_boxes(on: dict[str, Any], off: dict[str, Any], switch_shift: float) -> dict[str, Any]:
+    """The boxes (the two strips and the About trigger aside) that are not where the sheet-off page has them.
+
+    The switch is expected `switch_shift` px further left with the sheet on (the width of the About trigger and its
+    margin, or 0 where the trigger is not drawn); its top, width and height and every other box stay within 0.5 px.
+    """
+    own = {"steps-top", "steps-card", "about-open"}
+    assert set(on["boxes"]) - own == set(off["boxes"]) - own
+    moved = {}
+    for key, box in off["boxes"].items():
+        if key in own:
+            continue
+        expected = [box[0] - switch_shift, *box[1:]] if key == "theme-toggle" else box
+        if max(abs(a - b) for a, b in zip(expected, on["boxes"][key], strict=True)) > MOVED_PX:
+            moved[key] = (box, on["boxes"][key])
+    return moved
+
+
 @pytest.mark.parametrize("state", ["idle", "draft", "bp-panel"])
 @pytest.mark.parametrize(("width", "height"), WIDE)
 def test_the_sheet_moves_no_box_of_the_page(open_ui, base_url, width, height, state):
-    """Every visible element with an id is where it was with the sheet off (the strips themselves aside)."""
+    """Every visible element with an id is where it was with the sheet off (the strips themselves aside).
+
+    The one move that is allowed is exact: the About trigger stands right of the switch from 840 px, so with the
+    sheet on the switch is further left by the trigger's width plus its margin, read from the page (the old test
+    exempted the switch's left edge altogether). The trigger is a 48 by 48 px box that starts exactly that margin
+    right of the switch. Below 840 px (the idle case checks one narrower size per wide size) the trigger is not
+    drawn and no box moves at all, the switch's left edge included.
+    """
     page = open_page(open_ui, base_url, width, height)
     if state in ("draft", "bp-panel"):
         open_draft(page)
     if state == "bp-panel":
         open_bp_panel(page)
-    on = page.evaluate(BOXES_JS)
-    page.evaluate(SHEET_OFF_JS)
-    page.wait_for_timeout(SETTLE_MS)
-    off = page.evaluate(BOXES_JS)
-    own = {"steps-top", "steps-card", "about-open"}
-    assert set(on["boxes"]) - own == set(off["boxes"]) - own
-
-    def compared(key, box):
-        # The About button stands right of the switch, so the switch is that far left: only its left edge is exempt.
-        return box[1:] if key == "theme-toggle" else box
-
-    moved = {
-        key: (off["boxes"][key], on["boxes"][key])
-        for key in off["boxes"]
-        if key not in own
-        and max(
-            abs(a - b)
-            for a, b in zip(
-                compared(key, off["boxes"][key]), compared(key, on["boxes"][key]), strict=True
-            )
-        )
-        > MOVED_PX
-    }
+    on, off, margin = sheet_on_and_off(page)
+    assert "about-open" in on["boxes"], "the About trigger is not drawn at this width"
+    about, switch_on, switch_off = (
+        on["boxes"]["about-open"],
+        on["boxes"]["theme-toggle"],
+        off["boxes"]["theme-toggle"],
+    )
+    assert abs(about[2] - ABOUT_PX) <= MOVED_PX and abs(about[3] - ABOUT_PX) <= MOVED_PX, (
+        f"the About trigger is {about[2]} x {about[3]} px, not {ABOUT_PX} x {ABOUT_PX}"
+    )
+    gap = about[0] - (switch_on[0] + switch_on[2])
+    assert abs(gap - margin) <= MOVED_PX, (
+        f"the trigger starts {gap} px right of the switch, its margin is {margin} px"
+    )
+    shift = switch_off[0] - switch_on[0]
+    assert abs(shift - (about[2] + margin)) <= MOVED_PX, (
+        f"the switch moved {shift} px left, the trigger and its margin are {about[2] + margin} px"
+    )
+    moved = moved_boxes(on, off, about[2] + margin)
     assert moved == {}, f"{len(moved)} box(es) moved because of judge.css: {moved}"
     assert abs(on["scrollHeight"] - off["scrollHeight"]) <= MOVED_PX
+    if state != "idle":
+        return
+    narrow_width, narrow_height = BELOW_TRIGGER_SIZES[width]
+    narrow = open_page(open_ui, base_url, narrow_width, narrow_height)
+    narrow_on, narrow_off, _ = sheet_on_and_off(narrow)
+    assert "about-open" not in narrow_on["boxes"], f"the trigger is drawn at {narrow_width} px"
+    narrow_moved = moved_boxes(narrow_on, narrow_off, 0)
+    assert narrow_moved == {}, (
+        f"{narrow_width}x{narrow_height}: {len(narrow_moved)} box(es) moved: {narrow_moved}"
+    )
+    assert abs(narrow_on["scrollHeight"] - narrow_off["scrollHeight"]) <= MOVED_PX
 
 
 @pytest.mark.parametrize("state", STATES)

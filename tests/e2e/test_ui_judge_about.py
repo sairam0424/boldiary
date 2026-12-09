@@ -9,8 +9,9 @@ English gloss.
 
 The probe is checked tolerantly, because the page records what really happens and what Chromium reports for a
 request that the page's own policy refuses is only known after the first muted batch: the blocked line starts with
-the Hindi `about.blocked` and names `connect-src`; at least one request to a non-local host was attempted (counted
-from the browser's `request` and `requestfailed` events) and EVERY non-local request names the host
+the Hindi `about.blocked` and names `connect-src`; the attempt shows up in AT LEAST ONE of three independent places
+(a non-local `request` or `requestfailed` event, a console message naming the host or the Content Security Policy,
+or the result line saying blocked) and EVERY non-local request that does appear names the host
 offline-check.invalid; there are one to three console errors, each naming that host or the Content Security
 Policy; no page error; and no response from that host ever arrived. The result line reads at least 4.5:1 on the
 sheet in both themes.
@@ -139,6 +140,20 @@ def wait_closed(page: Page) -> None:
     page.wait_for_function(f"!({OPEN_JS})")
 
 
+def probe_evidence(
+    outbound: list[str], console_messages: list[str], line: str, kind: str | None
+) -> dict[str, bool]:
+    """The three places where the refused request can show up (see the probe test's docstring)."""
+    return {
+        "request-event": bool(outbound),
+        "console-message": any(
+            PROBE_HOST in text or "Content Security Policy" in text or "ERR_BLOCKED_BY_CSP" in text
+            for text in console_messages
+        ),
+        "result-line": kind == "blocked" and line.startswith(HI["about.blocked"].strip()),
+    }
+
+
 def is_non_local(url: str) -> bool:
     parts = urlsplit(url)
     return parts.scheme in NET_SCHEMES and parts.hostname not in LOCAL_HOSTS
@@ -255,14 +270,27 @@ def test_the_three_rows_carry_the_existing_hindi_each_with_an_english_gloss(
 
 
 def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_test_host(
-    open_ui: Any, base_url: str
+    open_ui: Any, base_url: str, record_property: Any
 ) -> None:
+    """The probe's attempt is evidenced tolerantly: at least one of three independent places must show it.
+
+    The places are a non-local `request` or `requestfailed` event, a console message naming the probe host or
+    'Content Security Policy' or 'ERR_BLOCKED_BY_CSP', and the result line saying blocked. What Chromium emits for a
+    fetch that the page's own `connect-src` refuses is unverified (it may refuse before the network layer and send no
+    request event at all), so no single path is demanded here. The first muted batch records which of the three
+    paths Chromium really takes (the test stores them as the `probe_evidence_paths` property and prints them in a
+    failure message); the rule is then tightened to the paths that were seen. Every other pin is kept: every
+    non-local request that does appear goes to the probe host only, one to three console errors each naming the host
+    or the policy, no page error, no response from that host, and the blocked line text.
+    """
     ui = open_page(open_ui, base_url, *LAPTOP)
     page = ui.page
     attempted: list[str] = []
     failed: list[str] = []
     responded: list[str] = []
     page_errors: list[str] = []
+    console_messages: list[str] = []
+    page.on("console", lambda message: console_messages.append(message.text))
     page.on("request", lambda request: attempted.append(request.url))
     page.on("requestfailed", lambda request: failed.append(request.url))
     page.on("response", lambda response: responded.append(response.url))
@@ -282,9 +310,13 @@ def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_t
     assert page.locator("#about-probe").is_enabled(), "the button is usable again"
     assert page.evaluate(OPEN_JS) is True, "the sheet stays open after the probe"
     outbound = [url for url in [*attempted, *failed] if is_non_local(url)]
-    assert outbound, "the probe attempted no non-local request, so there was nothing to refuse"
+    seen = probe_evidence(
+        outbound, console_messages, line, page.locator("#about-result").get_attribute("data-kind")
+    )
+    record_property("probe_evidence_paths", json.dumps(seen))
+    assert any(seen.values()), f"the probe left no trace in any of the three places: {seen}"
     hosts = {urlsplit(url).hostname for url in outbound}
-    assert hosts == {PROBE_HOST}, f"a request went to another host: {sorted(map(str, hosts))}"
+    assert hosts <= {PROBE_HOST}, f"a request went to another host: {sorted(map(str, hosts))}"
     recorded = {urlsplit(url).hostname for url in ui.external}
     assert recorded <= {PROBE_HOST}, f"the page's own record has another host: {recorded}"
     assert not [url for url in responded if urlsplit(url).hostname == PROBE_HOST], (

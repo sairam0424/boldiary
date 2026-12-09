@@ -9,6 +9,7 @@ numbers are computed from the token blocks of the light and the dark theme of `s
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 import pytest
 
@@ -28,8 +29,8 @@ FROM_840 = "@media (min-width: 840px)"
 OPEN = "#about-open"
 SHEET = "#about-sheet"
 SLOT = "calc(56px + var(--target) + var(--s1))"  # the 56 px of styles.css, the 48 px button and its 4 px gap
-JUDGE_BYTES_MAX = 6_144  # tier P1 as a whole
-ABOUT_BYTES_MAX = 4_800  # R7-4's share: about 1.2 KB stays for the sample picker (R7-5)
+JUDGE_BYTES_MAX = 6_144  # tier P1 as a whole (test_css_judge_layer.py pins the same whole-file cap)
+ABOUT_SHARE_MAX = 2_400  # the rules that mention `about` or `backdrop`: the About item and the picker in its dialog
 TEXT_FLOOR = 4.5
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 
@@ -63,13 +64,54 @@ def _px(value: str) -> float:
 # ---- the size and the rule of the sheet ----
 
 
-def test_the_sheet_is_within_the_tier_cap_and_this_items_share() -> None:
+def _rule_texts(css: str) -> Iterator[tuple[str, str]]:
+    """(selector, the rule as written from its selector to its closing brace) for every style rule, `@media` opened."""
+    at = 0
+    while (brace := css.find("{", at)) >= 0:
+        prelude = " ".join(css[at:brace].split())
+        depth, end = 1, brace + 1
+        while depth:
+            depth += (css[end] == "{") - (css[end] == "}")
+            end += 1
+        if prelude.startswith("@media"):
+            yield from _rule_texts(css[brace + 1 : end - 1])
+        else:
+            yield prelude, css[at:end].strip()
+        at = end
+
+
+def about_share_bytes(css: str) -> int:
+    """The bytes of the rules whose selector mentions `about` or `backdrop` (comments, `@media` lines and the space
+    between rules are not counted): what the About item and the picker inside its dialog cost together."""
+    return sum(
+        len(rule.encode("utf-8"))
+        for selector, rule in _rule_texts(strip_comments(css))
+        if "about" in selector or "backdrop" in selector
+    )
+
+
+def test_the_sheet_is_within_the_tier_cap_and_the_about_rules_within_their_own_share() -> None:
     size = JUDGE_CSS.stat().st_size
     assert size <= JUDGE_BYTES_MAX, f"{size} bytes, the tier's limit is {JUDGE_BYTES_MAX}"
-    assert size <= ABOUT_BYTES_MAX, (
-        f"{size} bytes: R7-4 leaves about 1.2 KB of the cap for the picker"
+    share = about_share_bytes(judge_text())
+    assert share <= ABOUT_SHARE_MAX, (
+        f"the rules that mention about or backdrop are {share} bytes, their share is {ABOUT_SHARE_MAX}"
     )
     assert judge_declared(SHEET), "the dialog has a rule"
+
+
+def test_the_share_counts_the_rules_that_mention_about_or_backdrop_and_nothing_else() -> None:
+    css = (
+        "/* about: a comment is not a rule */\n.steps { gap: 28px; }\n#about-x { top: 0; }\n"
+        "@media (min-width: 840px) {\n  .about-sample { top: 1px; }\n  #net-banner { right: 0; }\n}\n"
+        "dialog::backdrop { opacity: .45; }\n"
+    )
+    counted = [
+        "#about-x { top: 0; }",
+        ".about-sample { top: 1px; }",
+        "dialog::backdrop { opacity: .45; }",
+    ]
+    assert about_share_bytes(css) == sum(len(rule) for rule in counted)
 
 
 def test_the_new_rules_use_tokens_and_plain_lengths_only() -> None:
@@ -86,6 +128,20 @@ def test_the_new_rules_use_tokens_and_plain_lengths_only() -> None:
             if name in body:
                 assert "var(--" in body[name], f"{selectors}: {name}: {body[name]}"
                 assert not re.search(r"#[0-9a-f]{3,8}\b|rgb|hsl", body[name]), body[name]
+
+
+def test_a_picker_that_overshoots_its_share_by_one_byte_is_seen() -> None:
+    """A synthetic sheet text (the file is never touched): today's rules plus one picker rule of a chosen size."""
+    base = judge_text()
+    room = ABOUT_SHARE_MAX - about_share_bytes(base)
+    assert room > 0, "the share is already used up"
+
+    def with_picker_rule(size: int) -> str:
+        head = ".about-sample { top: 0;"
+        return f"{base}\n{head}{' ' * (size - len(head) - 1)}}}\n"
+
+    assert about_share_bytes(with_picker_rule(room)) == ABOUT_SHARE_MAX
+    assert about_share_bytes(with_picker_rule(room + 1)) == ABOUT_SHARE_MAX + 1
 
 
 # ---- the trigger ----
