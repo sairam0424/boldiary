@@ -112,10 +112,12 @@
 <div class="about-row"><p data-i18n="demo.chip">डेमो डेटा: सभी मरीज़ काल्पनिक हैं</p><small class="gloss" lang="en">Demo data: every patient is fictional.</small></div>
 <div class="about-row"><p data-i18n="privacy.note">माइक की आवाज़ सेव नहीं होती, सिर्फ़ लिखा रिकॉर्ड रखा जाता है</p><small class="gloss" lang="en">Microphone audio is not saved; only the written record is kept.</small></div>
 <div class="about-row"><p data-i18n="disclaimer.prototype">यह प्रोटोटाइप है, मरीज़ की देखभाल के लिए नहीं। ख़तरे के संकेतों की सूची अभी किसी चिकित्सक ने नहीं जाँची है</p><small class="gloss" lang="en">This is a prototype, not for patient care. The danger-sign list has not yet been checked by a clinician.</small></div>
-<div id="about-samples" data-testid="about-samples" hidden><h3><span data-i18n="about.pick">दूसरा नमूना चुनिए</span><small class="gloss" lang="en">Choose another sample</small></h3><ul></ul></div>
+<details id="about-samples" data-testid="about-samples" hidden><summary id="about-pick" data-testid="about-pick"><span data-i18n="about.pick">दूसरा नमूना चुनिए</span><small class="gloss" lang="en">Choose another sample</small></summary><ul></ul></details>
+<div class="about-actions">
 <button id="about-probe" data-testid="about-probe" type="button"><span data-i18n="about.probe">बाहर भेजकर देखिए</span><small class="gloss" lang="en">Test: try one request to the outside</small></button>
-<p id="about-result" data-testid="about-result" role="status"></p>
 <button id="about-close" data-testid="about-close" type="button"><span data-i18n="numfix.close">बंद कीजिए</span><small class="gloss" lang="en">Close</small></button>
+</div>
+<p id="about-result" data-testid="about-result" role="status"></p>
 </dialog>
 </body>
 </html>

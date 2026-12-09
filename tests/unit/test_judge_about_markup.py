@@ -138,15 +138,44 @@ def test_the_result_line_is_a_status_line_and_empty_until_the_probe_has_run() ->
     assert '<p id="about-result" data-testid="about-result" role="status"></p>' in HTML
 
 
-def test_the_picker_container_is_hidden_with_its_heading_and_an_empty_list() -> None:
+def test_the_picker_is_a_collapsed_details_with_one_summary_and_an_empty_list() -> None:
     samples = parse_page().by_id("about-samples")
-    assert "hidden" in samples.attrs, "lane R7-5 shows it once the clips are known"
-    assert [c.tag for c in samples.children] == ["h3", "ul"]
-    heading, items = samples.children
-    assert [c.tag for c in heading.children] == ["span", "small"]
-    assert heading.children[0].attrs.get("data-i18n") == "about.pick"
-    assert len(_glosses(heading)) == 1
+    assert samples.tag == "details" and "hidden" in samples.attrs, (
+        "lane R7-5 shows it once the clips are known"
+    )
+    assert "open" not in samples.attrs, "collapsed: the closed sheet keeps its height"
+    assert [c.tag for c in samples.children] == ["summary", "ul"]
+    summary, items = samples.children
+    assert summary.attrs.get("id") == "about-pick"
+    assert summary.attrs.get("data-testid") == "about-pick"
+    assert [c.tag for c in summary.children] == ["span", "small"]
+    assert summary.children[0].attrs.get("data-i18n") == "about.pick"
+    assert len(_glosses(summary)) == 1
+    assert not [e for e in samples.walk() if e.tag in {"button", "h3"}], "the summary is no button"
     assert not items.children
+
+
+def test_the_probe_and_the_close_button_share_one_actions_row_before_the_result_line() -> None:
+    sheet = parse_page().by_id("about-sheet")
+    rows = [e for e in sheet.walk() if e.attrs.get("class") == "about-actions"]
+    assert len(rows) == 1
+    actions = rows[0]
+    assert actions.tag == "div" and actions.parent is sheet
+    assert [c.attrs.get("id") for c in actions.children] == ["about-probe", "about-close"]
+
+
+def test_the_children_of_the_sheet_come_in_the_order_of_the_brief() -> None:
+    sheet = parse_page().by_id("about-sheet")
+    names = [c.attrs.get("id") or c.attrs.get("class") or c.tag for c in sheet.children]
+    assert names == [
+        "about-title",
+        "about-row",
+        "about-row",
+        "about-row",
+        "about-samples",
+        "about-actions",
+        "about-result",
+    ], names
 
 
 def test_every_button_of_the_sheet_has_one_english_gloss() -> None:

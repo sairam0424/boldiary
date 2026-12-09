@@ -243,3 +243,58 @@ def test_every_colour_pair_reads_at_4_5_to_1_in_both_themes(theme: str) -> None:
         assert contrast(front, back) >= TEXT_FLOOR, (
             f"{theme}: {name} is {contrast(front, back):.2f} to 1"
         )
+
+
+# ---- the picker and the actions row (lane R7-5b1) ----
+
+PICK = "#about-samples"
+
+
+def test_the_probe_and_close_buttons_stand_side_by_side_in_a_two_column_grid_with_a_token_gap() -> (
+    None
+):
+    row = judge_declared(".about-actions")
+    assert row["display"] == "grid"
+    assert row["grid-template-columns"] == "repeat(2, minmax(0, 1fr))"
+    assert re.fullmatch(r"var\(--s\d\)", row["gap"]), row["gap"]
+
+
+def test_the_summary_is_a_48_px_target_with_the_pointer_the_row_type_scale_and_its_marker() -> None:
+    summary = judge_declared(f"{PICK} > summary")
+    assert _px(summary["min-height"]) == 48 and summary["cursor"] == "pointer"
+    assert (summary["font-size"], summary["font-weight"]) == ("20px", "600")
+    assert "display" not in summary and "list-style" not in summary, "the marker stays"
+    assert "marker" not in strip_comments(judge_text()), "no rule hides or restyles the marker"
+    assert declared(".gloss")["font-size"] == "16px", "its gloss is the base 16 px --muted line"
+
+
+def test_the_sample_list_is_a_plain_three_column_grid_with_a_gap() -> None:
+    items = judge_declared(f"{PICK} ul")
+    assert items["list-style"] == "none" and items["padding"] == "0" and items["margin"] == "0"
+    assert items["display"] == "grid"
+    assert items["grid-template-columns"] == "repeat(3, minmax(0, 1fr))"
+    assert re.fullmatch(r"var\(--s\d\)", items["gap"]), items["gap"]
+
+
+def test_the_sample_buttons_are_full_width_56_px_and_set_the_hindi_at_18_px_600() -> None:
+    button = judge_declared(f"{PICK} button")
+    assert button["width"] == "100%" and _px(button["min-height"]) == 56
+    assert (button["font-size"], button["font-weight"]) == ("18px", "600")
+
+
+def test_the_picker_rules_declare_no_colour_so_the_pinned_pairs_are_the_only_ones() -> None:
+    for selector in (
+        f"{PICK} > summary",
+        f"{PICK}[open] > summary",
+        f"{PICK} ul",
+        f"{PICK} button",
+        PICK,
+    ):
+        rule = judge_declared(selector)
+        assert rule, f"{selector} has no rule"
+        assert not {"color", "background", "border", "border-color"} & set(rule), selector
+
+
+def test_the_closed_summary_adds_no_space_below_it() -> None:
+    assert "margin-bottom" not in judge_declared(f"{PICK} > summary")
+    assert _px(judge_declared(f"{PICK}[open] > summary")["margin-bottom"]) > 0
