@@ -573,3 +573,119 @@ test("an element without scrollIntoView (the fake DOM) still gets its line, and 
     hand.restore();
   }
 });
+
+// ---- lane R75d: the focus after a draft closes the sheet, and the backdrop double click ----
+
+// The real <dialog> as the page meets it: close() returns at once, after the browser has put the focus back on the
+// element that opened the sheet, and the `close` event is a task of its own that runs later.
+function browserLikeClose(app) {
+  const { dialog, calls } = stubDialog(app);
+  const closeNow = dialog.close;
+  dialog.close = () => {
+    closeNow();
+    app.byId("about-open").focus();
+    queueMicrotask(() => dialog.fire("close"));
+  };
+  return { dialog, calls };
+}
+
+test("a draft that arrives behind the open sheet leaves the focus on the record heading, not on the trigger", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const { calls, dialog } = browserLikeClose(app);
+    await app.click("about-open");
+    app.type("typed-input", REPORT);
+    await app.click("typed-submit");
+    await app.settle();
+    await app.settle();
+    assert.equal(calls.close, 1);
+    assert.equal(dialog.open, false);
+    assert.equal(app.focusedId(), "record-heading", "the queued close event must not take the focus off the new record");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the close button still ends with the focus on the trigger when the close event arrives later", async () => {
+  const app = await startApp();
+  try {
+    browserLikeClose(app);
+    await app.click("about-open");
+    await app.click("about-close");
+    await app.settle();
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+  }
+});
+
+test("Esc (the browser closes the dialog by itself) still ends with the focus on the trigger", async () => {
+  const app = await startApp();
+  try {
+    const { dialog } = browserLikeClose(app);
+    await app.click("about-open");
+    dialog.close();
+    await app.settle();
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a close event with the focus on the body or on the closed sheet still hands it to the trigger", async () => {
+  const app = await startApp();
+  try {
+    const { dialog } = stubDialog(app);
+    await app.click("about-open");
+    dialog.open = false;
+    app.byId("about-title").blur();
+    dialog.fire("close");
+    assert.equal(app.focusedId(), "about-open", "the focus was on the body");
+    await app.click("about-open");
+    assert.equal(app.focusedId(), "about-title");
+    dialog.open = false;
+    dialog.fire("close");
+    assert.equal(app.focusedId(), "about-open", "the focus was still inside the closed sheet");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a close event that arrives while the focus is on another control does not move it", async () => {
+  const app = await startApp();
+  try {
+    const { dialog } = stubDialog(app);
+    await app.click("about-open");
+    dialog.open = false;
+    app.byId("theme-toggle").focus();
+    assert.equal(app.focusedId(), "theme-toggle");
+    dialog.fire("close");
+    assert.equal(app.focusedId(), "theme-toggle");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a backdrop close swallows the second click of a double click; a click that closes nothing arms nothing", async () => {
+  const app = await startApp();
+  const hand = handClock();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    const atOpen = clickListeners(app);
+    dialog.fire("click", { ...OUTSIDE, detail: 1 }); // the tail of the opening gesture: ignored, so not armed
+    assert.equal(calls.close, 0);
+    assert.equal(clickListeners(app), atOpen, "an ignored backdrop click arms nothing");
+    hand.later(OPEN_SETTLED_MS);
+    dialog.fire("click", { ...INSIDE, detail: 1 });
+    assert.equal(clickListeners(app), atOpen, "a click inside the box arms nothing");
+    dialog.fire("click", { ...OUTSIDE, detail: 1 });
+    assert.equal(calls.close, 1);
+    assert.equal(clickListeners(app), atOpen + 1, "the backdrop close arms the one swallower");
+    const second = app.doc.fire("click", swallowEvent(2));
+    assert.deepEqual([second.stopped, second.prevented], [true, true], "the second click never reaches the page");
+  } finally {
+    app.stop();
+    hand.restore();
+  }
+});

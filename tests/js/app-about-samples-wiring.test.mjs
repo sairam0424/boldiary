@@ -599,3 +599,46 @@ test("a pick swallows the second click of a double tap; opening the sheet instal
     app.stop();
   }
 });
+
+// ---- lane R75d: a pick with the close event arriving later, and a denied microphone ----
+
+test("a pick still ends with the focus on the trigger when the close event arrives later", async () => {
+  const app = await startPicker();
+  try {
+    const { dialog } = stubDialog(app);
+    const closeNow = dialog.close;
+    dialog.close = () => {
+      closeNow();
+      app.byId("about-open").focus(); // the browser gives the focus back to the element that opened the sheet
+      queueMicrotask(() => dialog.fire("close"));
+    };
+    await app.click("about-open");
+    await app.click(`about-sample-${TILE_CLIP}`);
+    await app.settle();
+    assert.equal(app.focusedId(), "about-open");
+    assert.equal(app.state(), "listening");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a denied microphone leaves the state mic-blocked, and the picker is still offered there", async () => {
+  const app = await startApp({
+    secure: true,
+    routes: { [`GET ${FIXTURES}`]: { json: LIST }, ...clipRoutes(), "POST /api/extract": EXTRACT, "POST /api/tts": CLIP },
+  });
+  try {
+    globalThis.navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("the user said no", "NotAllowedError"));
+    await app.click("mic-button");
+    await app.settle();
+    assert.equal(app.state(), "mic-blocked", "failTurnStart goes to the state the microphone error maps to");
+    assert.equal(app.visible("error-banner"), true);
+    stubDialog(app);
+    await app.click("about-open");
+    assert.equal(app.visible("about-samples"), true, "the tile works there, so the picker is offered");
+    assert.deepEqual(buttonIds(app), storyButtons(STORY_ORDER));
+  } finally {
+    app.stop();
+  }
+});

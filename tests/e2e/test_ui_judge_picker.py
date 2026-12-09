@@ -52,6 +52,12 @@ SAVE_WAIT_MS = 30_000
 
 OPEN_JS = "document.getElementById('about-sheet').open"
 DETAILS_OPEN_JS = "document.getElementById('about-samples').open"
+# lane R75d (the same counter as tests/e2e/test_ui_judge_about.py): a swallowed click is missing from the list.
+CLICKS_ARM_JS = """() => {
+  window.__clicks = [];
+  document.body.addEventListener('click', (e) => window.__clicks.push(e.detail));
+}"""
+PRESSED_HOUSEHOLD = '#household-list button[aria-pressed="true"]'
 FOCUS_ID_JS = "document.activeElement ? document.activeElement.id : ''"
 SAMPLE_READY_JS = "() => !document.getElementById('sample-button').disabled"
 # Disables the sample button and opens the sheet in ONE task: the page's status poll cannot re-enable it in between.
@@ -220,6 +226,22 @@ def test_picking_a_story_closes_the_sheet_and_the_page_leaves_idle_with_the_samp
         "data-state", "idle", timeout=SAMPLE_WAIT_MS
     )
     expect(page.locator("#sample-pill")).to_be_visible(timeout=SAMPLE_WAIT_MS)
+
+
+def test_a_double_click_on_a_story_does_not_click_what_is_under_it(
+    open_ui: Any, base_url: str, require_stt: None
+) -> None:
+    page = open_ready_page(open_ui, base_url)
+    open_sheet(page)
+    expand_picker(page)
+    page.evaluate(CLICKS_ARM_JS)
+    page.dblclick(f"#about-sample-{STORY_IDS[0]}")
+    wait_closed(page)
+    page.wait_for_timeout(SETTLE_MS)
+    assert page.evaluate("window.__clicks") == [1], (
+        "the second click reached the page under the sheet"
+    )
+    assert page.locator(PRESSED_HOUSEHOLD).count() == 0
 
 
 # ---- with a draft ----

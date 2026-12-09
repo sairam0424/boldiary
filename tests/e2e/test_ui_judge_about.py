@@ -139,6 +139,16 @@ RESULT_COLOURS_JS = r"""() => {
 }"""
 
 
+# lane R75d: a double click is proved by what REACHES the page. The counter listens on the body in the bubble phase;
+# the swallower stops the second click in the capture phase of the document, so a swallowed click is missing here.
+CLICKS_ARM_JS = """() => {
+  window.__clicks = [];
+  document.body.addEventListener('click', (e) => window.__clicks.push(e.detail));
+}"""
+CLICKS_JS = "window.__clicks"
+PRESSED_HOUSEHOLD = '#household-list button[aria-pressed="true"]'
+
+
 def open_page(
     open_ui: Any, base_url: str, width: int, height: int, *, theme: str | None = None
 ) -> Any:
@@ -159,6 +169,17 @@ def open_sheet(page: Page) -> None:
 
 def wait_closed(page: Page) -> None:
     page.wait_for_function(f"!({OPEN_JS})")
+
+
+def arm_click_counter(page: Page) -> None:
+    page.evaluate(CLICKS_ARM_JS)
+
+
+def settled_clicks(page: Page) -> list[int]:
+    """Waits for the sheet to close and the swallow window to pass, then returns the `detail` of every click seen."""
+    wait_closed(page)
+    page.wait_for_timeout(SETTLE_MS)
+    return page.evaluate(CLICKS_JS)
 
 
 def probe_evidence(
@@ -431,6 +452,9 @@ def test_a_danger_draft_that_arrives_while_the_sheet_is_open_closes_it_and_the_b
     wait_closed(page)
     expect(page.locator("#danger-banner")).to_be_visible(timeout=DRAFT_WAIT_MS)
     page.wait_for_timeout(SETTLE_MS)
+    assert page.evaluate(FOCUS_ID_JS) == "record-heading", (
+        "the focus is on the new record, not handed back to the About trigger by the late close event"
+    )
     seen = page.evaluate(BANNER_HIT_JS)
     assert seen["modal"] is False, "no modal sheet is left over the banner"
     assert seen["hidden"] is False
@@ -458,9 +482,28 @@ def test_a_double_click_on_the_close_button_does_not_click_what_is_under_it(
 ) -> None:
     page = open_page(open_ui, base_url, *LAPTOP).page
     open_sheet(page)
+    arm_click_counter(page)
     page.dblclick("#about-close")
-    wait_closed(page)
-    page.wait_for_timeout(SETTLE_MS)
+    assert settled_clicks(page) == [1], (
+        "the second click of the double click reached the page under the sheet"
+    )
+    assert page.locator(PRESSED_HOUSEHOLD).count() == 0
+    expect(page.locator("#status")).to_have_attribute("data-state", "idle")
+
+
+def test_a_double_click_on_the_backdrop_does_not_click_what_is_under_it(
+    open_ui: Any, base_url: str
+) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    open_sheet(page)
+    page.wait_for_timeout(OPEN_SETTLE_MS)  # the first click must be one that closes the sheet
+    rect = page.evaluate(RECT_JS)
+    arm_click_counter(page)
+    page.mouse.dblclick(rect["left"] / 2, rect["top"] + rect["height"] / 2)
+    assert settled_clicks(page) == [1], (
+        "the second click of the double click reached the page under the sheet"
+    )
+    assert page.locator(PRESSED_HOUSEHOLD).count() == 0
     expect(page.locator("#status")).to_have_attribute("data-state", "idle")
 
 

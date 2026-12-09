@@ -257,8 +257,9 @@ function renderDraft() {
     onFixNumber: onOpenNumericFix,
   });
   ui.renderDanger(draft.danger, model.t);
-  // A draft behind the open About sheet would put the red banner under the dimmed backdrop: the sheet closes.
-  if ($("about-sheet").open) closeSheet($("about-sheet"));
+  // A draft behind the open About sheet would put the red banner under the dimmed backdrop: the sheet closes, and
+  // the focus is not handed to the trigger (makeDraft puts it on the new record next).
+  dismissSheet($("about-sheet"));
 }
 
 async function refreshLists() {
@@ -617,15 +618,26 @@ function onAboutClose() {
 }
 
 function onAboutClick(event) {
-  onBackdropClick(event, $("about-sheet"));
+  // The second click of a double click on the backdrop would land on the page under the pointer.
+  if (onBackdropClick(event, $("about-sheet"))) swallowDoubleClicks(document);
 }
 
 function onAboutPointerDown(event) {
   onSheetPointerDown(event, $("about-sheet"));
 }
 
+// Closes an open sheet WITHOUT handing the focus to the trigger: a draft closes it while the page puts the focus
+// on the new record, and the browser's own focus restore must not be followed by the page's.
+function dismissSheet(dialog) {
+  if (dialog.open) dialog.close();
+}
+
+// The `close` event is a task of its own: after a draft closed the sheet the focus is on the new record by now, and
+// it stays there. The trigger gets the focus only when nothing else holds it: nothing, the body, or the sheet itself.
 function onAboutClosed() {
-  onSheetClosed($("about-open"));
+  const held = document.activeElement;
+  const sheet = $("about-sheet");
+  if (!held || held === document.body || held === sheet || sheet.contains(held)) onSheetClosed($("about-open"));
 }
 
 // Sends the one test request (modules/send-probe.js) and says what the browser's own policy did to it.
