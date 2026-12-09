@@ -9,14 +9,14 @@ look as they did. It runs in the light and the dark theme.
 It was written in a silent lane (no browser at all): it was collected, not run. It uses no microphone, no sample
 voice and no sound. The probe chips are made here, in the page, with the same class and `data-kind` that ui.js
 writes (textContent and dataset only, so the strict policy is not touched); the real chips of the household
-list are read as they come. The name sorts after `test_ui_contract.py` for the reason in the neighbours: the
+list are read as they come and judged against the roster household by household
+(never by counting chips: an earlier test may have saved a visit on the shared server). The name sorts after `test_ui_contract.py` for the reason in the neighbours: the
 session browser that `open_ui` starts keeps Playwright's event loop alive, and an `open_app` test after it fails.
 """
 
 from __future__ import annotations
 
 import json
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -29,16 +29,16 @@ pytestmark = pytest.mark.e2e
 
 REPO = Path(__file__).resolve().parents[2]
 HI = json.loads((REPO / "app/static/i18n/hi.json").read_text(encoding="utf-8"))
-# The demo roster: a household with a `due` day count gets a date chip, a negative count is overdue.
-ROSTER_DAYS = [
-    row["due"]
+# The demo roster by household id: a household with a `due` day count gets a date chip (unless a visit was saved
+# for it), a negative count is overdue.
+ROSTER_DUE = {
+    row["id"]: row["due"]
     for row in json.loads(
         (REPO / "app/domain/data/beneficiaries.json").read_text(encoding="utf-8")
     )["households"]
     if row.get("due") is not None
-]
-OVERDUE_HOUSEHOLDS = sum(1 for days in ROSTER_DAYS if days < 0)
-DUE_HOUSEHOLDS = len(ROSTER_DAYS) - OVERDUE_HOUSEHOLDS
+}
+SAVED_KINDS = ("done", "danger")  # the chips of a household that has a visit saved today
 SETTLE_MS = 500
 MOVED_PX = 0.5
 LABEL_FLOOR = 4.5
@@ -103,10 +103,10 @@ PROBE_JS = """(words) => {
   }
   return found;
 }"""
-# The chips the household list drew itself (none of the probes): the kind ui.js wrote, the words, the colours.
-REAL_JS = """() => Array.from(document.querySelectorAll('#household-list .chip:not([data-probe])')).map((chip) => {
+# The chips the household list drew itself (none of the probes): the household, the kind ui.js wrote, the words, the colours.
+REAL_JS = """() => Array.from(document.querySelectorAll('#household-list li[data-id] .chip:not([data-probe])')).map((chip) => {
   const s = getComputedStyle(chip);
-  return { kind: chip.dataset.kind, text: chip.textContent, colours: [s.borderTopColor, s.backgroundColor, s.color] };
+  return { id: chip.closest('li[data-id]').dataset.id, kind: chip.dataset.kind, text: chip.textContent, colours: [s.borderTopColor, s.backgroundColor, s.color] };
 })"""
 
 
@@ -187,26 +187,36 @@ def test_the_done_and_the_danger_chip_look_as_they_did_and_the_sheet_is_what_cal
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_the_chips_the_household_list_drew_follow_their_kind(open_ui, base_url, theme):
+    """Each household's chip is judged against the roster's own `due` count, whatever the store holds.
+
+    The test runs on the session server that earlier tests have written visits to, so it never counts chips:
+    a household whose chip is `done` or `danger` has a saved visit and is skipped (those two kinds are checked
+    below by their colours alone); every other household must wear one date chip, `overdue` and amber with the
+    words of `due.overdue` when its roster day count is negative, `due` and calm otherwise.
+    """
     page = open_page(open_ui, base_url, 1280, 720, theme)
     palette = tokens(page)
     real = page.evaluate(REAL_JS)
-    # The kind is read back from the chip itself below, so it must also be checked against what the roster
-    # says and against the words on the chip, or a ui.js that stops tagging the overdue chip would pass.
-    assert real, "the household list drew no chip"
-    kinds = Counter(chip["kind"] for chip in real)
-    assert set(kinds) >= {"due", "overdue"}, kinds
-    assert kinds["overdue"] == OVERDUE_HOUSEHOLDS, kinds
-    assert kinds["due"] == DUE_HOUSEHOLDS, kinds
-    late = [chip for chip in real if chip["text"].strip() == HI["due.overdue"]]
-    assert len(late) == OVERDUE_HOUSEHOLDS, real
-    for chip in late:
-        assert chip["kind"] == "overdue", chip
-        assert chip["colours"] == colours_of(palette, AMBER), chip
-    others = [chip for chip in real if chip not in late]
-    assert others, real
-    for chip in others:
-        assert chip["kind"] == "due", chip
-        assert chip["colours"] == colours_of(palette, CALM), chip
+    assert real, "at least one household drew a chip"
+    by_household: dict[str, list[dict[str, Any]]] = {}
+    for chip in real:
+        by_household.setdefault(chip["id"], []).append(chip)
+    for household, chips in by_household.items():
+        if any(chip["kind"] in SAVED_KINDS for chip in chips):
+            continue  # a visit saved by an earlier test: the roster's date no longer shows
+        assert household in ROSTER_DUE, (
+            f"{household} drew a date chip but has no `due` in the roster"
+        )
+        assert len(chips) == 1, (household, chips)
+        (chip,) = chips
+        if ROSTER_DUE[household] < 0:
+            assert chip["kind"] == "overdue", (household, ROSTER_DUE[household], chip)
+            assert chip["text"].strip() == HI["due.overdue"], (household, chip)
+            assert chip["colours"] == colours_of(palette, AMBER), (household, chip)
+        else:
+            assert chip["kind"] == "due", (household, ROSTER_DUE[household], chip)
+            assert chip["text"].strip() != HI["due.overdue"], (household, chip)
+            assert chip["colours"] == colours_of(palette, CALM), (household, chip)
     want = {
         "due": colours_of(palette, CALM),
         "overdue": colours_of(palette, AMBER),

@@ -291,16 +291,19 @@ def test_the_three_rows_carry_the_existing_hindi_each_with_an_english_gloss(
 
 
 def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_test_host(
-    open_ui: Any, base_url: str, record_property: Any
+    open_ui: Any, base_url: str
 ) -> None:
-    """The probe's attempt is evidenced tolerantly: at least one of three independent places must show it.
+    """The probe's attempt is evidenced from the browser's side: a request event or a console message.
 
-    The places are a non-local `request` or `requestfailed` event, a console message naming the probe host or
-    'Content Security Policy' or 'ERR_BLOCKED_BY_CSP', and the result line saying blocked. What Chromium emits for a
-    fetch that the page's own `connect-src` refuses is unverified (it may refuse before the network layer and send no
-    request event at all), so no single path is demanded here. The first muted batch records which of the three
-    paths Chromium really takes (the test stores them as the `probe_evidence_paths` property and prints them in a
-    failure message); the rule is then tightened to the paths that were seen. Every other pin is kept: every
+    The places where it can show up are a non-local `request` or `requestfailed` event, a console message naming
+    the probe host or 'Content Security Policy' or 'ERR_BLOCKED_BY_CSP', and the result line saying blocked. The
+    result line is the page's own claim, not evidence of what the browser did: it is printed, but only the first two
+    count, and at least one of them is required. What Chromium emits for a fetch that the page's own `connect-src`
+    refuses is unverified (it may refuse before the network layer and send no request event at all), so no single
+    browser-side path is demanded here. The first muted batch records which paths Chromium really takes: the test
+    prints one `probe_evidence_paths {...}` line (run the file with `-rP`, because pytest hides the output of a
+    passing test) and the operator copies it into RESULTS.md; the rule is then tightened to the paths that were
+    seen. Every other pin is kept: every
     non-local request that does appear goes to the probe host only, one to three console errors each naming the host
     or the policy, no page error, no response from that host, and the blocked line text.
     """
@@ -334,8 +337,8 @@ def test_the_probe_shows_the_blocked_line_and_every_request_it_sends_names_the_t
     seen = probe_evidence(
         outbound, console_messages, line, page.locator("#about-result").get_attribute("data-kind")
     )
-    record_property("probe_evidence_paths", json.dumps(seen))
-    assert any(seen.values()), f"the probe left no trace in any of the three places: {seen}"
+    print(f"probe_evidence_paths {json.dumps(seen)}")
+    assert seen["request-event"] or seen["console-message"], seen
     hosts = {urlsplit(url).hostname for url in outbound}
     assert hosts <= {PROBE_HOST}, f"a request went to another host: {sorted(map(str, hosts))}"
     recorded = {urlsplit(url).hostname for url in ui.external}

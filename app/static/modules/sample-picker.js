@@ -3,7 +3,7 @@
 // {id, label_hi, label_en} entries. No page access, no network, no other modules: the wiring lives elsewhere.
 //
 // The three stories, in the order a judge should try them: the full story with the danger banner, a normal
-// visit (the banner stays away, so the page does not cry wolf) and a negation. They sit in ONE constant, so
+// visit (the banner is not expected for this clip) and a negation. They sit in ONE constant, so
 // the muted batch can drop or swap a clip without touching any logic. A clip may stay only if, run once
 // through the real engine, its draft matches its label; `danger_bp` is the spare danger clip if the Laxmi
 // result differs on the day.
