@@ -362,6 +362,7 @@ function bindEvents() {
 
 const showNetwork = () => {
   $("net-banner").hidden = navigator.onLine !== false;
+  $("offline-ok").hidden = navigator.onLine !== false; // the pill is evidence only while the browser says offline
 };
 
 function onSelectHousehold(id) {
