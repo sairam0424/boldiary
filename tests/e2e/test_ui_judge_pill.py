@@ -7,17 +7,28 @@ notice, on the `offline` and `online` events of the window. Checked on a laptop 
 browser's own switch (`context.set_offline`): hidden online, drawn offline with its words, hidden again when the
 line is back, and again on a second round trip. The sizes run from 1280x720 down to 320x568 and take in the
 widths where the pill wraps or is borderline (600x900, 853x480, 360x640): drawn, it lies inside the window
-width, overlaps no other chip of the strip and, from 853 px wide, shares the row of the chip before it (an
-estimate from CSS arithmetic, to be measured in batch 1; the ledger has it).
+width, overlaps no other chip of the strip and, when the chips fit one row by their measured widths, shares the
+row of the chip before it. No size lies between 600 and 853 px wide: that band is not sampled, the decision
+from the measured widths (below) is what stands for it.
 
 The pill's own growth is measured too, once per size: the position list and the bottom of `#status-pills` are
 read online (pill hidden) and offline (pill shown) and `offline_shift_failures` of tests/helpers/ui_geometry.py
 judges them. Before the strip or inside it nothing moves more than 1 px; after the strip the blocks go down by
 0 to G + 1 px and sideways by 1 px at most; G, the growth of the strip, is at most one chip row
 (`PILL_ROW_MAX_PX`, 44 px, an UNMEASURED conservative estimate: the first muted batch measures it) at every
-width and at most 1 px from 853 px wide. G is recorded as the `offline_pill_growth` property of each case and
-named in every failure message, so the report of a green run can show it. The three tests of the offline NOTICE
-(idle_fit, phone_header, notice_clear) hold this pill shown in both snapshots and keep the strict 1 px rule.
+width and at most 1 px when the chips share one row.
+
+Whether they share one row is MEASURED, not read off the viewport: `ONE_ROW_JS` adds the widths of the drawn
+chips and the gaps between them and compares the sum with the width of the strip. The status chip says "not
+available" when the app has no speech engine (the fixture app has none unless BOLDIARY_URL is set) and is then
+about 300 px wide, so a fixed width such as 853 px could turn the test red for the status text and not for the
+pill. The viewport rule (`ONE_ROW_FROM_PX`) is printed next to the measure for comparison and judges nothing.
+
+The numbers reach a report only if pytest shows the output of passing cases: a muted batch runs this file with
+`-rP` (or `-s`) and reads two lines per case, `offline_pill_growth <w>x<h> G=<px>` and
+`offline_pill_chips <w>x<h> one_row=... widths=[...] gap=... client=...`. G and the cap are in every failure
+message too. The three tests of the offline NOTICE (idle_fit, phone_header, notice_clear) hold this pill shown
+in both snapshots, keep it in their position lists and keep the strict 1 px rule.
 
 Typed flow not needed, no speech engine, no saved visit and no date: nothing here depends on leftover data.
 
@@ -36,6 +47,8 @@ from playwright.sync_api import Page, expect
 
 from tests.helpers.ui_geometry import (
     BELOW_PILLS_JS,
+    ONE_ROW_FROM_PX,
+    ONE_ROW_JS,
     PILL_ROW_MAX_PX,
     PILLS_BOTTOM_JS,
     offline_shift_failures,
@@ -55,9 +68,6 @@ SIZES = [
     pytest.param(320, 568, id="320x568"),
 ]
 SETTLE_MS = 300
-# From this width the three chips are expected to fit one row: an estimate from CSS arithmetic, to be measured
-# in batch 1 (the first muted batch).
-SHARED_ROW_FROM_PX = 853
 SAME_ROW_PX = 1.0
 OVERLAP_SLACK_PX = 0.5
 PILL = "#offline-ok"
@@ -103,15 +113,16 @@ def overlaps(a: dict[str, Any], b: dict[str, Any]) -> bool:
     )
 
 
-def assert_placed(found: dict[str, Any], width: int) -> None:
-    """The drawn pill is inside the window width, on no other chip and, from 853 px, on the previous row."""
+def assert_placed(found: dict[str, Any], width: int, one_row: bool) -> None:
+    """The drawn pill is inside the window width, on no other chip and, when the chips fit one row by their
+    measured widths, on the row of the previous chip."""
     pill, window = found["pill"], found["viewport"]
     assert pill["left"] >= 0 and pill["right"] <= window, (width, window, pill)
     for other in found["others"]:
         assert not overlaps(pill, other), (width, pill, other)
     previous = found["previous"]
     assert previous and previous["id"] == "status" and previous["width"] > 0, previous
-    if width >= SHARED_ROW_FROM_PX:
+    if one_row:
         assert abs(pill["top"] - previous["top"]) <= SAME_ROW_PX, (width, pill, previous)
 
 
@@ -122,6 +133,18 @@ def open_page(open_ui, base_url: str, width: int, height: int) -> Page:
     page.wait_for_function("document.body.dataset.state !== 'booting'")
     page.wait_for_timeout(300)
     return page
+
+
+def measure_chips(page: Page, width: int, height: int) -> dict[str, Any]:
+    """Do the drawn chips of the strip fit one row by their widths? Prints the numbers (see the docstring)."""
+    chips: dict[str, Any] = page.evaluate(ONE_ROW_JS)
+    widths = [round(chip_width, 1) for chip_width in chips["widths"]]
+    print(
+        f"offline_pill_chips {width}x{height} one_row={chips['one_row']} widths={widths}"
+        f" gap={chips['gap']:.1f} client={chips['client']}"
+        f" viewport_rule_one_row={width >= ONE_ROW_FROM_PX}"
+    )
+    return chips
 
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
@@ -154,7 +177,8 @@ def test_the_pill_is_drawn_with_its_words_while_the_line_is_offline(
     assert box and box["width"] > 0 and box["height"] > 0, box
     expect(page.locator(NOTICE)).to_be_visible()
     page.wait_for_timeout(SETTLE_MS)
-    assert_placed(page.evaluate(PLACE_JS), width)
+    found = page.evaluate(PLACE_JS)
+    assert_placed(found, width, measure_chips(page, width, height)["one_row"])
     page.context.set_offline(False)
 
 
@@ -174,7 +198,7 @@ def test_the_pill_is_hidden_again_when_the_line_comes_back(open_ui, base_url, wi
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_the_pills_own_row_is_capped_and_only_what_follows_the_strip_moves_for_it(
-    open_ui, base_url, width, height, record_property
+    open_ui, base_url, width, height
 ):
     page = open_page(open_ui, base_url, width, height)
     pill = page.locator(PILL)
@@ -186,15 +210,20 @@ def test_the_pills_own_row_is_capped_and_only_what_follows_the_strip_moves_for_i
     page.wait_for_timeout(SETTLE_MS)
     after = page.evaluate(POSITIONS_JS)
     growth = page.evaluate(PILLS_BOTTOM_JS) - bottom_before  # G
+    chips = measure_chips(page, width, height)  # offline, pill shown, strip settled
     page.context.set_offline(False)
-    record_property("offline_pill_growth", growth)
+    print(f"offline_pill_growth {width}x{height} G={growth:.1f}")
     assert [row[0] for row in before] == [row[0] for row in after]
     moves = [
         (was[0], now[2] - was[2], now[1] - was[1], was[3])
         for was, now in zip(before, after, strict=True)
     ]
-    failures = offline_shift_failures(moves, growth, width, max_growth=PILL_ROW_MAX_PX)
+    failures = offline_shift_failures(
+        moves, growth, width, max_growth=PILL_ROW_MAX_PX, one_row=chips["one_row"]
+    )
     assert failures == [], (
         f"{width}x{height}: the pill moved more than its own row: G = {growth:.1f} px"
-        f" (cap {PILL_ROW_MAX_PX} px, and 1 px from {SHARED_ROW_FROM_PX} px wide): {failures}"
+        f" (cap {PILL_ROW_MAX_PX} px; one row = {chips['one_row']} from the chip widths {chips['widths']}"
+        f" and gap {chips['gap']} in {chips['client']} px, the viewport rule says"
+        f" {width >= ONE_ROW_FROM_PX}): {failures}"
     )

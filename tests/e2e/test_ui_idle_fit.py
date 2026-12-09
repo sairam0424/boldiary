@@ -47,11 +47,11 @@ PAGE_JS = """() => {
            scrollWidth: document.documentElement.scrollWidth, windowWidth: innerWidth,
            title: box('#topbar h1'), card: box('#workbench'), lines };
 }"""
-# The top and left of every element but the offline notice and the offline pill (held shown in both
-# snapshots, its own appearance is tested in test_ui_judge_pill.py), to compare before and after the
-# notice shows.
+# The top and left of every element but the offline notice, to compare before and after the notice shows. The
+# offline pill is in the list: it is held shown in both snapshots, so it may not move by more than 1 px either
+# (its own appearance, the row it may add to the strip, is tested in test_ui_judge_pill.py).
 POSITIONS_JS = """() => [...document.querySelectorAll('body *')]
-  .filter((element) => !element.closest('#net-banner') && !element.closest('#offline-ok'))
+  .filter((element) => !element.closest('#net-banner'))
   .map((element) => { const b = element.getBoundingClientRect(); return [element.id || element.localName, b.top, b.left]; })"""
 SHADOWS_JS = """(selector) => {
   const text = getComputedStyle(document.querySelector(selector), '::before').boxShadow;

@@ -55,7 +55,9 @@ PARTS_JS = """() => {
   return { title: box(title), next: box(next), nextId: next.id, haloTop: orb === null ? null : orb - HALO_ABOVE_ORB,
            notice: notice.hidden ? null : box(notice), windowHeight: innerHeight };
 }""".replace("HALO_ABOVE_ORB", str(HALO_ABOVE_ORB_PX))
-POSITIONS_JS = """() => [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && !el.closest('#offline-ok') && el.getClientRects().length > 0)
+# The top and left of every drawn element but the offline notice. The offline pill is in the list: it is held
+# shown in both snapshots, so it may not move by more than 1 px either.
+POSITIONS_JS = """() => [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && el.getClientRects().length > 0)
   .map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.localName, r.top, r.left]; })"""
 PLACES_JS = """() => ({ mute: document.getElementById('mute-toggle').parentElement.id,
   sample: document.getElementById('sample-button').parentElement.id,

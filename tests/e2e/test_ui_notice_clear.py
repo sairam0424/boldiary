@@ -62,13 +62,12 @@ COVERED_WORDS_JS = """() => {
   }
   return hits;
 }""".replace("OVERLAP", str(OVERLAP_PX))
-# Where every element outside the notice and the offline pill is (the pill is held shown in both
-# snapshots), so the same call before and after shows what moved.
+# Where every drawn element outside the notice is, the offline pill included (it is held shown in both
+# snapshots, so it may not move by more than 1 px either), so the same call before and after shows what moved.
 POSITIONS_JS = """() => {
   const notice = document.getElementById('net-banner');
-  const pill = document.getElementById('offline-ok');
   return [...document.body.querySelectorAll('*')].map((el) => {
-    if (notice.contains(el) || pill.contains(el) || el.getClientRects().length === 0) return null;
+    if (notice.contains(el) || el.getClientRects().length === 0) return null;
     const r = el.getBoundingClientRect();
     return [r.left, r.top];
   });

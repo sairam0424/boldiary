@@ -1,6 +1,7 @@
-// The two page-side strings of tests/helpers/ui_geometry.py that the browser test of the offline pill relies on.
+// The three page-side strings of tests/helpers/ui_geometry.py that the browser test of the offline pill relies on.
 // BELOW_PILLS_JS says whether an element is after the status strip and outside it; PILLS_BOTTOM_JS reads the
-// bottom edge of the strip. No browser is needed to pin them: the strings are read from the Python source as
+// bottom edge of the strip; ONE_ROW_JS says whether the drawn chips of the strip fit one row by their measured
+// widths. No browser is needed to pin them: the strings are read from the Python source as
 // text and run here against stub nodes, so a slip in them (a wrong operator, a dropped `contains`, the wrong
 // direction) turns this file red before a muted batch ever runs the browser test.
 import assert from "node:assert/strict";
@@ -59,9 +60,12 @@ function pythonString(name) {
 }
 
 class StubElement {
-  constructor(id, bottom = 0) {
+  constructor(id, bottom = 0, width = 100, height = 20) {
     this.id = id;
     this.bottom = bottom;
+    this.width = width;
+    this.height = height;
+    this.clientWidth = width;
     this.parent = null;
     this.order = -1;
     this.children = [];
@@ -86,7 +90,7 @@ class StubElement {
   }
 
   getBoundingClientRect() {
-    return { top: this.bottom - 20, bottom: this.bottom, left: 0, right: 100 };
+    return { top: this.bottom - 20, bottom: this.bottom, left: 0, right: 100, width: this.width, height: this.height };
   }
 }
 
@@ -194,4 +198,76 @@ test("PILLS_BOTTOM_JS returns the bottom edge of the strip and of nothing else",
   const offline = buildPage(356.5);
   assert.equal(pillsBottom(offline), 356.5);
   assert.equal(pillsBottom(offline) - pillsBottom(online), 44);
+});
+
+// A strip holding the given chips, [id, width] in DOM order: a chip of width 0 is not drawn (display none, no
+// box). The strip is `client` px wide inside and the computed column gap is `gap`.
+function buildStrip(chips, { client, gap = "8px" }) {
+  const strip = new StubElement("status-pills", 300, client);
+  for (const [id, width] of chips) strip.append(new StubElement(id, 300, width, width > 0 ? 26 : 0));
+  const asked = [];
+  const document = {
+    getElementById(id) {
+      asked.push(id);
+      return id === "status-pills" ? strip : null;
+    },
+  };
+  const getComputedStyle = (element) => ({ columnGap: element === strip ? gap : "normal" });
+  return { document, getComputedStyle, asked };
+}
+
+function oneRow(page) {
+  const make = new Function("document", "getComputedStyle", `return (${pythonString("ONE_ROW_JS")});`);
+  return make(page.document, page.getComputedStyle)();
+}
+
+test("ONE_ROW_JS is page-side code that reads the strip, the boxes of its chips, the gap and the width", () => {
+  const source = pythonString("ONE_ROW_JS");
+  assert.match(source, /status-pills/);
+  assert.match(source, /getBoundingClientRect/);
+  assert.match(source, /columnGap/);
+  assert.match(source, /clientWidth/);
+});
+
+test("three chips and their two gaps that fit the strip are one row, and the answer carries the numbers", () => {
+  const page = buildStrip([["demo-chip", 239.1], ["status", 145], ["offline-ok", 199]], { client: 700 });
+  assert.deepEqual(oneRow(page), { one_row: true, widths: [239.1, 145, 199], gap: 8, client: 700 });
+  assert.deepEqual(page.asked, ["status-pills"]);
+});
+
+test("a status chip of about 300 px (an app with no speech engine) makes the same strip two rows", () => {
+  const page = buildStrip([["demo-chip", 239.1], ["status", 300], ["offline-ok", 199]], { client: 700 });
+  const found = oneRow(page);
+  assert.equal(found.one_row, false);
+  assert.deepEqual(found.widths, [239.1, 300, 199]);
+});
+
+test("the strip is one row exactly when the chips and their gaps fit its width", () => {
+  const chips = [["demo-chip", 300], ["status", 200], ["offline-ok", 200]]; // 700 + 2 * 8 = 716
+  assert.equal(oneRow(buildStrip(chips, { client: 716 })).one_row, true);
+  assert.equal(oneRow(buildStrip(chips, { client: 715.5 })).one_row, false);
+  assert.equal(oneRow(buildStrip(chips, { client: 800 })).one_row, true);
+});
+
+test("a chip that is not drawn is neither counted nor given a gap", () => {
+  const chips = [["demo-chip", 300], ["status", 300], ["offline-ok", 0]]; // the pill is hidden: 600 + 1 gap
+  const found = oneRow(buildStrip(chips, { client: 608 }));
+  assert.deepEqual(found.widths, [300, 300]);
+  assert.equal(found.one_row, true);
+  assert.equal(oneRow(buildStrip(chips, { client: 607 })).one_row, false);
+});
+
+test("one drawn chip has no gap", () => {
+  const found = oneRow(buildStrip([["status", 300]], { client: 300 }));
+  assert.equal(found.one_row, true);
+  assert.equal(oneRow(buildStrip([["status", 300]], { client: 299 })).one_row, false);
+});
+
+test("the gap is the computed column gap of the strip, and 'normal' is no gap", () => {
+  const chips = [["demo-chip", 300], ["status", 300]];
+  assert.equal(oneRow(buildStrip(chips, { client: 620, gap: "20px" })).one_row, true);
+  assert.equal(oneRow(buildStrip(chips, { client: 619, gap: "20px" })).one_row, false);
+  const none = oneRow(buildStrip(chips, { client: 600, gap: "normal" }));
+  assert.equal(none.gap, 0);
+  assert.equal(none.one_row, true);
 });

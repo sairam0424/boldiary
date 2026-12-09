@@ -13,8 +13,9 @@ shift would be seen here:
   G is how far the bottom edge of `#status-pills` moved;
 - G itself is at most `PILL_ROW_MAX_PX` (one chip row) at every width, `max_growth` being the argument that
   carries the cap;
-- from 853 px wide the three chips are expected to share one row: G is at most 1 px and the old rule (1 px,
-  every element, both ways) applies unchanged;
+- when the three chips share one row, G is at most 1 px and the old rule (1 px, every element, both ways)
+  applies unchanged. Whether they do is MEASURED on the page (`ONE_ROW_JS`) and passed as `one_row`; a caller
+  that passes `None` (the default) gets the viewport rule: one row from 853 px wide;
 - a failure names the element and G.
 
 The one-row height of 44 px and the 853 px width are estimates from CSS arithmetic, to be measured in batch 1
@@ -22,6 +23,8 @@ The one-row height of 44 px and the 853 px width are estimates from CSS arithmet
 """
 
 from __future__ import annotations
+
+import inspect
 
 import pytest
 
@@ -203,3 +206,100 @@ def test_the_cap_is_an_argument_and_defaults_to_one_row() -> None:
     assert len(offline_shift_failures([], ROW_PX + 0.5, PHONE_PX)) == 1
     # a higher cap is only there when the caller names it
     assert offline_shift_failures([], 2 * ROW_PX, PHONE_PX, max_growth=2 * ROW_PX) == []
+
+
+# ---- the one-row decision from measured widths (lane NB1f) ----
+#
+# `one_row` is whether the chips of `#status-pills` fit one row by their MEASURED widths. The status chip says
+# "speech engine not available" when the app has no engine (the e2e fixture app has none unless BOLDIARY_URL is
+# set), about 300 px, so the three chips can need two rows at a width where the viewport rule of 853 px expects
+# one. A caller that measured passes the result; `None` keeps the viewport rule.
+SHARED_WIDTHS = [320, 390, 852, 853, 1280, 1440]
+TWO_ROWS_PX = 34.0  # a chip row and its gap, the growth of a measured two-row strip in these cases
+
+
+def test_one_row_is_an_optional_argument_and_none_is_its_default() -> None:
+    assert inspect.signature(offline_shift_failures).parameters["one_row"].default is None
+
+
+@pytest.mark.parametrize("width", SHARED_WIDTHS)
+def test_a_measured_one_row_fails_a_strip_that_grew_by_a_row_at_any_width(width: int) -> None:
+    failures = offline_shift_failures([], 40.0, width, one_row=True)
+    assert len(failures) == 1, failures
+    assert "#status-pills" in failures[0] and "G = 40.0" in failures[0]
+
+
+@pytest.mark.parametrize("width", SHARED_WIDTHS)
+def test_a_measured_one_row_gives_every_block_the_old_one_pixel_rule_at_any_width(
+    width: int,
+) -> None:
+    assert (
+        offline_shift_failures([("engine-status", 0.0, 1.0, True)], 1.0, width, one_row=True) == []
+    )
+    assert (
+        offline_shift_failures([("engine-status", 0.0, 2.0, True)], 1.0, width, one_row=True) != []
+    )
+    assert (
+        offline_shift_failures([("engine-status", 0.0, 34.0, True)], 1.0, width, one_row=True) != []
+    )
+    assert offline_shift_failures([], 0.0, width, one_row=True) == []
+
+
+@pytest.mark.parametrize("width", SHARED_WIDTHS)
+def test_a_measured_two_rows_let_the_blocks_below_follow_the_strip_at_any_width(width: int) -> None:
+    moves = [
+        ("engine-status", 0.0, TWO_ROWS_PX, True),
+        ("honesty", 0.0, TWO_ROWS_PX + 1.0, True),
+        ("saved-list", 0.0, 0.0, False),
+    ]
+    assert offline_shift_failures(moves, TWO_ROWS_PX, width, one_row=False) == []
+
+
+@pytest.mark.parametrize("width", SHARED_WIDTHS)
+def test_a_measured_two_rows_keep_the_cap_and_the_rule_for_what_is_before_the_strip(
+    width: int,
+) -> None:
+    over = PILL_ROW_MAX_PX + 0.5
+    assert len(offline_shift_failures([], over, width, one_row=False)) == 1
+    assert offline_shift_failures([], float(PILL_ROW_MAX_PX), width, one_row=False) == []
+    before = [("topbar", 0.0, TWO_ROWS_PX, False)]
+    assert len(offline_shift_failures(before, TWO_ROWS_PX, width, one_row=False)) == 1
+    below_by_two = [("engine-status", 0.0, TWO_ROWS_PX + 2.0, True)]
+    assert len(offline_shift_failures(below_by_two, TWO_ROWS_PX, width, one_row=False)) == 1
+    below_by_one = [("engine-status", 0.0, TWO_ROWS_PX + 1.0, True)]
+    assert offline_shift_failures(below_by_one, TWO_ROWS_PX, width, one_row=False) == []
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize(
+    ("growth", "dy"),
+    [(0.0, 0.0), (1.0, 1.0), (34.0, 34.0), (34.0, 36.0), (44.0, 44.0), (50.0, 0.0)],
+)
+def test_none_keeps_the_viewport_rule_and_leaving_the_argument_out_is_none(
+    width: int, growth: float, dy: float
+) -> None:
+    moves = [("engine-status", 0.0, dy, True), ("topbar", 0.0, 0.0, False)]
+    omitted = offline_shift_failures(moves, growth, width)
+    assert len(offline_shift_failures(moves, growth, width, one_row=None)) == len(omitted)
+    by_viewport = offline_shift_failures(moves, growth, width, one_row=width >= ONE_ROW_FROM_PX)
+    assert len(by_viewport) == len(omitted)
+
+
+def test_none_expects_one_row_from_853_px_and_the_measure_overrides_it_both_ways() -> None:
+    moves = [("engine-status", 0.0, TWO_ROWS_PX, True)]
+    assert offline_shift_failures(moves, TWO_ROWS_PX, ONE_ROW_FROM_PX - 1, one_row=None) == []
+    assert offline_shift_failures(moves, TWO_ROWS_PX, ONE_ROW_FROM_PX, one_row=None) != []
+    # measured two rows at a width where the viewport rule expects one: no failure
+    assert offline_shift_failures(moves, TWO_ROWS_PX, ONE_ROW_FROM_PX, one_row=False) == []
+    assert offline_shift_failures(moves, TWO_ROWS_PX, 1280, one_row=False) == []
+    # measured one row at a width where the viewport rule expects two: a grown strip fails
+    assert offline_shift_failures(moves, TWO_ROWS_PX, ONE_ROW_FROM_PX - 1, one_row=True) != []
+    assert offline_shift_failures(moves, TWO_ROWS_PX, 320, one_row=True) != []
+
+
+def test_a_failure_says_whether_one_row_was_measured_or_expected_from_the_viewport() -> None:
+    measured = offline_shift_failures([], 40.0, PHONE_PX, one_row=True)
+    expected = offline_shift_failures([], 40.0, DEMO_PX)
+    assert len(measured) == 1 and len(expected) == 1
+    assert "measured" in measured[0] and "measured" not in expected[0]
+    assert str(ONE_ROW_FROM_PX) in expected[0]
