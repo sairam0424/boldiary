@@ -1,6 +1,13 @@
 // BolDiary page controller. One immutable `model`, replaced on every change; the server is stateless
 // and the browser holds the draft (C4). A draft is read back aloud, then confirmed or corrected by
 // voice, by a sample clip, by typing or by the buttons.
+import {
+  closeSheet,
+  onBackdropClick,
+  onSheetClosed,
+  openSheet,
+  setResult,
+} from "./modules/about-sheet.js";
 import { ApiError, createApi } from "./modules/api.js";
 import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
@@ -18,6 +25,7 @@ import {
 } from "./modules/readback-state.js";
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { flashSavedVisit } from "./modules/saved-flash.js";
+import { probeSend } from "./modules/send-probe.js";
 import { statusKey } from "./modules/status-line.js";
 import { bindThemeToggle, storageOf } from "./modules/theme.js";
 import { TurnGate } from "./modules/turn-gate.js";
@@ -352,6 +360,11 @@ function bindEvents() {
   $("save-retry").addEventListener("click", onConfirmClick);
   $("correct-button").addEventListener("click", onCorrectClick);
   $("mute-toggle").addEventListener("click", onMuteToggle);
+  $("about-open").addEventListener("click", onAboutOpen);
+  $("about-close").addEventListener("click", onAboutClose);
+  $("about-sheet").addEventListener("click", onAboutClick);
+  $("about-sheet").addEventListener("close", onAboutClosed);
+  $("about-probe").addEventListener("click", onAboutProbe);
   document.addEventListener("keydown", onKeyDown);
   window.addEventListener("offline", showNetwork);
   window.addEventListener("online", showNetwork);
@@ -515,7 +528,54 @@ function onStopClick() {
 }
 
 function onKeyDown(event) {
+  if ($("about-sheet").open) return; // Esc closes the sheet; it must not also stop a read-back
   if (event.key === "Escape" && state === "readback") player.stop();
+}
+
+// ---- About sheet: all of this runs on a click, none of it at boot ----
+
+function clearAboutResult() {
+  const line = $("about-result");
+  line.textContent = "";
+  line.removeAttribute("data-kind");
+}
+
+function onAboutOpen() {
+  clearAboutResult();
+  openSheet($("about-sheet"), $("about-open"));
+}
+
+function onAboutClose() {
+  closeSheet($("about-sheet"));
+}
+
+function onAboutClick(event) {
+  onBackdropClick(event, $("about-sheet"));
+}
+
+function onAboutClosed() {
+  onSheetClosed($("about-open"));
+}
+
+// Sends the one test request (modules/send-probe.js) and says what the browser's own policy did to it.
+async function onAboutProbe() {
+  const button = $("about-probe");
+  clearAboutResult();
+  button.disabled = true;
+  try {
+    const r = await probeSend({
+      doc: document,
+      fetchImpl: (u, o) => fetch(u, o),
+      setTimer: (f, ms) => setTimeout(f, ms),
+      clearTimer: (h) => clearTimeout(h),
+    });
+    const text = r.blocked
+      ? `${model.t("about.blocked")} (${r.directive})`
+      : model.t("about.not_blocked");
+    setResult($("about-result"), text, r.blocked ? "blocked" : "open");
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function onMuteToggle() {

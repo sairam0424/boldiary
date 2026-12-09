@@ -1,0 +1,283 @@
+// The About sheet as the real page wires it (lane R7-4c): the real app.js and index.html in the fake DOM.
+// The fake has no <dialog>, so each test gives the dialog OBJECT its own showModal, close and getBoundingClientRect;
+// the helpers of modules/about-sheet.js and modules/send-probe.js are the real ones. Nothing here is a browser:
+// the native Esc, the focus trap, the backdrop and the real securitypolicyviolation event are not exercised.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PROBE_URL } from "../../app/static/modules/send-probe.js";
+import { HINDI, RED_SIGN, recordOf, startApp } from "./support/app-harness.mjs";
+
+const BOX = Object.freeze({ left: 200, right: 600, top: 100, bottom: 500 });
+const OUTSIDE = Object.freeze({ clientX: 20, clientY: 20 });
+const INSIDE = Object.freeze({ clientX: 400, clientY: 300 });
+const PROBE_WAIT_MS = 800;
+const AUTO_READBACK_MS = 1500;
+const VIOLATION = Object.freeze({ effectiveDirective: "connect-src", blockedURI: PROBE_URL, disposition: "enforce" });
+const REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है";
+const READBACK = "लक्ष्मी देवी, बीपी एक सौ पचास बटा सौ। ख़तरे का संकेत";
+const CLIP = { json: { key: "k1", url: "/tts/k1.wav", cached: false, engine: "piper" } };
+const EXTRACT = {
+  json: {
+    record: recordOf({ danger_signs: [RED_SIGN] }),
+    readback_hi: READBACK,
+    red: ["ANC_HIGH_BP"],
+    missing: ["beneficiary", "visit_type"],
+  },
+};
+
+// Gives the fake dialog the three things the page's code calls on a real one, and counts the calls.
+function stubDialog(app) {
+  const dialog = app.byId("about-sheet");
+  const calls = { showModal: 0, close: 0 };
+  dialog.open = false;
+  dialog.showModal = () => {
+    calls.showModal += 1;
+    dialog.open = true;
+  };
+  dialog.close = () => {
+    calls.close += 1;
+    dialog.open = false;
+  };
+  dialog.getBoundingClientRect = () => ({ ...BOX });
+  return { dialog, calls };
+}
+
+// The page's fetch, replaced after boot: every call is recorded and the request fails, as a refused one does.
+function refusingFetch() {
+  const calls = [];
+  globalThis.fetch = (url, options) => {
+    calls.push({ url, options });
+    return Promise.reject(new TypeError("Failed to fetch"));
+  };
+  return calls;
+}
+
+test("the trigger opens the sheet once, empties the old result line and puts the focus on the heading", async () => {
+  const app = await startApp();
+  try {
+    const { calls } = stubDialog(app);
+    const line = app.byId("about-result");
+    line.textContent = "an older answer";
+    line.setAttribute("data-kind", "blocked");
+    await app.click("about-open");
+    assert.equal(calls.showModal, 1);
+    assert.equal(app.text("about-result"), "");
+    assert.equal(line.getAttribute("data-kind"), null);
+    assert.equal(app.focusedId(), "about-title");
+    await app.click("about-open");
+    assert.equal(calls.showModal, 1, "a sheet that is already open is not opened a second time");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the close button closes the sheet and the focus goes back to the trigger", async () => {
+  const app = await startApp();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    await app.click("about-close");
+    assert.equal(calls.close, 1);
+    assert.equal(dialog.open, false);
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a click on the dimmed area outside the box closes the sheet, a click inside the box does not", async () => {
+  const app = await startApp();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    dialog.fire("click", INSIDE);
+    dialog.fire("click", {});
+    assert.equal(calls.close, 0, "a point inside the box, or none, leaves the sheet open");
+    dialog.fire("click", OUTSIDE);
+    assert.equal(calls.close, 1);
+    assert.equal(dialog.open, false);
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the close event of the dialog, which Esc raises too, puts the focus back on the trigger", async () => {
+  const app = await startApp();
+  try {
+    const { dialog } = stubDialog(app);
+    await app.click("about-open");
+    assert.equal(app.focusedId(), "about-title");
+    dialog.open = false;
+    dialog.fire("close");
+    assert.equal(app.focusedId(), "about-open");
+  } finally {
+    app.stop();
+  }
+});
+
+test("opening the sheet sends nothing; the one request is sent by the probe button, to the probe address, with no body", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    const calls = refusingFetch();
+    await app.click("about-open");
+    await app.settle(PROBE_WAIT_MS);
+    assert.deepEqual(calls, [], "no request before the probe is pressed");
+    await app.click("about-probe");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, PROBE_URL);
+    assert.equal(calls[0].options.mode, "no-cors");
+    assert.equal(calls[0].options.credentials, "omit");
+    assert.equal("body" in calls[0].options, false);
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(calls.length, 1, "one press sends one request");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the probe shows the blocked line with the directive when the browser reports the refusal", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    await app.click("about-probe");
+    assert.equal(app.byId("about-probe").disabled, true, "the button waits while the probe runs");
+    assert.equal(app.text("about-result"), "");
+    app.doc.fire("securitypolicyviolation", VIOLATION);
+    await app.settle();
+    assert.equal(app.text("about-result"), `${HINDI["about.blocked"]} (connect-src)`);
+    assert.equal(app.byId("about-result").getAttribute("data-kind"), "blocked");
+    assert.equal(app.byId("about-probe").disabled, false);
+  } finally {
+    app.stop();
+  }
+});
+
+test("with no report from the browser the line says not blocked, and a rejected request alone is not a refusal", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    await app.click("about-probe");
+    await app.settle(PROBE_WAIT_MS - 100);
+    assert.equal(app.byId("about-probe").disabled, true, "still waiting before the wait is over");
+    assert.equal(app.text("about-result"), "");
+    await app.settle(100);
+    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    assert.equal(app.byId("about-result").getAttribute("data-kind"), "open");
+    assert.equal(app.byId("about-probe").disabled, false);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a violation of some other policy or address does not count as the probe's refusal", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    await app.click("about-probe");
+    app.doc.fire("securitypolicyviolation", { ...VIOLATION, effectiveDirective: "img-src" });
+    app.doc.fire("securitypolicyviolation", { ...VIOLATION, blockedURI: "https://example.com/" });
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+  } finally {
+    app.stop();
+  }
+});
+
+test("the same verdict twice is written again: the line is empty while the second probe runs", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    await app.click("about-probe");
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    await app.click("about-probe");
+    assert.equal(app.text("about-result"), "", "the old verdict is gone at once");
+    assert.equal(app.byId("about-result").getAttribute("data-kind"), null);
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+  } finally {
+    app.stop();
+  }
+});
+
+test("opening the sheet again empties the verdict of the last visit", async () => {
+  const app = await startApp();
+  try {
+    stubDialog(app);
+    refusingFetch();
+    await app.click("about-open");
+    await app.click("about-probe");
+    await app.settle(PROBE_WAIT_MS);
+    assert.equal(app.text("about-result"), HINDI["about.not_blocked"]);
+    await app.click("about-close");
+    await app.click("about-open");
+    assert.equal(app.text("about-result"), "");
+    assert.equal(app.byId("about-result").getAttribute("data-kind"), null);
+  } finally {
+    app.stop();
+  }
+});
+
+async function readbackWithSheet(app) {
+  app.type("typed-input", REPORT);
+  await app.click("typed-submit");
+  await app.settle(AUTO_READBACK_MS);
+  const [source] = app.audio().sources;
+  assert.equal(app.state(), "readback");
+  assert.equal(source.started, 1);
+  return source;
+}
+
+test("Esc with the sheet open closes the sheet and does not stop the read-back that is playing", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    stubDialog(app);
+    const source = await readbackWithSheet(app);
+    await app.click("about-open");
+    app.press("Escape");
+    await app.settle();
+    assert.equal(source.stopped, 0, "the clip keeps playing");
+    assert.equal(app.state(), "readback");
+  } finally {
+    app.stop();
+  }
+});
+
+test("Esc with the sheet closed still stops the read-back, and it does so again once the sheet was closed", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    stubDialog(app);
+    const source = await readbackWithSheet(app);
+    await app.click("about-open");
+    await app.click("about-close");
+    app.press("Escape");
+    await app.settle();
+    assert.ok(source.stopped >= 1, "Esc stops the read-back when no sheet is open");
+    assert.equal(app.state(), "awaiting-confirm");
+  } finally {
+    app.stop();
+  }
+});
+
+test("Esc with the sheet never opened stops the read-back, as before the sheet existed", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const source = await readbackWithSheet(app);
+    app.press("Escape");
+    await app.settle();
+    assert.ok(source.stopped >= 1);
+    assert.equal(app.state(), "awaiting-confirm");
+  } finally {
+    app.stop();
+  }
+});
