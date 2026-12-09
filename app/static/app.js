@@ -560,6 +560,7 @@ function onAboutOpen() {
 // The states in which the sample tile is usable and no visit is in progress. The page never returns to idle after a
 // save, a turn that heard nothing or an error, yet the tile works there; listening, thinking, review, readback,
 // awaiting-confirm and correcting are a visit in progress, and "booting" and "reconnecting" are not ready.
+// "mic-blocked" is reachable (failTurnStart goes there when the microphone is refused) and the tile is the way on.
 const PICKABLE_STATES = new Set(["idle", "saved", "no-speech", "mic-blocked", "error"]);
 
 // The picker is offered (at open, when the list arrives, and on a pick) only while the tile could start a sample:

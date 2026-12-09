@@ -130,6 +130,23 @@ test("a click on the page before any pick is never swallowed", () => {
   assert.deepEqual(r.added, []);
 });
 
+test("two documents each keep their own listener and timer: the release of one leaves the other armed", () => {
+  const a = rig();
+  const b = rig();
+  a.install();
+  b.install();
+  assert.deepEqual([a.live.size, b.live.size], [1, 1]);
+  assert.deepEqual([a.timers.length, b.timers.length], [1, 1]);
+  a.timers[0].fn();
+  assert.deepEqual([a.live.size, b.live.size], [0, 1], "a's timer released a's listener only");
+  const eaten = b.click(2);
+  assert.deepEqual([eaten.stopped, eaten.prevented], [true, true], "b still eats its series");
+  const passed = a.click(2);
+  assert.deepEqual([passed.stopped, passed.prevented], [false, false], "a lets everything through again");
+  b.install();
+  assert.equal(b.added.length, 1, "b, still armed, installs nothing a second time");
+});
+
 test("the window is a parameter: with 200 ms a click at 250 ms passes", () => {
   const r = rig();
   r.install(200);
