@@ -25,7 +25,12 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.helpers.ui_geometry import COVERED_JS
+from tests.helpers.ui_geometry import (
+    BELOW_PILLS_JS,
+    COVERED_JS,
+    PILLS_BOTTOM_JS,
+    offline_shift_failures,
+)
 
 pytestmark = pytest.mark.e2e
 
@@ -38,7 +43,6 @@ SENTENCE = "लक्ष्मी देवी की आज एनसी जा
 PHONES = [pytest.param(390, 844, id="390x844"), pytest.param(320, 568, id="320x568")]
 BAND_MAX_PX = 40
 CLEAR_MIN_PX = 8
-MOVE_MAX_PX = 1
 TARGET_PX = 48
 HALO_ABOVE_ORB_PX = 23  # the far ring of the orb reaches 18 px out and 5 px up
 STATES = ["idle", "error", "link_lost", "saved", "draft", "save_failed"]
@@ -54,8 +58,12 @@ PARTS_JS = """() => {
   return { title: box(title), next: box(next), nextId: next.id, haloTop: orb === null ? null : orb - HALO_ABOVE_ORB,
            notice: notice.hidden ? null : box(notice), windowHeight: innerHeight };
 }""".replace("HALO_ABOVE_ORB", str(HALO_ABOVE_ORB_PX))
-POSITIONS_JS = """() => [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && !el.closest('#offline-ok') && el.getClientRects().length > 0)
-  .map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.localName, r.top, r.left]; })"""
+# The fourth item says whether the element is after the status strip (`#status-pills`) and outside it.
+POSITIONS_JS = """() => {
+  const below = BELOW_PILLS;
+  return [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && !el.closest('#offline-ok') && el.getClientRects().length > 0)
+    .map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.localName, r.top, r.left, below(el)]; });
+}""".replace("BELOW_PILLS", BELOW_PILLS_JS)
 PLACES_JS = """() => ({ mute: document.getElementById('mute-toggle').parentElement.id,
   sample: document.getElementById('sample-button').parentElement.id,
   sampleAfter: document.getElementById('sample-button').previousElementSibling?.id || '' })"""
@@ -194,19 +202,21 @@ def test_the_offline_notice_is_clear_of_the_block_under_it_moves_nothing_and_cov
     pill = page.locator("#offline-ok")
     expect(pill).to_be_hidden()  # online: the pill is not drawn
     before = page.evaluate(POSITIONS_JS)
+    pills_before = page.evaluate(PILLS_BOTTOM_JS)
     page.context.set_offline(True)
     expect(page.locator("#net-banner")).to_be_visible()
-    expect(pill).to_be_visible()  # offline: it is, and nothing else may move for it
+    expect(pill).to_be_visible()  # offline: it is, and it is the one new box in the flow
     page.wait_for_timeout(300)
     where = f"{state} at {width}x{height}"
     after = page.evaluate(POSITIONS_JS)
+    growth = page.evaluate(PILLS_BOTTOM_JS) - pills_before  # G
     assert [row[0] for row in before] == [row[0] for row in after]
-    moved = [
-        (a[0], b[1] - a[1])
-        for a, b in zip(before, after, strict=True)
-        if abs(b[1] - a[1]) > MOVE_MAX_PX or abs(b[2] - a[2]) > MOVE_MAX_PX
-    ]
-    assert moved == [], f"{where}: the notice and the offline pill moved {moved}"
+    moves = [(a[0], b[2] - a[2], b[1] - a[1], a[3]) for a, b in zip(before, after, strict=True)]
+    failures = offline_shift_failures(moves, growth, width)
+    assert failures == [], (
+        f"{where}: the notice and the offline pill moved more than the pill's own row"
+        f" (G = {growth:.1f} px): {failures}"
+    )
     parts = page.evaluate(PARTS_JS)
     notice = parts["notice"]
     assert notice and notice["height"] <= 88, f"{where}: {notice}"

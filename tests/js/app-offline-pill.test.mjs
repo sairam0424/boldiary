@@ -1,6 +1,7 @@
 // The real page: the "works without internet" pill is evidence only while the browser says it is offline.
 // It is hidden in the markup, hidden online, shown when navigator.onLine === false, and follows the
-// window "online" and "offline" events (the same two the red net-banner follows).
+// window "online" and "offline" events (the same two the net-banner follows; that notice is slate, drawn with
+// the --notice-* tokens, because red is kept for the danger banner).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

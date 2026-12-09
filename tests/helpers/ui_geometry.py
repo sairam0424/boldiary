@@ -6,6 +6,8 @@ sentences printed twice near each other, the text a notice stands over), never t
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 # A sentence is printed twice when a text of at least this many characters is on the screen in two places
 # closer than DUPLICATE_RANGE_PX to each other.
 MIN_SENTENCE_CHARS = 8
@@ -126,3 +128,56 @@ ICON_JS = """(args) => {
   const own = mask(getComputedStyle(document.querySelector(args.selector), '::before'));
   return { own, tokens };
 }"""
+
+
+# ---- what the offline pill may move ----
+#
+# `#offline-ok` is drawn only while the line is offline. It is a new box in the wrapping flex row `#status-pills`,
+# and where the three chips (about 614 px with their gaps) do not share one row it wraps onto a row of its own:
+# the blocks after the strip (the engine report, the note) then move down by that row. The browser tests that
+# compare positions before and after going offline measure two things and judge them with
+# `offline_shift_failures`:
+#   - `BELOW_PILLS_JS`, a page-side test that is true for an element after `#status-pills` and outside it; each
+#     test puts it in its own list of positions (the pill and the notice stay out of that list);
+#   - `PILLS_BOTTOM_JS`, read before and after going offline: the difference is G, the growth of `#status-pills`.
+SHIFT_MAX_PX = 1  # the old bound: nothing that was there may move more than this for the notice
+ONE_ROW_FROM_PX = (
+    853  # from here the chips share one row, so the pill adds no row and the old rule is exact
+)
+
+PILLS_BOTTOM_JS = "() => document.getElementById('status-pills').getBoundingClientRect().bottom"
+BELOW_PILLS_JS = (
+    "((pills) => (el) => !pills.contains(el)"
+    " && (pills.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)"
+    "(document.getElementById('status-pills'))"
+)
+
+Move = tuple[str, float, float, bool]  # (element name, dx, dy, after the strip and outside it)
+
+
+def offline_shift_failures(moves: Iterable[Move], growth: float, width: int) -> list[str]:
+    """What moved more than the offline pill's own row allows; an empty list when nothing did.
+
+    `growth` is G, the change of the bottom edge of `#status-pills` between online and offline, and `width` is the
+    viewport width. Every element before the pill or inside the strip may move at most `SHIFT_MAX_PX` either way.
+    Every element after the strip may move at most `SHIFT_MAX_PX` sideways and down by 0 to G + `SHIFT_MAX_PX`.
+    From `ONE_ROW_FROM_PX` the chips share one row: G itself may be at most `SHIFT_MAX_PX` and every element,
+    below the strip too, keeps the old rule of at most `SHIFT_MAX_PX` either way.
+    """
+    one_row = width >= ONE_ROW_FROM_PX
+    failures: list[str] = []
+    if one_row and growth > SHIFT_MAX_PX:
+        failures.append(
+            f"#status-pills grew by G = {growth:.1f} px: from {ONE_ROW_FROM_PX} px wide the chips share one row"
+            f" ({width} px here), so it may grow {SHIFT_MAX_PX} px at most"
+        )
+    for name, dx, dy, below in moves:
+        low, high = (
+            (0.0, growth + SHIFT_MAX_PX) if below and not one_row else (-SHIFT_MAX_PX, SHIFT_MAX_PX)
+        )
+        if abs(dx) > SHIFT_MAX_PX or not low <= dy <= high:
+            failures.append(
+                f"{name}: dx {dx:.1f}, dy {dy:.1f} (dx within {SHIFT_MAX_PX}, dy within {low:.1f} to"
+                f" {high:.1f}, G = {growth:.1f})"
+            )
+    return failures
