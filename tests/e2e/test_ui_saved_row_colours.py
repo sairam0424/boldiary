@@ -19,6 +19,8 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.helpers.page_waits import wait_until
+
 pytestmark = pytest.mark.e2e
 
 HI = json.loads(
@@ -76,7 +78,7 @@ def draw_rows(open_ui, base_url: str, width: int, height: int) -> dict[str, Any]
     page: Page = open_ui(base_url).page
     page.set_viewport_size({"width": width, "height": height})
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     page.evaluate(SAVED_ROWS_JS, QUOTE)
     expect(page.locator("#saved-list li")).to_have_count(2)
     found: dict[str, Any] = page.evaluate(INK_JS)

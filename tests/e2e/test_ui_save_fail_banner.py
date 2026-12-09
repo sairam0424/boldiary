@@ -23,6 +23,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.helpers.page_waits import wait_until
+
 pytestmark = pytest.mark.e2e
 
 HI = json.loads(
@@ -80,7 +82,7 @@ def open_draft(
     page = open_ui(base_url).page
     page.set_viewport_size({"width": width, "height": height})
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     refuse_saves(page)
     page.locator("#typed-input").fill(sentence)
     page.locator("#typed-submit").click()

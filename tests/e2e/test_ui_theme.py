@@ -20,10 +20,10 @@ import re
 from typing import Any
 
 import pytest
-from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import Page, expect
 
 from tests.helpers.colour import contrast
+from tests.helpers.page_waits import wait_until
 
 pytestmark = pytest.mark.e2e
 
@@ -156,12 +156,14 @@ def open_page(
     if empty_day:
         page.reload()
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     try:  # the engine report changes its words once, when the speech engine says what it is; wait for that
-        page.wait_for_function(
-            "document.getElementById('engine-status').dataset.ready !== 'loading'", timeout=10_000
+        wait_until(
+            page,
+            "document.getElementById('engine-status').dataset.ready !== 'loading'",
+            timeout_ms=10_000,
         )
-    except PlaywrightTimeout:
+    except AssertionError:
         pass  # a slow engine: the boxes are compared within a second, which the poll (every 2 s) rarely crosses
     page.wait_for_timeout(SETTLE_MS)
     return page

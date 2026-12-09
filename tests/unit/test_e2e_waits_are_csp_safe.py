@@ -82,3 +82,17 @@ def test_the_detector_flags_a_wait_for_function_call(line: str) -> None:
 )
 def test_the_detector_leaves_the_helper_and_mentions_alone(line: str) -> None:
     assert not calls_of(line, "wait_for_function"), f"flagged: {line!r}"
+
+
+ALL_E2E_FILES = sorted(path.name for path in E2E_DIR.glob("*.py"))
+
+
+@pytest.mark.parametrize("name", ALL_E2E_FILES)
+def test_no_e2e_file_calls_wait_for_function(name: str) -> None:
+    """The boot waits (`state !== 'booting'`) are false at the first check when the page is still starting."""
+    lines = calls_of((E2E_DIR / name).read_text(encoding="utf-8"), "wait_for_function")
+    assert not lines, f"{name} calls .wait_for_function( at lines {lines}. {REASON}"
+
+
+def test_the_scan_covers_the_e2e_files() -> None:
+    assert len(ALL_E2E_FILES) >= 20 and "test_ui_judge_pill.py" in ALL_E2E_FILES

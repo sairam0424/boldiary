@@ -45,6 +45,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.helpers.page_waits import wait_until
 from tests.helpers.ui_geometry import (
     BELOW_PILLS_JS,
     ONE_ROW_FROM_PX,
@@ -130,7 +131,7 @@ def open_page(open_ui, base_url: str, width: int, height: int) -> Page:
     """The page once the app has booted: no household count, no saved visit, no date is waited for."""
     page = open_ui(base_url).page
     page.set_viewport_size({"width": width, "height": height})
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     page.wait_for_timeout(300)
     return page
 

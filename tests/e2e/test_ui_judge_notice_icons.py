@@ -20,6 +20,8 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.helpers.page_waits import wait_until
+
 pytestmark = pytest.mark.e2e
 
 HEIGHT = 800
@@ -47,7 +49,7 @@ def open_idle(open_ui: Any, base_url: str, width: int) -> Page:
     page: Page = open_ui(base_url).page
     page.set_viewport_size({"width": width, "height": HEIGHT})
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     return page
 
 

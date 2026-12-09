@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
+from tests.helpers.page_waits import wait_until
+
 pytestmark = pytest.mark.e2e
 
 HI = json.loads(
@@ -33,7 +35,9 @@ def test_six_households_no_external_requests_no_console_errors(open_ui, spawned_
     ui = open_ui(spawned_url)
     cards = ui.page.locator("#household-list li[data-id]")
     expect(cards).to_have_count(HOUSEHOLDS)
-    ui.page.wait_for_function("document.getElementById('status').dataset.state !== 'booting'")
+    wait_until(
+        ui.page, "document.getElementById('status').dataset.state !== 'booting'", timeout_ms=30_000
+    )
     assert ui.external == []
     assert ui.console_errors == []
 

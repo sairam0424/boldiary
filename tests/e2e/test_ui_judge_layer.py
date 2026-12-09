@@ -30,10 +30,10 @@ from typing import Any
 from urllib.request import urlopen
 
 import pytest
-from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import Page, expect
 
 from tests.helpers.colour import contrast
+from tests.helpers.page_waits import wait_until
 
 pytestmark = pytest.mark.e2e
 
@@ -169,12 +169,14 @@ def open_page(open_ui: Any, base_url: str, width: int, height: int, *, dark: boo
     page: Page = open_ui(base_url, init=init).page
     page.set_viewport_size({"width": width, "height": height})
     expect(page.locator("#household-list li[data-id]")).to_have_count(HOUSEHOLDS)
-    page.wait_for_function("document.body.dataset.state !== 'booting'")
+    wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
     try:  # the engine report changes its words once, when the speech engine says what it is
-        page.wait_for_function(
-            "document.getElementById('engine-status').dataset.ready !== 'loading'", timeout=10_000
+        wait_until(
+            page,
+            "document.getElementById('engine-status').dataset.ready !== 'loading'",
+            timeout_ms=10_000,
         )
-    except PlaywrightTimeout:
+    except AssertionError:
         pass
     page.wait_for_timeout(SETTLE_MS)
     return page
@@ -666,7 +668,7 @@ def test_the_tile_box_is_the_same_with_the_sheet_off_and_on(
         off = tile(page, ready=ready)["box"]
         assert max(abs(a - b) for a, b in zip(on, off, strict=True)) <= MOVED_PX, (ready, on, off)
         page.reload()
-        page.wait_for_function("document.body.dataset.state !== 'booting'")
+        wait_until(page, "document.body.dataset.state !== 'booting'", timeout_ms=30_000)
 
 
 @pytest.mark.parametrize("theme", THEMES)
