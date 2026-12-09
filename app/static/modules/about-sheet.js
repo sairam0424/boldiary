@@ -5,7 +5,7 @@ export const TITLE_ID = "about-title";
 const triggers = new WeakMap();
 
 function focusOn(element) {
-  if (element && typeof element.focus === "function") element.focus();
+  if (element && typeof element.focus === "function") element.focus({ preventScroll: true });
 }
 
 // Show the sheet as a modal (once), remember what opened it, and put the focus on the heading (tabindex -1).
@@ -20,14 +20,22 @@ export function onSheetClosed(trigger) {
   focusOn(trigger);
 }
 
+// Idempotent: a sheet that is not open is left alone and the focus is not moved a second time.
 export function closeSheet(dialog) {
-  if (dialog.open) dialog.close();
+  if (!dialog.open) return;
+  dialog.close();
   onSheetClosed(triggers.get(dialog));
 }
 
-// A click whose target is the dialog itself is a click on the backdrop; a click on anything inside never closes.
+// A backdrop click has the dialog as its target AND a point outside the dialog's box: the padding, the border,
+// the gaps between the children and the end of a text-selection drag also hit-test as the dialog itself.
+// With no usable point or box the sheet stays open; a click on anything inside never closes.
 export function onBackdropClick(event, dialog) {
   if (event.target !== dialog) return false;
+  const box = typeof dialog.getBoundingClientRect === "function" ? dialog.getBoundingClientRect() : null;
+  const { clientX: x, clientY: y } = event;
+  if (!box || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  if (!(x < box.left || x > box.right || y < box.top || y > box.bottom)) return false;
   closeSheet(dialog);
   return true;
 }
