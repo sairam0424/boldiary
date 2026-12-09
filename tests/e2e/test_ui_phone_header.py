@@ -7,7 +7,9 @@ demo chip; both keep their ids and go back to the card of the microphone from 60
 households are whole in the first screen and the mic and the typed box are where they were. In every state where
 the title is in view (idle, error, link lost, failed save, saved, draft) the band between the title and the next
 block is at most 40 px while the line is online; the offline notice stands at least 8 px clear of the card or the
-banner under it, moves nothing, covers no word and never reaches the halo of the mic.
+banner under it, moves nothing, covers no word and never reaches the halo of the mic. The offline pill,
+drawn only while the line is offline, is left out of the position comparison and checked on its own
+(hidden online, drawn offline, hidden again).
 
 Typed flow only: it needs no speech engine. The file name starts with test_ui_ so that it sorts after the tests
 that use `open_app`: the session browser that `open_ui` starts keeps Playwright's event loop alive. Nothing is
@@ -52,7 +54,7 @@ PARTS_JS = """() => {
   return { title: box(title), next: box(next), nextId: next.id, haloTop: orb === null ? null : orb - HALO_ABOVE_ORB,
            notice: notice.hidden ? null : box(notice), windowHeight: innerHeight };
 }""".replace("HALO_ABOVE_ORB", str(HALO_ABOVE_ORB_PX))
-POSITIONS_JS = """() => [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && el.getClientRects().length > 0)
+POSITIONS_JS = """() => [...document.querySelectorAll('body *')].filter((el) => !el.closest('#net-banner') && !el.closest('#offline-ok') && el.getClientRects().length > 0)
   .map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.localName, r.top, r.left]; })"""
 PLACES_JS = """() => ({ mute: document.getElementById('mute-toggle').parentElement.id,
   sample: document.getElementById('sample-button').parentElement.id,
@@ -189,9 +191,12 @@ def test_the_offline_notice_is_clear_of_the_block_under_it_moves_nothing_and_cov
 ):
     page = open_idle(open_ui, base_url, width, height)
     reach(page, state)
+    pill = page.locator("#offline-ok")
+    expect(pill).to_be_hidden()  # online: the pill is not drawn
     before = page.evaluate(POSITIONS_JS)
     page.context.set_offline(True)
     expect(page.locator("#net-banner")).to_be_visible()
+    expect(pill).to_be_visible()  # offline: it is, and nothing else may move for it
     page.wait_for_timeout(300)
     where = f"{state} at {width}x{height}"
     after = page.evaluate(POSITIONS_JS)
@@ -201,7 +206,7 @@ def test_the_offline_notice_is_clear_of_the_block_under_it_moves_nothing_and_cov
         for a, b in zip(before, after, strict=True)
         if abs(b[1] - a[1]) > MOVE_MAX_PX or abs(b[2] - a[2]) > MOVE_MAX_PX
     ]
-    assert moved == [], f"{where}: the notice moved {moved}"
+    assert moved == [], f"{where}: the notice and the offline pill moved {moved}"
     parts = page.evaluate(PARTS_JS)
     notice = parts["notice"]
     assert notice and notice["height"] <= 88, f"{where}: {notice}"
@@ -217,3 +222,4 @@ def test_the_offline_notice_is_clear_of_the_block_under_it_moves_nothing_and_cov
             f"{where}: the notice reaches the halo of the mic"
         )
     page.context.set_offline(False)
+    expect(pill).to_be_hidden()  # online again: the pill goes

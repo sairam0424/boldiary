@@ -1,7 +1,8 @@
 """The idle page ends in one quiet footer, not four treatments (lane R4: R4-2).
 
 The three status chips are tinted fills with a one-pixel edge (the edge keeps 3 to 1 against its fill and
-against the card, the dot and the offline icon stay), the five engine captions are one wrapped line of regular
+against the card, the dot and the offline icon stay; the offline chip is drawn only while the browser is
+offline, so that test runs online and offline), the five engine captions are one wrapped line of regular
 weight, the two sentences of the note are one tinted block of regular weight at 16 px or more with no bar between
 them, there are 28 to 32 px between that block and the heading of the saved records, and the empty-state
 sentence is of regular weight. The page still fits the window (1280x720 and 1440x900) with the whole note on
@@ -28,6 +29,9 @@ MIN_TEXT_CONTRAST = 7.0
 GAP_MIN_PX, GAP_MAX_PX = 28, 32
 HEADING_TO_SENTENCE_PX = 12
 ENGINE_IDS = ("engine-stt", "engine-tts", "engine-models", "engine-cloud")
+OFFLINE_PILL = "#offline-ok"
+CHIP_ORDER = ["demo-chip", "status", "offline-ok"]
+LINE_STATES = [pytest.param(False, id="online"), pytest.param(True, id="offline")]
 WORDS = ("डेमो डेटा", "प्रोटोटाइप", "चिकित्सक ने नहीं जाँची")
 
 FOOTER_JS = """() => {
@@ -35,7 +39,7 @@ FOOTER_JS = """() => {
   const top = (el) => el.getBoundingClientRect().top;
   const chips = [...document.querySelectorAll('#status-pills > p')].map((el) => {
     const s = css(el);
-    return { id: el.id, border: parseFloat(s.borderTopWidth), edge: s.borderTopColor, fill: s.backgroundColor,
+    return { id: el.id, shown: el.getClientRects().length > 0, border: parseFloat(s.borderTopWidth), edge: s.borderTopColor, fill: s.backgroundColor,
              weight: s.fontWeight, ground: css(document.getElementById('status-zone')).backgroundColor };
   });
   const captions = [document.querySelector('#engine-status h2'), ...document.querySelectorAll('#engine-status p')]
@@ -76,27 +80,42 @@ def open_idle(open_ui, base_url: str, width: int, height: int) -> Page:
     return page
 
 
+@pytest.mark.parametrize("offline", LINE_STATES)
 @pytest.mark.parametrize(("width", "height"), LAPTOPS)
 def test_the_status_chips_are_tinted_fills_with_a_one_pixel_edge_that_can_be_seen(
-    open_ui, base_url, width, height
+    open_ui, base_url, width, height, offline
 ):
     page = open_idle(open_ui, base_url, width, height)
+    pill = page.locator(OFFLINE_PILL)
+    if offline:
+        page.context.set_offline(True)
+        expect(pill).to_be_visible()
+        page.wait_for_timeout(300)
+    else:
+        expect(pill).to_be_hidden()
     chips = page.evaluate(FOOTER_JS)["chips"]
-    assert [c["id"] for c in chips] == ["demo-chip", "status", "offline-ok"]
-    for chip in chips:
+    where = f"{width}x{height}, {'offline' if offline else 'online'}"
+    assert [c["id"] for c in chips] == CHIP_ORDER, where
+    # the pill is in the markup in both states and drawn only while the line is offline
+    drawn = [c for c in chips if c["shown"]]
+    assert [c["id"] for c in drawn] == (CHIP_ORDER if offline else CHIP_ORDER[:2]), where
+    for chip in drawn:
         assert chip["border"] == 1, f"{chip['id']} has a {chip['border']} px outline"
         assert chip["fill"] != chip["ground"], f"{chip['id']} has no tint of its own: {chip}"
         assert contrast(chip["edge"], chip["fill"]) >= MIN_EDGE_CONTRAST, chip
         assert contrast(chip["edge"], chip["ground"]) >= MIN_EDGE_CONTRAST, chip
         assert chip["weight"] in {"400", "500"}, f"{chip['id']} is bold"
-    # the dot of the status and the icon of the offline chip are still drawn
-    for selector, name in (("#offline-ok", "--i-wifi-off"), ("#demo-chip", "--i-info")):
+    # the dot of the status and the icon of the offline chip are still drawn (the latter while it is drawn)
+    icon_chips = (("#offline-ok", "--i-wifi-off"), ("#demo-chip", "--i-info"))
+    for selector, name in icon_chips if offline else icon_chips[1:]:
         icons = page.evaluate(ICON_JS, {"selector": selector, "names": [name]})
         assert icons["own"] == icons["tokens"][name], f"{selector} lost its icon"
     dot = page.evaluate(DOT_JS)
     assert dot["display"] != "none" and dot["width"] >= 8 and dot["colour"] != "rgba(0, 0, 0, 0)", (
         f"the dot of the status chip is gone: {dot}"
     )
+    if offline:
+        page.context.set_offline(False)
 
 
 @pytest.mark.parametrize(("width", "height"), LAPTOPS)

@@ -3,7 +3,8 @@
 At a phone width the notice used to be drawn over the title and its English line. It now has a slot of its
 own that is always there (empty while the line is online), so the page does not move when the notice comes
 and goes, and from a tablet up it stands right of the title. Checked from 320 to 1440 px wide, on the idle
-page and with a draft open, by the boxes of every word on the page. Typed flow only: it needs no speech
+page and with a draft open, by the boxes of every word on the page. The offline pill, drawn only while the
+line is offline, is left out of the position comparison and checked on its own. Typed flow only: it needs no speech
 engine.
 
 The file name starts with test_ui_ so that it sorts after the tests that use `open_app`: the session
@@ -60,11 +61,13 @@ COVERED_WORDS_JS = """() => {
   }
   return hits;
 }""".replace("OVERLAP", str(OVERLAP_PX))
-# Where every element outside the notice is, so the same call before and after shows what moved.
+# Where every element outside the notice and the offline pill is, so the same call before and after
+# shows what moved.
 POSITIONS_JS = """() => {
   const notice = document.getElementById('net-banner');
+  const pill = document.getElementById('offline-ok');
   return [...document.body.querySelectorAll('*')].map((el) => {
-    if (notice.contains(el) || el.getClientRects().length === 0) return null;
+    if (notice.contains(el) || pill.contains(el) || el.getClientRects().length === 0) return null;
     const r = el.getBoundingClientRect();
     return [r.left, r.top];
   });
@@ -91,15 +94,19 @@ def open_draft(open_ui, base_url: str, width: int, height: int) -> Page:
 def go_offline_at_the_top(page: Page) -> list[list[float] | None]:
     """The notice shown the way the page shows it: the browser goes offline. Returns the boxes before."""
     page.evaluate("window.scrollTo(0, 0)")
+    pill = page.locator("#offline-ok")
+    expect(pill).to_be_hidden()  # online: the pill is not drawn
     before: list[list[float] | None] = page.evaluate(POSITIONS_JS)
     page.context.set_offline(True)
     expect(page.locator("#net-banner")).to_be_visible()
+    expect(pill).to_be_visible()  # offline: it is, and nothing else may move for it
     return before
 
 
 def assert_clear(page: Page, before: list[list[float] | None]) -> None:
     notice = page.locator("#net-banner")
     expect(notice).to_have_text(HI["net.offline"])
+    expect(page.locator("#offline-ok")).to_have_text(HI["status.offline_ok"])
     assert notice.get_attribute("role") == "status"
     covered = page.evaluate(COVERED_WORDS_JS)
     assert covered == [], f"the offline notice is drawn over: {covered}"

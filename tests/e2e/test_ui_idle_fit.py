@@ -3,7 +3,8 @@
 At 1280x720 and 1440x900 the whole idle page, the saved list included, is no taller than the window, so the
 last line of the prototype note is not cut at its edge. On a phone (390x844, 320x568) the band between the
 title and the card is no more than 40 px while the line is online, and showing the offline notice moves no
-element by more than 1 px and covers no text. The orb of the microphone has two faint rings round it, each
+element by more than 1 px and covers no text (the offline pill, drawn only while the line is offline, is
+left out of that comparison and checked on its own). The orb of the microphone has two faint rings round it, each
 household row starts with a small house (an icon with at least 3 to 1 against its row), and the line "items to
 check" ends in a chevron and still takes her to the first open item when it is pressed.
 
@@ -45,9 +46,10 @@ PAGE_JS = """() => {
            scrollWidth: document.documentElement.scrollWidth, windowWidth: innerWidth,
            title: box('#topbar h1'), card: box('#workbench'), lines };
 }"""
-# The top and left of every element but the offline notice, to compare before and after it shows.
+# The top and left of every element but the offline notice and the offline pill (drawn only while offline),
+# to compare before and after they show.
 POSITIONS_JS = """() => [...document.querySelectorAll('body *')]
-  .filter((element) => !element.closest('#net-banner'))
+  .filter((element) => !element.closest('#net-banner') && !element.closest('#offline-ok'))
   .map((element) => { const b = element.getBoundingClientRect(); return [element.id || element.localName, b.top, b.left]; })"""
 SHADOWS_JS = """(selector) => {
   const text = getComputedStyle(document.querySelector(selector), '::before').boxShadow;
@@ -135,9 +137,12 @@ def test_a_phone_has_no_dead_band_under_the_title_and_the_offline_notice_moves_n
     band = measured["card"]["top"] - measured["title"]["bottom"]
     where = f"idle at {width}x{height}"
     assert band <= BAND_MAX_PX, f"{where}: {band:.0f} px of nothing between the title and the card"
+    pill = page.locator("#offline-ok")
+    expect(pill).to_be_hidden()  # online: the pill is not drawn
     before = page.evaluate(POSITIONS_JS)
     page.context.set_offline(True)
     expect(page.locator("#net-banner")).to_be_visible()
+    expect(pill).to_be_visible()  # offline: it is, and nothing else may move for it
     page.wait_for_timeout(300)
     after = page.evaluate(POSITIONS_JS)
     assert len(before) == len(after)
@@ -146,12 +151,13 @@ def test_a_phone_has_no_dead_band_under_the_title_and_the_offline_notice_moves_n
         for a, b in zip(before, after, strict=True)
         if abs(b[1] - a[1]) > MOVE_MAX_PX or abs(b[2] - a[2]) > MOVE_MAX_PX
     ]
-    assert moved == [], f"{where}: showing the offline notice moved {moved}"
+    assert moved == [], f"{where}: showing the offline notice and the offline pill moved {moved}"
     covered = page.evaluate(COVERED_JS, {"ids": ["net-banner"], "scope": None})
     assert covered == [], f"{where}: the offline notice is over text: {covered}"
     notice = page.evaluate(BOX_JS, "#net-banner")
     assert notice["height"] <= 88, f"{where}: the notice is {notice['height']:.0f} px tall"
     page.context.set_offline(False)
+    expect(pill).to_be_hidden()  # online again: the pill goes
 
 
 # ---- the hero and the rows ----
