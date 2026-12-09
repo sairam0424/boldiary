@@ -423,3 +423,82 @@ test("when the sheet was closed while the probe ran, the focus is not pulled bac
     hand.restore();
   }
 });
+
+// ---- lane R75c1: a draft closes the sheet, so the red banner is never under the dimmed backdrop ----
+
+const PLAIN_EXTRACT = {
+  json: { record: recordOf(), readback_hi: READBACK, red: [], missing: ["beneficiary", "visit_type"] },
+};
+
+// A sample turn is in flight when the sheet opens; the report it heard then becomes a draft behind the open sheet.
+async function openSheetDuringTurn(app) {
+  const socket = await app.sampleTurn("sample-button");
+  const stub = stubDialog(app);
+  await app.click("about-open");
+  assert.equal(stub.dialog.open, true, "the sheet is open while the turn runs");
+  return { socket, ...stub };
+}
+
+test("a draft with a red danger sign that arrives while the sheet is open closes the sheet and leaves the banner visible", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const { socket, calls, dialog } = await openSheetDuringTurn(app);
+    socket.serverSend({ t: "turn_end", text: REPORT, reason: "silence" });
+    await app.settle();
+    assert.equal(dialog.open, false, "no modal sheet stays over the banner");
+    assert.equal(calls.close, 1);
+    assert.equal(app.visible("danger-banner"), true, "the red banner is on the page");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a draft without a danger sign closes the sheet too", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": PLAIN_EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const { socket, calls, dialog } = await openSheetDuringTurn(app);
+    socket.serverSend({ t: "turn_end", text: REPORT, reason: "silence" });
+    await app.settle();
+    assert.equal(dialog.open, false);
+    assert.equal(calls.close, 1);
+    assert.equal(app.visible("danger-banner"), false, "no danger sign, no banner");
+  } finally {
+    app.stop();
+  }
+});
+
+test("a typed draft that arrives while the sheet is open closes it as well", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    app.type("typed-input", REPORT);
+    await app.click("typed-submit");
+    await app.settle();
+    assert.equal(dialog.open, false);
+    assert.equal(calls.close, 1);
+    assert.equal(app.visible("danger-banner"), true);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a draft that arrives while the sheet is closed calls close() on nothing", async () => {
+  const app = await startApp({ routes: { "POST /api/extract": EXTRACT, "POST /api/tts": CLIP } });
+  try {
+    const { calls } = stubDialog(app);
+    app.type("typed-input", REPORT);
+    await app.click("typed-submit");
+    await app.settle();
+    assert.equal(calls.close, 0, "the sheet was never open");
+    await app.click("about-open");
+    await app.click("about-close");
+    const closed = calls.close;
+    app.type("typed-input", REPORT);
+    await app.click("typed-submit");
+    await app.settle();
+    assert.equal(calls.close, closed, "a sheet that is already closed is left alone");
+  } finally {
+    app.stop();
+  }
+});

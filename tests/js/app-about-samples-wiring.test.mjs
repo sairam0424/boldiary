@@ -6,6 +6,9 @@
 // What is pinned: the list is asked for only when the sheet opens (never at boot) and only once; the section shows
 // only when the sample button is enabled, no draft is open and the page is idle; a pick closes the sheet FIRST and
 // starts the clip turn with THAT clip; the tile keeps playing demo_visit_laxmi; an id that is no story falls back.
+// Lane R75c1 adds: the picker is offered in every state in which the tile is usable and no turn is open (after a
+// save, a heard-nothing turn and an error too, not only in idle), never during a visit in progress, and a list that
+// arrives for an older opening of the sheet is dropped.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HINDI, READY_STATUS, RED_SIGN, gated, recordOf, silentWav, startApp } from "./support/app-harness.mjs";
@@ -13,7 +16,9 @@ import { FakeElement } from "./support/fake-dom.mjs";
 
 // The fake DOM has append() but not appendChild(), which modules/about-samples.js calls on a real element:
 // the stub lives here, in the test, because tests/js/support is not edited.
+let itemsDrawn = 0; // every <li> that modules/about-samples.js appends: three per drawing of the list
 FakeElement.prototype.appendChild = function appendChild(node) {
+  if (node.localName === "li") itemsDrawn += 1;
   this.append(node);
   return node;
 };
@@ -23,7 +28,6 @@ const AUDIO = "/fixtures/audio/";
 const STORY_ORDER = ["demo_visit_laxmi", "followup_corrected", "no_fever"];
 const TILE_CLIP = "demo_visit_laxmi";
 const NOT_A_STORY = "demo_correction_followup";
-const READY = { t: "ready", model: "vosk-test", max_turn_s: 60 };
 const REPORT = "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है";
 const READBACK = "लक्ष्मी देवी, बीपी एक सौ पचास बटा सौ। ख़तरे का संकेत";
 const CLIP = { json: { key: "k1", url: "/tts/k1.wav", cached: false, engine: "piper" } };
@@ -328,17 +332,238 @@ test("a pick does nothing when the sample button was disabled after the sheet op
   }
 });
 
-test("a pick does nothing when a draft appeared after the sheet opened", async () => {
+test("a draft that appeared after the sheet opened closes it, and a late click on a story does nothing", async () => {
+  const app = await startPicker();
+  try {
+    const { calls, dialog } = stubDialog(app);
+    await app.click("about-open");
+    await typeDraft(app);
+    assert.equal(calls.close, 1, "lane R75c1: the draft closes the sheet, so the red banner is not under the backdrop");
+    assert.equal(dialog.open, false);
+    const before = app.state();
+    await app.click("about-sample-no_fever");
+    assert.equal(calls.close, 1, "a late click closes nothing a second time");
+    assert.deepEqual(clipRequests(app), []);
+    assert.equal(app.state(), before, "the draft is not replaced");
+  } finally {
+    app.stop();
+  }
+});
+
+// ---- lane R75c1: the states in which the picker is offered ----
+
+const AUDIO_ENDS_MS = 1500; // the auto read-back starts after this
+const SAVEABLE = {
+  json: {
+    record: recordOf({
+      beneficiary: { value: { id: "B03", name: "लक्ष्मी देवी" }, source_quote: null, uncertain: false, origin: "card" },
+      visit_type: { value: "antenatal", source_quote: null, uncertain: false, origin: "card" },
+    }),
+    readback_hi: "लक्ष्मी देवी की एएनसी जाँच",
+    red: [],
+    missing: [],
+  },
+};
+const SAVED_VISIT = { status: 201, json: { id: "v-new", red: [] } };
+
+// A typed report as the page takes it: the draft is open, the state is review (the read-back has not started).
+async function submitTyped(app) {
+  app.type("typed-input", REPORT);
+  await app.click("typed-submit");
+}
+
+// A typed report that is saved at once: the page ends in "saved" and never returns to idle.
+async function saveTypedVisit(app) {
+  await submitTyped(app);
+  await app.click("confirm-button");
+  await app.settle();
+  assert.equal(app.state(), "saved");
+}
+
+// A sample turn that the server ends with nothing heard: the page ends in "no-speech".
+async function endWithNoSpeech(app) {
+  const socket = await app.sampleTurn("sample-button");
+  socket.serverSend({ t: "turn_end", text: "", reason: "no_speech" });
+  await app.settle();
+  assert.equal(app.state(), "no-speech");
+}
+
+const expectPicker = (app) => {
+  assert.equal(app.byId("about-samples").hidden, false);
+  assert.deepEqual(buttonIds(app), storyButtons(STORY_ORDER));
+};
+
+test("after a typed visit was saved the page stays in saved, and the sheet still offers the picker", async () => {
+  const app = await startPicker({ "POST /api/extract": SAVEABLE, "POST /api/visits": SAVED_VISIT });
+  try {
+    const { calls } = stubDialog(app);
+    await saveTypedVisit(app);
+    await app.click("about-open");
+    assert.equal(calls.showModal, 1);
+    expectPicker(app);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a pick while the page is in saved starts THAT clip", async () => {
+  const app = await startPicker({ "POST /api/extract": SAVEABLE, "POST /api/visits": SAVED_VISIT });
+  try {
+    const { calls } = stubDialog(app);
+    await saveTypedVisit(app);
+    await app.click("about-open");
+    await app.click("about-sample-no_fever");
+    assert.equal(calls.close, 1, "the sheet closes first");
+    assert.deepEqual(clipRequests(app), [`${AUDIO}no_fever.wav`]);
+    assert.equal(app.state(), "listening");
+  } finally {
+    app.stop();
+  }
+});
+
+test("after a turn that heard nothing the page stays in no-speech, and the picker is offered", async () => {
+  const app = await startPicker();
+  try {
+    stubDialog(app);
+    await endWithNoSpeech(app);
+    await app.click("about-open");
+    expectPicker(app);
+  } finally {
+    app.stop();
+  }
+});
+
+test("after a failed draft the page stays in error, and the picker is offered", async () => {
+  const failing = { status: 500, json: { error: { code: "internal" } } };
+  const app = await startPicker({ "POST /api/extract": failing });
+  try {
+    stubDialog(app);
+    await submitTyped(app);
+    await app.settle();
+    assert.equal(app.state(), "error");
+    await app.click("about-open");
+    expectPicker(app);
+  } finally {
+    app.stop();
+  }
+});
+
+// Each of these is a visit in progress: a turn is open, a report is being turned into a draft, or a draft is open.
+const IN_PROGRESS = [
+  ["listening", async (app) => void (await app.sampleTurn("sample-button"))],
+  ["thinking", async (app) => submitTyped(app), () => ({ "POST /api/extract": gated(EXTRACT).route })],
+  ["review", async (app) => submitTyped(app)],
+  [
+    "readback",
+    async (app) => {
+      await submitTyped(app);
+      await app.settle(AUDIO_ENDS_MS);
+    },
+  ],
+  [
+    "awaiting-confirm",
+    async (app) => {
+      await submitTyped(app);
+      await app.settle(AUDIO_ENDS_MS);
+      app.audio().sources[0].onended();
+      await app.settle();
+    },
+  ],
+  [
+    "correcting",
+    async (app) => {
+      await submitTyped(app);
+      await app.settle(AUDIO_ENDS_MS);
+      await app.click("correct-button");
+    },
+  ],
+];
+
+for (const [name, drive, routes = () => ({})] of IN_PROGRESS) {
+  test(`in ${name} the picker stays hidden, and the sheet asks for no list`, async () => {
+    const app = await startPicker(routes());
+    try {
+      stubDialog(app);
+      await drive(app);
+      assert.equal(app.state(), name);
+      const asked = listRequests(app).length; // a sample turn has fetched the list for its own clip
+      await app.click("about-open");
+      assert.equal(app.byId("about-samples").hidden, true);
+      assert.deepEqual(buttonIds(app), []);
+      assert.equal(listRequests(app).length, asked, "opening the sheet asks for no list");
+    } finally {
+      app.stop();
+    }
+  });
+}
+
+test("a pick in a state where no sample may start does nothing (listening)", async () => {
   const app = await startPicker();
   try {
     const { calls } = stubDialog(app);
     await app.click("about-open");
-    await typeDraft(app);
-    const before = app.state();
+    await app.sampleTurn("sample-button"); // a turn opens behind the sheet
+    const before = clipRequests(app);
     await app.click("about-sample-no_fever");
     assert.equal(calls.close, 0, "the sheet stays open");
-    assert.deepEqual(clipRequests(app), []);
-    assert.equal(app.state(), before, "the draft is not replaced");
+    assert.deepEqual(clipRequests(app), before, "no second clip is fetched");
+    assert.equal(app.state(), "listening");
+  } finally {
+    app.stop();
+  }
+});
+
+// ---- lane R75c1: a list that arrives for an older opening of the sheet ----
+
+test("a sheet closed and opened again while the first list is pending draws the list once, in the second opening", async () => {
+  const slow = gated({ json: LIST });
+  const app = await startPicker({ [`GET ${FIXTURES}`]: slow.route });
+  try {
+    stubDialog(app);
+    await app.click("about-open");
+    await app.click("about-close");
+    await app.click("about-open");
+    const before = itemsDrawn;
+    slow.open();
+    await app.settle();
+    assert.equal(itemsDrawn - before, STORY_ORDER.length, "one drawing, not two");
+    assert.equal(app.byId("about-samples").hidden, false);
+    assert.deepEqual(buttonIds(app), storyButtons(STORY_ORDER));
+  } finally {
+    app.stop();
+  }
+});
+
+test("a list for an older opening is dropped when a draft appeared in between", async () => {
+  const slow = gated({ json: LIST });
+  const app = await startPicker({ [`GET ${FIXTURES}`]: slow.route });
+  try {
+    stubDialog(app);
+    await app.click("about-open");
+    await app.click("about-close");
+    await typeDraft(app);
+    await app.click("about-open"); // the second opening: a draft is open, so no picker
+    assert.equal(app.byId("about-samples").hidden, true);
+    slow.open();
+    await app.settle();
+    assert.equal(app.byId("about-samples").hidden, true, "the stale list must not show the picker");
+    assert.deepEqual(buttonIds(app), []);
+  } finally {
+    app.stop();
+  }
+});
+
+test("the predicate is re-run after the list arrives: a turn that opened meanwhile hides the picker", async () => {
+  const slow = gated({ json: LIST });
+  const app = await startPicker({ [`GET ${FIXTURES}`]: slow.route });
+  try {
+    stubDialog(app);
+    await app.click("about-open");
+    await app.sampleTurn("sample-button"); // behind the sheet, while the list is still pending
+    slow.open();
+    await app.settle();
+    assert.equal(app.byId("about-samples").hidden, true);
+    assert.deepEqual(buttonIds(app), []);
   } finally {
     app.stop();
   }

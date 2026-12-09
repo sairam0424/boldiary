@@ -32,7 +32,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.helpers.colour import contrast
 
@@ -102,6 +102,27 @@ ROWS_JS = """() => [...document.querySelectorAll('#about-sheet .about-row')].map
   };
 })"""
 RESULT_TEXT_JS = "document.getElementById('about-result').textContent.trim()"
+# A typed visit with a red sign (the report of test_ui_decision_bar.py); typed text needs no sound.
+DANGER_SENTENCE = (
+    "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
+)
+DRAFT_WAIT_MS = 30_000
+# The page behind the modal sheet is inert, so the draft is sent by the page's own button in one task.
+SUBMIT_TYPED_JS = """(text) => {
+  document.getElementById('typed-input').value = text;
+  document.getElementById('typed-submit').click();
+}"""
+BANNER_HIT_JS = """() => {
+  const banner = document.getElementById('danger-banner');
+  const r = banner.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 24));
+  return {
+    modal: document.querySelector('dialog:modal') !== null,
+    hidden: banner.hidden,
+    covered: !banner.contains(hit),
+    inWindow: r.bottom > 0 && r.top < window.innerHeight,
+  };
+}"""
 RESULT_FILLED_JS = "document.getElementById('about-result').textContent.trim() !== ''"
 # The ink of the result line and the first background that is not see-through on the way up to the page.
 RESULT_COLOURS_JS = r"""() => {
@@ -393,3 +414,22 @@ def test_after_the_probe_the_focus_is_back_on_the_probe_button(open_ui: Any, bas
     page.wait_for_function(RESULT_FILLED_JS, timeout=RESULT_TIMEOUT_MS)
     page.wait_for_function(f"({FOCUS_ID_JS}) === 'about-probe'")
     assert page.evaluate("document.getElementById('about-probe').disabled") is False
+
+
+# ---- a draft behind the sheet (lane R75c1) ----
+
+
+def test_a_danger_draft_that_arrives_while_the_sheet_is_open_closes_it_and_the_banner_is_not_under_the_backdrop(
+    open_ui: Any, base_url: str
+) -> None:
+    page = open_page(open_ui, base_url, *LAPTOP).page
+    open_sheet(page)
+    page.evaluate(SUBMIT_TYPED_JS, DANGER_SENTENCE)
+    wait_closed(page)
+    expect(page.locator("#danger-banner")).to_be_visible(timeout=DRAFT_WAIT_MS)
+    page.wait_for_timeout(SETTLE_MS)
+    seen = page.evaluate(BANNER_HIT_JS)
+    assert seen["modal"] is False, "no modal sheet is left over the banner"
+    assert seen["hidden"] is False
+    assert seen["inWindow"] is True, "the red banner is inside the window"
+    assert seen["covered"] is False, "nothing (no backdrop, no sheet) covers the banner"

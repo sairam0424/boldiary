@@ -44,6 +44,11 @@ SETTLE_MS = 500
 TARGET_PX = 48
 # A typed draft needs no sound: the BP is missing and "तेज सिर दर्द" is a red sign (as in test_ui_draft_fit.py).
 SENTENCE = "लक्ष्मी देवी की आज एनसी जांच की पी एक सौ पचास पाता सौ है तेज सिर दर्द है"
+# A typed visit that can be saved: it names the household and the visit type (the report of test_ui_decision_bar.py).
+SAVE_SENTENCE = (
+    "लक्ष्मी देवी की आज एएनसी जाँच की। बीपी एक सौ पचास बटा सौ है। तेज़ सिरदर्द है और आँखों के आगे धुंधला दिखता है।"
+)
+SAVE_WAIT_MS = 30_000
 
 OPEN_JS = "document.getElementById('about-sheet').open"
 DETAILS_OPEN_JS = "document.getElementById('about-samples').open"
@@ -222,3 +227,24 @@ def test_the_picker_stays_hidden_while_a_draft_is_open(
     assert page.locator("#about-sheet").is_visible()
     assert not page.locator("#about-samples").is_visible()
     assert page.evaluate("document.getElementById('about-samples').hidden") is True
+
+
+# ---- after a save (lane R75c1) ----
+
+
+def test_after_a_saved_visit_the_picker_is_still_offered(
+    open_ui: Any, base_url: str, require_stt: None
+) -> None:
+    """The page stays in `saved` after a save and never returns to idle, yet the sample tile works there."""
+    page = open_ready_page(open_ui, base_url)
+    page.locator("#typed-input").fill(SAVE_SENTENCE)
+    page.locator("#typed-submit").click()
+    expect(page.locator("#record-card")).to_be_visible(timeout=DRAFT_WAIT_MS)
+    page.locator("#confirm-button").click()
+    expect(page.locator("#status")).to_have_attribute("data-state", "saved", timeout=SAVE_WAIT_MS)
+    open_sheet(page)
+    expect(page.locator("#about-samples")).to_be_visible(timeout=PICKER_WAIT_MS)
+    assert page.evaluate("document.getElementById('about-samples').hidden") is False
+    expand_picker(page)
+    listed = page.evaluate(BUTTONS_JS)
+    assert [button["id"] for button in listed] == [f"about-sample-{story}" for story in STORY_IDS]

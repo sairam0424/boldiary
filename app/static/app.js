@@ -134,6 +134,7 @@ let draftSeq = 0; // a reply that comes back after the draft changed is dropped
 let saving = false;
 let replyPending = false; // a typed change is on its way to the server
 let fixtureList = null;
+let aboutOpening = 0; // counts the openings of the About sheet: a sample list that arrives late must still be for its own
 const clipCache = new Map();
 
 const todayIso = () =>
@@ -255,6 +256,8 @@ function renderDraft() {
     onFixNumber: onOpenNumericFix,
   });
   ui.renderDanger(draft.danger, model.t);
+  // A draft behind the open About sheet would put the red banner under the dimmed backdrop: the sheet closes.
+  if ($("about-sheet").open) closeSheet($("about-sheet"));
 }
 
 async function refreshLists() {
@@ -546,14 +549,24 @@ function clearAboutResult() {
 }
 
 function onAboutOpen() {
+  aboutOpening += 1;
   clearAboutResult();
   openSheet($("about-sheet"), $("about-open"));
   fillSamples();
 }
 
-// The picker is offered only while a sample could start: the button is enabled, no draft is open, the page is idle.
+// The states in which the sample tile is usable and no visit is in progress. The page never returns to idle after a
+// save, a turn that heard nothing or an error, yet the tile works there; listening, thinking, review, readback,
+// awaiting-confirm and correcting are a visit in progress, and "booting" and "reconnecting" are not ready.
+const PICKABLE_STATES = new Set(["idle", "saved", "no-speech", "mic-blocked", "error"]);
+
+// The picker is offered (at open, when the list arrives, and on a pick) only while the tile could start a sample:
+// its button is enabled, no draft is open, no turn is open and the page is in one of the states above.
 const canPickSample = () =>
-  !$("sample-button").disabled && model.draft === null && state === "idle";
+  !$("sample-button").disabled &&
+  model.draft === null &&
+  turn === null &&
+  PICKABLE_STATES.has(state);
 
 // Fills the collapsed picker from the fixture list the sample clips already use (fetched once, never at boot).
 async function fillSamples() {
@@ -562,6 +575,7 @@ async function fillSamples() {
     box.hidden = true;
     return;
   }
+  const opening = aboutOpening;
   if (!fixtureList) fixtureList = api.fixtures();
   const asked = fixtureList;
   let list;
@@ -573,7 +587,11 @@ async function fillSamples() {
     box.hidden = true;
     return;
   }
-  if (!$("about-sheet").open) return; // closed while the list was loading
+  if (aboutOpening !== opening || !$("about-sheet").open) return; // closed, or opened again, while the list was loading
+  if (!canPickSample()) {
+    box.hidden = true; // a turn or a draft began while the list was loading
+    return;
+  }
   const samples = chooseSamples(list);
   if (samples.length === 0) {
     box.hidden = true;
@@ -586,7 +604,7 @@ async function fillSamples() {
 
 // A pick closes the sheet first (the focus goes back to the trigger), then plays that clip like the tile does.
 async function onPickSample(id) {
-  if ($("sample-button").disabled || model.draft) return;
+  if (!canPickSample()) return;
   closeSheet($("about-sheet"));
   await onSampleClick(id);
 }
