@@ -179,7 +179,7 @@ def test_the_demo_prototype_and_clinician_words_stay_on_screen_at_16px_or_more(
 ):
     page = open_idle(open_ui, base_url, width, height)
     for words in WORDS:
-        element = page.get_by_text(words).first
+        element = page.locator("#status-zone, #honesty").get_by_text(words).first
         expect(element).to_be_in_viewport()
         assert (
             page.evaluate(
