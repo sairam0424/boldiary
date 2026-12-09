@@ -17,7 +17,14 @@ import re
 import pytest
 
 from tests.helpers.colour import contrast
-from tests.helpers.judge_sheet import judge_declared, judge_rules, judge_text, strip_comments
+from tests.helpers.judge_sheet import (
+    Rule,
+    judge_declared,
+    judge_rules,
+    judge_text,
+    rules_in,
+    strip_comments,
+)
 from tests.helpers.page_markup import declared
 
 CALM = '.chip[data-kind="due"]'
@@ -45,6 +52,8 @@ BOX_PROPERTIES = frozenset(
 )
 TEXT_FLOOR = 4.5
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
+# The class selector `.chip`, not `.chips`, `.chip-note`, `#demo-chip` or `#danger-chips li`.
+CHIP_CLASS = re.compile(r"\.chip(?![\w-])")
 
 
 def _rgb(hex_colour: str) -> str:
@@ -65,8 +74,36 @@ def _resolve(theme: dict[str, str], value: str) -> str:
     return theme[match.group(1)]
 
 
-def _chip_rules() -> list[tuple[str | None, list[str], dict[str, str]]]:
-    return [rule for rule in judge_rules() if any("chip" in s for s in rule[1])]
+def _chip_rules(rules: list[Rule] | None = None) -> list[Rule]:
+    """The rules of a sheet (judge.css by default) whose selectors hold the `.chip` class."""
+    pool = judge_rules() if rules is None else rules
+    return [rule for rule in pool if any(CHIP_CLASS.search(s) for s in rule[1])]
+
+
+# A sheet with the calm chip rule and rules that merely carry the letters "chip" in another name.
+OTHER_CHIP_NAMES = """
+.chip[data-kind="due"] { border-color: var(--edge); background: var(--bg); color: var(--fg); }
+#demo-chip { color: var(--fg); }
+#danger-chips li { color: var(--fg); }
+.chips { color: var(--fg); }
+.chip-note { color: var(--fg); }
+"""
+# A sheet with two more rules that do style the `.chip` class, one of them nested in a longer selector.
+TWO_MORE_CHIP_RULES = """
+.chip[data-kind="due"] { border-color: var(--edge); background: var(--bg); color: var(--fg); }
+.chip[data-kind="done"] { color: var(--fg); }
+#household-list li .chip { color: var(--fg); }
+"""
+
+
+def test_a_rule_for_another_name_with_chip_in_it_is_not_a_chip_rule() -> None:
+    found = _chip_rules(rules_in(OTHER_CHIP_NAMES))
+    assert [selectors for _, selectors, _ in found] == [[CALM]], found
+
+
+def test_a_second_rule_for_the_chip_class_is_still_counted() -> None:
+    found = _chip_rules(rules_in(TWO_MORE_CHIP_RULES))
+    assert len(found) == 3, found
 
 
 def test_the_calm_chip_is_the_page_fill_the_neutral_edge_and_the_text_colour() -> None:

@@ -1,7 +1,8 @@
 """A save closes the loop on the screen.
 
 After a REAL save (into a copy of the app with an empty data folder, not a forced or faked one) at 1280x720 and
-390x844: the household that was saved goes from its amber due chip to the green "done" chip with its check (only
+390x844: the household that was saved goes from its neutral due chip (since R7-6 only an overdue chip is amber)
+to the green "done" chip with its check (only
 that household, not the first and not another; the words are the existing "आज की विज़िट हो गई", which never says
 that the ANM or the PHC was told), the first lines of the saved visit's own card in the list of saved records are
 inside the window together with that chip and are outlined once, and the confirmation is a check in a circle, the

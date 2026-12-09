@@ -102,9 +102,14 @@ def _blocks(text: str, media: str | None, parent: list[str] | None = None) -> li
     return found
 
 
+def rules_in(css: str) -> list[Rule]:
+    """Every rule of a style sheet text in file order: (the @media it stands in, its selectors, its declarations)."""
+    return _blocks(strip_comments(css), None)
+
+
 def judge_rules() -> list[Rule]:
     """Every rule of judge.css in file order: (the @media it stands in, its selectors, its declarations)."""
-    return _blocks(strip_comments(judge_text()), None)
+    return rules_in(judge_text())
 
 
 def judge_declared(selector: str, media: str | None = None) -> dict[str, str]:
