@@ -106,8 +106,8 @@ function dueChips(row, doneIds, dangerIds, t) {
       : [done];
   }
   if (row.due_days === null || row.due_days === undefined) return [];
-  const due = dueChip(row.due_days);
-  return [chip(t(due.key, { n: due.n }), "due")];
+  const { key, n } = dueChip(row.due_days);
+  return [chip(t(key, { n }), key === "due.overdue" ? "overdue" : "due")];
 }
 
 // The page waits for the speech engine only while it says "loading"; typed input never waits.

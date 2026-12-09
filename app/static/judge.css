@@ -26,3 +26,5 @@ body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm])
 #sample-button:not(:disabled)::before { color: var(--ok); }
 #sample-button:hover:not(:disabled) { background: var(--surface); }
 #status-pills > #sample-button:not(:disabled) { background: var(--bg); }
+/* R7-6: the date chips are calm; only the overdue chip keeps the amber of styles.css. */
+.chip[data-kind="due"] { border-color: var(--edge); background: var(--bg); color: var(--fg); }
