@@ -4,7 +4,7 @@ BolDiary is an offline-first, voice-first web app. An ASHA community health work
 
 Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant. A hackathon prototype, not clinically validated, for demonstration, not for patient care.
 
-Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. Demo video (3 minutes or less): the YouTube link in the submission form.
+Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. This copy of the deck is the one on the branch feat/ux-r3, which has work done after the submission deadline; the submitted build is commit 7ac50e5. The danger-sign list, the extraction rules and the speech code are the same in both, so the evaluation figures in this deck apply to both. Demo video (3 minutes or less): the YouTube link in the submission form.
 
 Today it runs on a laptop or mini-PC with a browser, for example at a PHC or a supervisor's desk. The microphone needs localhost or HTTPS, so use on a phone needs a server with HTTPS; that is later work, not built and not yet dated.
 
