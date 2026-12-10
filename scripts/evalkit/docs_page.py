@@ -52,8 +52,10 @@ BolDiary turns an ASHA's spoken Hindi visit note into a draft record that she re
 It is a hackathon prototype, not clinically validated, for demonstration, not for patient care.
 All patient and visit data in it is fictional.
 
-It highlights words she said that match a reference list of NHM and WHO danger signs and shows
-them in a banner for her to review. The list is marked as needing clinician review. The app does
+It highlights words she said that match a keyword list the builder wrote and shows them in a
+banner for her to review. The builder wrote the list; its file names NHM and WHO documents as
+sources, but it has not been checked against them line by line, and no clinician has checked it.
+The list is marked as needing clinician review. The app does
 not assess the patient and never diagnoses. No banner is not proof of safety: a sign she did not
 mention, or one the speech engine did not catch in any of its hearings, may give no banner. A sign
 found only in one of the engine's other hearings gives a yellow check, not a red banner, and that
@@ -193,7 +195,7 @@ from what the snapshot renders.
 
 BolDiary says: it turns an ASHA's spoken visit note into a draft record she reviews and corrects;
 it is a hackathon prototype, not clinically validated, for demonstration, not for patient care; it
-highlights words she said that match a reference list of danger signs, for her to review; measured
+highlights words she said that match a keyword list the builder wrote, for her to review; measured
 facts, each as K of N with its interval, with the test conditions and the limits; design facts
 (offline, no keys, read-back and confirm, frozen test sets, a statistical gate).
 
