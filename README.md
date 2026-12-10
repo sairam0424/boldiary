@@ -59,7 +59,7 @@ The first build needs the internet: it downloads the base image, a system packag
 - `docker compose down -v` deletes the volume, and with it both.
 - No transcript text is written to the server logs, whatever `BOLDIARY_LOG_LEVEL` is set to, `DEBUG` included.
 - There is no sign-in. The app is meant for one machine on a trusted network: `docker-compose.yml` publishes port 3000 on every network interface of the host, so anyone who can reach port 3000 can read the saved visits. To keep it to this one machine, change the `ports` line in your own copy of `docker-compose.yml` to `"127.0.0.1:3000:3000"`. The microphone needs `localhost` or HTTPS anyway, so nothing is lost on this machine. The repository's own checks expect the literal `"3000:3000"`, so after this edit `make check-repo` (check 3) and one unit test in `make test` (`tests/unit/test_config_env.py`) will fail; leave the shipped file as it is.
-- No analytics, no CDN, no calls out at run time. No claim is made about the DPDP Act 2023.
+- No analytics, no CDN, no calls out at run time, except a test request that the button in the About sheet makes, once per press, to an address that cannot exist; the page's own security policy is meant to refuse it, and the sheet says whether the browser refused it. No claim is made about the DPDP Act 2023.
 
 ## Limits
 
