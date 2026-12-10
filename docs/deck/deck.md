@@ -2,9 +2,9 @@
 
 BolDiary is an offline-first, voice-first web app. An ASHA community health worker in India speaks a home-visit report in Hindi and gets a draft record she reviews and corrects before she saves it. Name: बोल डायरी (Bol Diary, "speak, diary").
 
-Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant. A hackathon prototype, not clinically validated, for demonstration, not for patient care. All names and data shown are fictional.
+Built for the Scaler "India Runs on Voice" hackathon, Round 2, theme Healthcare access. Solo entrant. A hackathon prototype, not clinically validated, for demonstration, not for patient care. All patient names and visit data in the app and the tests are fictional.
 
-Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. This copy of the deck is the one on the branch feat/ux-r3, which has work done after the submission deadline; the submitted build is commit 7ac50e5. The danger-sign list, the extraction rules and the speech code are the same in both, so the evaluation figures in this deck apply to both. Demo video (3 minutes or less): the YouTube link in the submission form.
+Once the image is built it runs with `docker compose up` with no internet and no secret keys. Code: https://github.com/sairam0424/boldiary. This copy of the deck is the one on the branch feat/ux-r3, which has work done after the submission deadline. The repository link above leads to the submitted build, commit 7ac50e5, and some wording differs in this copy. The danger-sign list, the extraction rules and the speech code are the same in both, so the evaluation figures in this deck apply to both. Demo video (3 minutes or less): the YouTube link in the submission form.
 
 Today it runs on a laptop or mini-PC with a browser, for example at a PHC or a supervisor's desk. The microphone needs localhost or HTTPS, so use on a phone needs a server with HTTPS; that is later work, not built and not yet dated.
 
@@ -99,7 +99,7 @@ Rule: no real patient data and no paid deployment until the voice is swapped. Li
 
 Related published work: ASHABot (CHI 2025) is a WhatsApp question-answering bot with Hindi text and speech input and output, tested with ASHAs and ANMs in Salumbar district, Rajasthan; FormBharo (arXiv, August 2026) is a Hindi voice agent that fills a structured form over a phone call, piloted with ARMMAN. Both handle Hindi speech, so BolDiary does not claim to be the first voice or AI tool for ASHAs. Differences: offline by default, no key, spoken read-back with confirmation, danger-sign banner, one-field voice correction. Open source is not a difference: ASHABot is built on an open-source framework and FormBharo's authors release their benchmark. We have not benchmarked against any competitor.
 
-Of the two tools described above (ASHABot and FormBharo), neither is described as combining speech recognised on the device, the health worker narrating her own visit, and a structured record. The builder has not checked other tools. ASHABot answers her questions; BolDiary drafts her visit record.
+In their papers, neither ASHABot nor FormBharo is described as combining speech recognised on the device, the health worker narrating her own visit, and a structured record. A feature missing from a paper is not proof that a tool lacks it, and we have not checked every tool, so this is not a claim about any other tool.
 
 ## 9. Go-to-market and launch plan
 
@@ -156,7 +156,7 @@ BolDiary highlights words the worker said that match a keyword list the builder 
 
 A sealed set, kept outside the repository, is meant to be scored once at the end and to give the figure for text nobody tuned against; it was scored at commit 6651def, after the last change to the extraction rules. Red-level sign said, raised as red: <!-- eval:nlu.sealed.red_present_strict -->119/151 (95% CI 71.6-84.6%)<!-- /eval -->. Routine sentence, a flag raised (lower is better): <!-- eval:nlu.sealed.normal_false_alarm -->4/40 (95% CI 4.0-23.1%)<!-- /eval -->.
 
-In plain words: on the sealed text, red-level signs that were said were raised as red in <!-- eval:nlu.sealed.red_present_strict -->119/151 (95% CI 71.6-84.6%)<!-- /eval -->, so the others were not raised as red. The child family is the lowest at its level (the family rows in `docs/EVAL.md`), and the counts are small. The sealed sentences are typed, not spoken, and the repository does not record who wrote them. No clinician has checked the danger-sign list.
+In plain words: on the sealed text, red-level signs that were said were raised as red in <!-- eval:nlu.sealed.red_present_strict -->119/151 (95% CI 71.6-84.6%)<!-- /eval -->, so the others were not raised as red (some of them only as a yellow check). On the sealed text the child family is the lowest at its own level (the family rows in `docs/EVAL.md`), and the counts are small. The sealed sentences are typed, not spoken, and the repository does not record who wrote them. No clinician has checked the danger-sign list.
 
 ## 13. Evaluation: speech, and what the numbers do not show
 
@@ -204,6 +204,6 @@ One person, one repository: https://github.com/sairam0424/boldiary. Our own code
 
 Repository https://github.com/sairam0424/boldiary. Run: `docker compose up --build`, then open http://localhost:3000. Demo video: the YouTube link in the submission form. No live link: the app runs from the repository.
 
-Where it stands today: a prototype, not for patient care. All data shown is fictional. Nobody but the builder has used it. The danger-sign list has not been checked by a clinician.
+Where it stands today: a prototype, not for patient care. All patient names and visit data are fictional; the figures on slides 12 and 13 are counts measured on fictional test text and synthetic speech. Nobody but the builder has used it. The danger-sign list has not been checked by a clinician.
 
 Asks: an introduction to an NGO or district health team that works with ASHAs; a clinician to review the danger-sign list; ASHA testers through an ethics-reviewed route with a host partner; a commercially licensed Hindi voice.
