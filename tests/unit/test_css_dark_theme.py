@@ -26,7 +26,7 @@ CSS_PATH = STATIC / "styles.css"
 DARK_SELECTOR = 'html[data-theme="dark"]'
 BASE_COMMIT = "7ac50e5"  # frozen main: the 12 colour tokens that existed before the redesign
 BASE_CSS_BYTES = 54_532  # styles.css when lane R6 started
-ADDED_BYTES_MAX = 2_400  # D7: the dark block, the new tokens and the toggle rules
+ADDED_BYTES_MAX = 2_747  # D7: the dark block, tokens and toggle rules; 2_400 before R8-1
 CSS_BYTES_MAX = 57_344  # the hard limit over the wire
 
 COLOUR = re.compile(r"#[0-9A-Fa-f]{3,8}\b|\brgba?\(|\bhsla?\(")

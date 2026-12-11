@@ -1,6 +1,6 @@
 """The judge layer's second style sheet, `app/static/judge.css` (lane R7).
 
-`styles.css` has no room left (56,927 of 57,344 bytes) and its light block must stay byte-identical, so the
+`styles.css` has no room left (56,927 of 57,344 bytes when R7 ran, 57,279 after R8-1) and its light block must stay byte-identical, so the
 judge and panel layer lives in a second file that loads after it. It uses the tokens of `styles.css` and
 nothing else: no colour literal, no new custom property, no `!important`, no `url(`. Dark therefore comes for
 free, and the layer can be removed by deleting one link tag.
@@ -34,7 +34,7 @@ from tests.helpers.page_markup import parse_page
 
 JUDGE_BYTES_MAX = 6_144  # the end of tier P1 (3,072 at the end of P0); a later overrun cuts the last item and never raises this again
 JUDGE_BYTES_CEILING = 6_144  # the end of tier P1: no tier may pass it
-STYLES_BYTES_AT_R7_START = 56_927  # styles.css must not change in R7 (D1)
+STYLES_BYTES_AT_R7_START = 57_279  # 56_927 at R7 start (D1); +352 for R8-1
 LINK_ORDER = ["/static/theme-init.js", "/static/styles.css", "/static/judge.css"]
 
 COLOUR_VALUE = re.compile(
@@ -65,8 +65,9 @@ def test_the_judge_sheet_exists_and_is_within_its_budget() -> None:
 def test_styles_css_did_not_change_in_this_lane() -> None:
     size = STYLES_CSS.stat().st_size
     assert size == STYLES_BYTES_AT_R7_START, (
-        f"styles.css is {size} bytes, it was {STYLES_BYTES_AT_R7_START} when lane R7 started: "
-        "the judge layer never edits it (D1)"
+        f"styles.css is {size} bytes, the pinned size is {STYLES_BYTES_AT_R7_START} (56,927 when "
+        "lane R7 started, raised by R8-1): the judge layer never edits it (D1); a later change "
+        "to styles.css raises this pin on purpose"
     )
 
 

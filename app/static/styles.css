@@ -320,9 +320,11 @@ body[data-state="listening"] #transcript { min-height: 3.2em; }
 #correct-hint { padding: var(--s2) var(--s3); border: 2px dashed var(--edge); border-radius: var(--r1); font-size: 18px; font-weight: 600; }
 #record-card[hidden] ~ #workbench #draft-actions,
 #record-card[hidden] ~ #workbench #mic-reason { display: none; }
-/* a draft puts away the idle tools; the two sample replies stay for a sample draft */
-#record-card:not([hidden]) ~ #workbench #tools > :is(#sample-button, #mute-toggle),
-#record-card:not([hidden]) ~ #workbench #tools:not(:has(:is(#sample-correct-button, #sample-confirm-button):not([hidden]))) { display: none; }
+/* a draft puts away the sample voice; the mute switch stays, except above sample replies, which keep their place */
+#record-card:not([hidden]) ~ #workbench #tools > #sample-button,
+#record-card:not([hidden]) ~ #workbench #tools:has(> :is(#sample-correct-button, #sample-confirm-button):not([hidden])) > #mute-toggle { display: none; }
+#record-card:not([hidden]) ~ #workbench #tools:not(:has(:is(#mute-toggle, #sample-correct-button, #sample-confirm-button):not([hidden]))) { display: none; }
+#record-card:not([hidden]) ~ #workbench #tools > #mute-toggle { min-height: 52px; padding-block: var(--s1); border-width: 1px; border-color: var(--edge); font-size: 18px; }
 #record-card:not([hidden]) ~ #workbench #mic-reason { display: flex; align-items: center; gap: var(--s2); grid-column: 1; font-size: 18px; font-weight: 600; text-align: left; --icon: var(--i-info); }
 #record-card:not([hidden]) ~ #workbench #capture { grid-row: 4; grid-template-columns: minmax(0, 1fr); justify-items: start; text-align: left; padding: 0; gap: var(--s1); }
 #record-card:not([hidden]) ~ #workbench #mic-button { --orb: 48px; max-width: none; padding: var(--s1) 0 var(--s1) 64px; justify-items: start; font-size: 20px; min-height: 56px; }

@@ -103,6 +103,39 @@ def test_the_timer_and_waveform_share_a_row_and_the_helper_buttons_pair_up_from_
     assert pair.get("grid-template-columns") == "repeat(2, minmax(0, 1fr))"
 
 
+DRAFT_TOOLS = "#record-card:not([hidden]) ~ #workbench #tools"
+SAMPLE_REPLIES_UP = ":has(> :is(#sample-correct-button, #sample-confirm-button):not([hidden]))"
+
+
+def test_a_draft_puts_away_the_sample_voice_and_keeps_the_mute_switch_but_for_a_sample_draft() -> (
+    None
+):
+    """The read-back is spoken while a draft is open, so the way to silence it stays on the screen. In a
+    sample draft the two sample replies keep the places they had (the mute tile is not drawn above them)."""
+    hiding = [", ".join(group) for _, group, body in style_rules() if body.get("display") == "none"]
+    in_draft = [selector for selector in hiding if selector.startswith(DRAFT_TOOLS)]
+    assert any(f"{DRAFT_TOOLS} > #sample-button" in selector for selector in in_draft), (
+        "the sample voice is put away in a draft"
+    )
+    expected = f"{DRAFT_TOOLS}{SAMPLE_REPLIES_UP} > #mute-toggle"
+    assert any(expected in selector for selector in in_draft), (
+        "a sample draft puts the mute tile away"
+    )
+    for selector in in_draft:
+        assert "> #mute-toggle" not in selector.replace(expected, ""), (
+            f"the mute switch is hidden by more than a sample draft: {selector}"
+        )
+    box = [selector for selector in in_draft if ":not(:has(" in selector]
+    assert len(box) == 1 and "#mute-toggle" in box[0], (
+        "the tools box stays while the mute switch is in it"
+    )
+    tile = declared(f"{DRAFT_TOOLS} > #mute-toggle")
+    assert tile.get("border-color") == "var(--edge)" and tile.get("border-width") == "1px", (
+        "in a draft the mute switch has the edge of the tiles of the rail"
+    )
+    assert "order" not in tile, "DOM order is visual order (tests/unit/test_decision_bar.py)"
+
+
 def test_the_buttons_keep_the_48px_target() -> None:
     assert declared("button").get("min-height") == "var(--target)"
     for _, selectors, body in style_rules():
