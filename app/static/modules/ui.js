@@ -1,6 +1,7 @@
 // DOM-only rendering. Every string reaches the page through textContent, so a transcript or a name
 // can never become markup. Nothing here fetches, speaks or decides.
 import { bpChipText } from "./chip-text.js";
+import { describeUntilBlur } from "./danger-describe.js";
 import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
@@ -254,6 +255,7 @@ const scrollInto = (element, options) => {
 // would centre the heading, which leaves the amber row and the buttons below the first view. The page is
 // then scrolled on purpose, to the danger banner, or to the card when there is no banner.
 export function focusRecord() {
+  describeUntilBlur(byId("record-heading"), byId("danger-banner"));
   byId("record-heading").focus({ preventScroll: true });
   const banner = byId("danger-banner");
   scrollInto(banner.hidden ? byId("record-card") : banner, { block: "start" });
