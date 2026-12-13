@@ -5,6 +5,7 @@ import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
+import { clearBoxMarks, markBoxAtFault } from "./numfix-marks.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
 import { followSaveToRetry } from "./retry-focus.js";
 import { enterInBox, pressSend, syncSendGate } from "./send-gate.js";
@@ -585,12 +586,11 @@ export function showNumericFixMessage(text, fieldName = null) {
   message.textContent = text || "";
   message.hidden = !text;
   const panel = byId(FIX_PANEL_ID);
-  for (const input of panel.querySelectorAll("input"))
-    input.removeAttribute("aria-invalid");
+  clearBoxMarks(panel);
   if (!text || !fieldName) return;
   const input = byId(fieldId(fieldName));
   if (!input) return;
-  input.setAttribute("aria-invalid", "true");
+  markBoxAtFault(input, FIX_MESSAGE_ID);
   input.focus();
 }
 
