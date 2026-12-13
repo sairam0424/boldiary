@@ -33,12 +33,10 @@ test("the page carries the hint, hidden, in the words of typed.empty, after the 
   assert.ok(html.indexOf('id="typed-hint"') < html.indexOf('id="typed-input"'));
 });
 
-test("the box asks for Hindi without help from the keyboard's corrections", () => {
-  assert.equal(box().getAttribute("lang"), "hi");
-  assert.equal(box().getAttribute("spellcheck"), "false");
-  assert.equal(box().getAttribute("autocomplete"), "off");
+test("the box asks the phone for a send key and leaves every other keyboard hint to the phone", () => {
   assert.equal(box().getAttribute("enterkeyhint"), "send");
-  assert.equal(box().getAttribute("autofocus"), null);
+  for (const name of ["lang", "spellcheck", "autocomplete", "autofocus"])
+    assert.equal(box().getAttribute(name), null, `${name} is not set on the box`);
 });
 
 test("showTypedHint shows the hint, marks and describes the box, and puts the cursor in it", () => {
