@@ -1,27 +1,5 @@
 /* BolDiary judge layer (lane R7): loads after styles.css and uses its tokens only. */
-.steps { display: none; margin: 0; padding: 0; list-style: none; align-items: center; gap: 28px; max-width: 560px; font-size: 18px; line-height: 1.3; color: var(--muted); }
-.steps li { position: relative; display: grid; grid-template-columns: 28px auto; column-gap: 8px; align-items: center; min-height: 36px; }
-.steps li + li::before { content: ""; position: absolute; top: 50%; right: 100%; width: 16px; height: 2px; margin: -1px 6px 0 0; background: var(--line); }
-.steps .n { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; font-size: 16px; font-weight: 700; line-height: 1; color: var(--muted); }
-.steps li > :not(.n) { grid-column: 2; }
-#steps-top { margin-left: auto; }
-#steps-card { position: absolute; top: -6px; right: 0; }
 #record-card { position: relative; }
-body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting],[data-state=saved]) .steps li:first-child,
-body:is([data-state=correcting],[data-state=saved]) .steps li:nth-child(2),
-body[data-state=saved] main:not(:has(#numeric-fix:not([hidden]))) .steps li:nth-child(n+3),
-main:has(#numeric-fix:not([hidden])) .steps li:nth-child(-n+2) { color: var(--fg);
-  .n { color: transparent; border-color: transparent; background: var(--ok); -webkit-mask: var(--i-check-circle) center / contain no-repeat; mask: var(--i-check-circle) center / contain no-repeat; } }
-body:not(:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting],[data-state=saved])) main:not(:has(#numeric-fix:not([hidden]))) .steps li:first-child,
-body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm]) main:not(:has(#numeric-fix:not([hidden]))) .steps li:nth-child(2),
-:is(body[data-state=correcting], main:has(#numeric-fix:not([hidden]))) .steps li:nth-child(3) { color: var(--fg); font-weight: 700;
-  .n { color: var(--on-ok); border-color: var(--ok); background: var(--ok); }
-  .gloss { color: var(--fg); } }
-@media (min-width: 1100px) {
-  body:not(:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting])) #steps-top,
-  body:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting]) #steps-card { display: flex; }
-  body:has(#net-banner:not([hidden])) #steps-top { visibility: hidden; }
-}
 #sample-button:not(:disabled) { background: var(--bg); box-shadow: inset 0 0 0 2px var(--ok); color: var(--fg); }
 #sample-button:not(:disabled)::before { color: var(--ok); }
 #sample-button:hover:not(:disabled) { background: var(--surface); }
@@ -106,16 +84,14 @@ dialog::backdrop { background: var(--fg); opacity: .45; }
   #topbar:not(:has(#net-banner:not([hidden]))) { grid-template-rows: auto 0 auto; }
 }
 
-/* the idle page is one centred column: the step strip and the capture card, then the save notice */
+/* the idle page is one centred column: the capture card, then the save notice */
 @media (min-width: 800px) {
   main { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 600px) {
   main:has(#record-card[hidden]) > #workbench,
   main:has(#record-card[hidden]) > #toast[data-tone="ok"] { grid-column: 1 / -1; justify-self: center; width: min(100%, 40rem); }
-  body:not(:is([data-state=review],[data-state=readback],[data-state=awaiting-confirm],[data-state=correcting])) #workbench > #steps-top { display: flex; }
 }
-#workbench > #steps-top { justify-self: center; margin: 0; max-width: none; visibility: visible; }
 main > #toast[data-tone="ok"] { margin-top: 0; }
 /* sample voice and mute: a slim, quiet row under the typed box */
 main:has(#record-card[hidden]) #tools { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s3); }
