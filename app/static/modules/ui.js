@@ -9,6 +9,7 @@ import { clearBoxMarks, markBoxAtFault } from "./numfix-marks.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
 import { followSaveToRetry } from "./retry-focus.js";
 import { enterInBox, pressSend, syncSendGate } from "./send-gate.js";
+import { BP_OPENER_ID as FIX_OPEN_ID, setExpanded } from "./sheet-state.js";
 import {
   dangerBanner,
   dangerTexts,
@@ -25,7 +26,6 @@ const TOAST_MS = 4000;
 const SAVED_TOAST_MS = 6000; // the confirmation of a save is read, so it stays a little longer than a hint
 const UNSURE_GLYPH = "?";
 const NONE_SAID_KEY = "field.none_said"; // the value key of an empty BP (and of an empty danger list)
-const FIX_OPEN_ID = "bp-fix-open";
 const FIX_PANEL_ID = "numeric-fix";
 const FIX_MESSAGE_ID = "numfix-message";
 const FIX_SEND_ID = "numfix-send";
@@ -170,6 +170,7 @@ function fixButton(t, onOpen) {
         type: "button",
         class: "row-fix",
         "aria-controls": FIX_PANEL_ID,
+        "aria-expanded": String(byId(FIX_PANEL_ID)?.hidden === false),
       },
     },
     [node("span", { text: t("numfix.open") }), gloss(t("numfix.open_gloss"))],
@@ -375,6 +376,7 @@ function keepFocus(held, ids = null) {
 
 export function hideRecord() {
   const held = document.activeElement;
+  setExpanded(document, false);
   byId("record-card").hidden = true;
   byId("record-rows").replaceChildren();
   byId("readback-text").textContent = "";
@@ -459,6 +461,7 @@ export function openNumericFix({ spec, t, onSend }) {
   if (!panel) return;
   if (panel.hidden || panel.children.length === 0)
     buildNumericFix(panel, spec, t, onSend);
+  setExpanded(document, true);
   scrollInto(panel, { block: "nearest" });
   bringBannerBack(panel);
   const first = byId(fieldId(spec.fields[0].name));
@@ -574,6 +577,7 @@ export function closeNumericFix() {
   const hadFocus = held !== document.body && panel.contains(held);
   // Hidden first and emptied after, for the reason given in hideRecord.
   panel.hidden = true;
+  setExpanded(document, false);
   if (hadFocus && !focusNumericOpener()) keepFocus(held);
   emptyNumericFix();
 }
