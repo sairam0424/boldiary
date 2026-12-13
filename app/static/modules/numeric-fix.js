@@ -5,6 +5,9 @@
 // upper 60 to 260, lower 30 to 160, upper greater than lower); tests/unit/test_numeric_fix_bounds.py reads
 // both and fails if they drift apart.
 
+// The id of a number box is this prefix and the field's name (the page's boxes and the Enter key agree on it).
+export const BOX_ID_PREFIX = "numfix-";
+
 export const SYS_MIN = 60;
 export const SYS_MAX = 260;
 export const DIA_MIN = 30;
@@ -16,12 +19,12 @@ const NOT_FILLED = "–";
 export const composeBp = (sys, dia) => `BP ${sys}/${dia}`;
 
 // A box holds a whole number of up to three digits, or it holds nothing usable.
-function wholeNumber(text) {
+export function wholeNumber(text) {
   const clean = String(text ?? "").trim();
   return WHOLE_NUMBER.test(clean) ? Number(clean) : null;
 }
 
-const isBlank = (text) => String(text ?? "").trim() === "";
+export const isBlank = (text) => String(text ?? "").trim() === "";
 
 // The text that will be sent, as far as the boxes are filled: a dash stands for a box that is not.
 export function previewBp({ sys, dia }) {
@@ -37,7 +40,7 @@ const refused = (field, messageKey, params) =>
     ? { ok: false, field, messageKey, params }
     : { ok: false, field, messageKey };
 
-const inside = (number, min, max) =>
+export const inside = (number, min, max) =>
   number !== null && number >= min && number <= max;
 
 // Checked before anything is sent, so a number the server would refuse never leaves the page and the

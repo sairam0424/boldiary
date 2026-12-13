@@ -7,7 +7,7 @@ import { numberRuns } from "./keep-together.js";
 import { BP_FIX } from "./numeric-fix.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
 import { followSaveToRetry } from "./retry-focus.js";
-import { pressSend, syncSendGate } from "./send-gate.js";
+import { enterInBox, pressSend, syncSendGate } from "./send-gate.js";
 import {
   dangerBanner,
   dangerTexts,
@@ -558,7 +558,7 @@ function buildNumericFix(panel, spec, t, onSend) {
       event.target.localName === "input"
     ) {
       event.preventDefault();
-      press();
+      enterInBox(spec, values(), event.target, press);
     }
   });
   panel.replaceChildren(body);
