@@ -36,7 +36,7 @@
 "correct.hint":"बोलिए: नहीं, फ़ॉलो-अप परसों","correct.multi":"एक बार में एक ही बात बदलिए",
 "correct.unclear":"समझ नहीं आया। बताइए कौन-सी बात बदलनी है","ask.name_pick":"कृपया सूची से नाम चुनिए",
 "save.done":"सेव हो गया","save.working":"सेव हो रहा है…","save.failed":"सहेजा नहीं जा सका। रिकॉर्ड स्क्रीन पर रखा है","saved.title":"सेव किए गए रिकॉर्ड",
-"saved.empty":"अभी कोई रिकॉर्ड सेव नहीं हुआ। ऊपर बोलकर बताइए बटन दबाइए",
+"saved.empty":"अभी कोई रिकॉर्ड सेव नहीं हुआ। बोलकर बताइए बटन दबाइए",
 "numfix.open":"बीपी लिखिए","numfix.open_gloss":"Type the BP",
 "numfix.title":"बीपी की दो संख्याएँ लिखिए","numfix.title_gloss":"Type the two BP numbers",
 "numfix.sys":"ऊपर का नंबर","numfix.sys_gloss":"Upper number","numfix.dia":"नीचे का नंबर","numfix.dia_gloss":"Lower number",

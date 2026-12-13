@@ -45,6 +45,7 @@ function showCardWithChip(chip, card) {
   if (
     !cardBox ||
     !Number.isFinite(cardBox.top) ||
+    !(cardBox.bottom > cardBox.top) || // a card in the shut dropdown has no box: there is nothing to scroll to
     (chip && !Number.isFinite(chipBox?.top))
   )
     return;

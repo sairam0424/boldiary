@@ -14,6 +14,10 @@ import {
 } from "./modules/about-sheet.js";
 import { ApiError, createApi } from "./modules/api.js";
 import { draftWithHousehold } from "./modules/household-select.js";
+import {
+  bindHouseholdToggle,
+  showHouseholdSummary,
+} from "./modules/household-toggle.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
@@ -31,6 +35,11 @@ import {
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { chooseSamples, isStoryId } from "./modules/sample-picker.js";
 import { flashSavedVisit } from "./modules/saved-flash.js";
+import {
+  bindSavedMenu,
+  flashSavedButton,
+  setSavedCount,
+} from "./modules/saved-menu.js";
 import { probeSend } from "./modules/send-probe.js";
 import { statusKey } from "./modules/status-line.js";
 import { bindThemeToggle, storageOf } from "./modules/theme.js";
@@ -100,6 +109,7 @@ let model = Object.freeze({
   timeouts: 0,
 });
 const unsavedGuard = createUnsavedGuard(window);
+let householdControl = null; // the "आज के घर" disclosure (null if the page has none)
 const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
   unsavedGuard.sync(model.draft !== null); // a draft that is not saved yet is never closed quietly
@@ -247,6 +257,16 @@ function renderHouseholdList() {
     t: model.t,
     onSelect: onSelectHousehold,
   });
+  showHouseholdSummary({
+    count: model.households.length,
+    chosenName: selectedHousehold()?.name_hi ?? null,
+  });
+}
+
+// The list of saved visits is in the header dropdown; its button carries the count.
+function renderSavedList() {
+  ui.renderSaved({ visits: model.visits, todayIso: todayIso(), t: model.t });
+  setSavedCount(model.visits.length);
 }
 
 function renderDraft() {
@@ -278,7 +298,7 @@ async function refreshLists() {
     visits: settledValue(visits, model.visits),
   });
   renderHouseholdList();
-  ui.renderSaved({ visits: model.visits, todayIso: todayIso(), t: model.t });
+  renderSavedList();
 }
 
 function applyStatus(status) {
@@ -347,7 +367,7 @@ async function boot() {
     visits: settledValue(visits, []),
   });
   renderHouseholdList();
-  ui.renderSaved({ visits: model.visits, todayIso: todayIso(), t: model.t });
+  renderSavedList();
   if (status.status === "rejected") {
     applyStatus(null);
     go("error");
@@ -361,6 +381,8 @@ async function boot() {
 }
 
 function bindEvents() {
+  householdControl = bindHouseholdToggle();
+  bindSavedMenu();
   $("mic-button").addEventListener("click", onMicClick);
   $("sample-button").addEventListener("click", onSampleClick);
   $("sample-correct-button").addEventListener("click", () =>
@@ -406,6 +428,8 @@ function onSelectHousehold(id) {
   renderHouseholdList();
   // the list is drawn again, so the card she pressed has a new button
   ui.focusHousehold(id);
+  // a tap on a card shuts the list; the focus goes to the control (the card is not drawn any more)
+  householdControl?.afterPick();
   if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 
@@ -878,9 +902,10 @@ function finishSave(created) {
   // who was saved is told with it, so the confirmation never repeats the footer's "saved" word for word
   const said = model.t("save.done");
   ui.showToast(saved?.name ? `${said}: ${saved.name}` : said, undefined, undefined, "ok");
-  refreshLists().then(() =>
-    flashSavedVisit({ householdId: saved?.id, visitId: created?.id }),
-  );
+  refreshLists().then(() => {
+    flashSavedButton(); // the dropdown may be shut: its button says where the visit went
+    flashSavedVisit({ householdId: saved?.id, visitId: created?.id });
+  });
 }
 
 function onConfirmClick() {
