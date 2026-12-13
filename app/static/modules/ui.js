@@ -5,6 +5,7 @@ import { describeUntilBlur } from "./danger-describe.js";
 import { flashOnce } from "./flash.js";
 import { focusFallbacks } from "./focus-plan.js";
 import { numberRuns } from "./keep-together.js";
+import { langRuns } from "./lang-runs.js";
 import { BP_FIX } from "./numeric-fix.js";
 import { clearBoxMarks, markBoxAtFault } from "./numfix-marks.js";
 import { OPEN_ITEMS_ID, syncOpenItems } from "./open-items.js";
@@ -501,6 +502,7 @@ function buildNumericFix(panel, spec, t, onSend) {
       id: "numfix-preview",
       "data-testid": "numfix-preview",
       "aria-live": "off",
+      lang: "en",
     },
   });
   const message = node("p", {
@@ -705,9 +707,9 @@ function writeBannerTexts(banner, level, t) {
   banner.setAttribute("aria-label", t(texts.label));
   banner.querySelector("strong").textContent = t(texts.title);
   banner.querySelector(".gloss").textContent = t(texts.gloss);
-  banner.querySelector('[data-i18n="danger.action"]').textContent = t(
-    texts.action,
-  );
+  banner
+    .querySelector('[data-i18n="danger.action"]')
+    .replaceChildren(...langRuns(t(texts.action)));
 }
 
 const dangerChipFrom = ({ quote, level }) => dangerChip(quote, level);
@@ -956,7 +958,7 @@ function syncMicCaption() {
 export function showError(text, tone = "error") {
   const banner = byId("error-banner");
   banner.dataset.tone = tone;
-  banner.textContent = text || "";
+  banner.replaceChildren(...langRuns(text));
   banner.hidden = !text;
   syncFault();
   syncMicCaption();
