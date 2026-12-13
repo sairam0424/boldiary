@@ -829,11 +829,13 @@ async function saveVisit(via) {
     });
   } catch (error) {
     saving = false;
+    // a refusal after Cancel finds no draft and draws nothing else, so the saving line must be taken down here
+    renderStatusLine();
     failSave(error);
     return;
   }
   saving = false;
-  finishSave(created);
+  finishSave(created); // draws the status line through go("saved")
 }
 
 function failSave(error) {
