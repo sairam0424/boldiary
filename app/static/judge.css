@@ -146,3 +146,9 @@ main:has(#record-card[hidden]) #tools button { min-height: var(--target); paddin
 @media (max-width: 599px) {
   #topbar:not(:has(#net-banner:not([hidden]))) { grid-template-rows: auto 0 auto; }
 }
+/* the offline notice used to stand in the free space of the bar; the saved button lives there now, so the notice hangs in a line of its own under the bar (the step strip stays) */
+@media (min-width: 600px) {
+  #topbar > #net-banner { top: calc(100% + var(--s2)); right: 0; left: 0; max-width: none; }
+  #topbar:has(#net-banner:not([hidden])) { margin-bottom: 52px; }
+  body:has(#net-banner:not([hidden])) #topbar > #steps-top { visibility: visible; }
+}
