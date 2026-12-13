@@ -59,8 +59,9 @@
 </section>
 <section id="typed">
 <label for="typed-input"><span data-i18n="typed.label">लिखकर बताइए</span><small class="gloss" lang="en">Tell by typing</small></label>
+<p id="typed-hint" data-testid="typed-hint" data-i18n="typed.empty" hidden>पहले कुछ लिखिए</p>
 <div class="typed-row">
-<textarea id="typed-input" data-testid="typed-input" rows="1" enterkeyhint="send"></textarea>
+<textarea id="typed-input" data-testid="typed-input" rows="1" lang="hi" spellcheck="false" autocomplete="off" enterkeyhint="send"></textarea>
 <button id="typed-submit" data-testid="typed-submit" type="button"><span data-i18n="typed.submit">रिकॉर्ड बनाइए</span><small class="gloss" lang="en">Make the record</small></button>
 </div>
 </section>

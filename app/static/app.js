@@ -38,6 +38,7 @@ import { TurnGate } from "./modules/turn-gate.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
 import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { typedBoxView } from "./modules/typed-box.js";
+import { clearTypedHint, showTypedHint } from "./modules/typed-hint.js";
 import { isSendKey } from "./modules/typed-keys.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
@@ -370,6 +371,7 @@ function bindEvents() {
   );
   $("typed-submit").addEventListener("click", onTypedSubmit);
   $("typed-input").addEventListener("keydown", onTypedKeyDown);
+  $("typed-input").addEventListener("input", clearTypedHint);
   $("cancel-draft").addEventListener("click", onCancelDraft);
   $("readback-play").addEventListener("click", onReadbackPlay);
   $("stop-button").addEventListener("click", onStopClick);
@@ -433,6 +435,7 @@ function applyHouseholdToDraft() {
 
 // A new report starts a new draft, with the household that is picked when it is made.
 async function makeDraft({ text, source, wordConf, alternatives }) {
+  clearTypedHint(); // a report is on its way: "write something first" no longer applies
   interruptSpeech();
   abandonTurn();
   draftSeq += 1;
@@ -691,8 +694,10 @@ async function onTypedSubmit() {
   const text = $("typed-input").value.trim();
   if (!text) {
     ui.showToast(model.t("typed.empty"));
+    showTypedHint(); // the toast goes after a few seconds; the hint stays until she types
     return;
   }
+  clearTypedHint();
   if (model.draft) {
     await onTypedReply(text);
     return;
