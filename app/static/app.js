@@ -38,6 +38,7 @@ import { TurnGate } from "./modules/turn-gate.js";
 import { lostTurnKey } from "./modules/turn-loss.js";
 import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { typedBoxView } from "./modules/typed-box.js";
+import { isSendKey } from "./modules/typed-keys.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
@@ -368,6 +369,7 @@ function bindEvents() {
     onSampleReply(SAMPLE_CONFIRM, "awaiting-confirm"),
   );
   $("typed-submit").addEventListener("click", onTypedSubmit);
+  $("typed-input").addEventListener("keydown", onTypedKeyDown);
   $("cancel-draft").addEventListener("click", onCancelDraft);
   $("readback-play").addEventListener("click", onReadbackPlay);
   $("stop-button").addEventListener("click", onStopClick);
@@ -699,6 +701,13 @@ async function onTypedSubmit() {
   update({ finalText: text, partialText: "" });
   showTranscript();
   await makeDraft({ text, source: "typed" });
+}
+
+// Enter sends like the button, but only while the button would work: it is off while a reply is awaited.
+function onTypedKeyDown(event) {
+  if (!isSendKey(event)) return;
+  event.preventDefault();
+  if (!$("typed-submit").disabled) onTypedSubmit();
 }
 
 const onTypedReply = (text) => sendReply(text, { onReply: ui.clearTypedBox });
