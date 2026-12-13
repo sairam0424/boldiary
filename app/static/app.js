@@ -473,8 +473,7 @@ async function makeDraft({ text, source, wordConf, alternatives }) {
   } catch (error) {
     if (seq !== draftSeq) return;
     console.warn("draft failed", error);
-    go("error", "draft.fail");
-    ui.showToast(model.t("draft.fail"));
+    go("error", "draft.fail"); // the status line says it; a toast would say it twice
   }
 }
 
@@ -816,7 +815,6 @@ function failSave(error) {
   console.warn("save failed", error);
   if (error instanceof ApiError && error.code === "missing_required") {
     ui.markRowsAmber(error.fields);
-    ui.showToast(model.t("field.required"));
     ui.showCardAlert(model.t("field.required"), "warn");
     backToAwaiting();
     return;
@@ -1121,8 +1119,7 @@ async function onTurnEnd(event) {
 async function onReportTurnEnd(event, sample) {
   const text = (event.text || "").trim();
   if (event.reason === "no_speech" || !text) {
-    go("no-speech");
-    ui.showToast(model.t("mic.no_speech"));
+    go("no-speech"); // the status line and the mic caption say it
     return;
   }
   update({ finalText: text, partialText: "" });

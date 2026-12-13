@@ -134,7 +134,7 @@ test("a cancelled draft leaves no alert behind for the next one", async () => {
   }
 });
 
-test("a save refused for a missing field says so in the card, and the toast and the amber row stay", async () => {
+test("a save refused for a missing field says so in the card, the amber row stays and no toast says it again", async () => {
   const app = await startApp({ routes: routes(REQUIRED) });
   try {
     await typedReport(app);
@@ -142,7 +142,7 @@ test("a save refused for a missing field says so in the card, and the toast and 
     assert.equal(app.text("card-alert"), HINDI["field.required"]);
     assert.equal(app.visible("card-alert"), true);
     assert.equal(app.byId("card-alert").dataset.tone, "warn", "a refusal is not a failure to save");
-    assert.equal(app.text("toast"), HINDI["field.required"]);
+    assert.equal(app.visible("toast"), false);
     assert.equal(app.byId("toast").getAttribute("role"), "status");
     assert.equal(app.byId("record-visit_type").dataset.status, "amber");
     // the banner may hold the standing notice about the microphone; a refusal does not write to it
