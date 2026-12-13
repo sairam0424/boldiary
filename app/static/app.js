@@ -39,7 +39,7 @@ import { lostTurnKey } from "./modules/turn-loss.js";
 import { createTurnWatchdog } from "./modules/turn-watchdog.js";
 import { typedBoxView } from "./modules/typed-box.js";
 import { clearTypedHint, showTypedHint } from "./modules/typed-hint.js";
-import { isSendKey } from "./modules/typed-keys.js";
+import { isHeldEnter, isSendKey } from "./modules/typed-keys.js";
 import * as ui from "./modules/ui.js";
 import { engineReadiness } from "./modules/ui.js";
 import {
@@ -710,6 +710,7 @@ async function onTypedSubmit() {
 
 // Enter sends like the button, but only while the button would work: it is off while a reply is awaited.
 function onTypedKeyDown(event) {
+  if (isHeldEnter(event)) event.preventDefault(); // a held key sends once: its repeats add no new lines
   if (!isSendKey(event)) return;
   event.preventDefault();
   if (!$("typed-submit").disabled) onTypedSubmit();

@@ -122,3 +122,50 @@ test("Enter in an empty box says what the button says", async () => {
     app.stop();
   }
 });
+
+test("a held Enter key: the repeats are taken, send nothing and leave the text as it is", async () => {
+  const app = await startApp({ routes: ROUTES });
+  try {
+    app.type("typed-input", REPORT);
+    const repeat = pressKey(app.byId("typed-input"), "Enter", { repeat: true });
+    await app.settle();
+    assert.equal(repeat.defaultPrevented, true, "no new line piles up in the box");
+    assert.equal(calls(app, "/api/extract").length, 0);
+    assert.equal(app.byId("typed-input").value, REPORT);
+    assert.equal(app.visible("toast"), false);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a held Enter sends once: the first press sends, the repeats are only taken", async () => {
+  const slow = gated(EXTRACT.json);
+  const app = await startApp({
+    routes: { ...ROUTES, "POST /api/extract": async () => ({ json: await slow.route() }) },
+  });
+  try {
+    app.type("typed-input", REPORT);
+    const first = pressKey(app.byId("typed-input"), "Enter");
+    const repeats = [1, 2, 3].map(() => pressKey(app.byId("typed-input"), "Enter", { repeat: true }));
+    await app.settle();
+    assert.equal(first.defaultPrevented, true);
+    assert.deepEqual(repeats.map((event) => event.defaultPrevented), [true, true, true]);
+    slow.open();
+    await app.settle();
+    assert.equal(calls(app, "/api/extract").length, 1);
+  } finally {
+    app.stop();
+  }
+});
+
+test("a held Shift+Enter is still a new line: only a plain held Enter is taken", async () => {
+  const app = await startApp({ routes: ROUTES });
+  try {
+    const box = app.byId("typed-input");
+    for (const init of [{ shiftKey: true }, { altKey: true }, { isComposing: true }, { keyCode: 229 }])
+      assert.equal(pressKey(box, "Enter", { repeat: true, ...init }).defaultPrevented, false, JSON.stringify(init));
+    assert.equal(pressKey(box, "a", { repeat: true }).defaultPrevented, false, "another held key is left alone");
+  } finally {
+    app.stop();
+  }
+});
