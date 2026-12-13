@@ -117,14 +117,16 @@ export function defaultRoutes() {
   };
 }
 
-// Starts the page. `routes` add to or replace the default network answers; `search` is the query string.
-export async function startApp({ routes = {}, search = "?pace=0", secure = false } = {}) {
+// Starts the page. `routes` add to or replace the default network answers; `search` is the query string;
+// `storage`, when given, is the window's sessionStorage from the first moment (the window has none otherwise).
+export async function startApp({ routes = {}, search = "?pace=0", secure = false, storage = null } = {}) {
   const saved = Object.fromEntries(GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   const clock = new FakeClock();
   const doc = new FakeDocument(INDEX_HTML);
   const win = fakeWindow();
   win.isSecureContext = secure;
+  if (storage) win.sessionStorage = storage;
   const net = fakeFetch({ ...defaultRoutes(), ...routes });
   const warnings = [];
   const realWarn = console.warn;

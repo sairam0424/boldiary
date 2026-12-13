@@ -17,6 +17,7 @@ import { draftWithHousehold } from "./modules/household-select.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
+import { readMuted, saveMuted, sessionStorageOf } from "./modules/mute-pref.js";
 import { turnAlternatives } from "./modules/nbest.js";
 import { BP_FIX } from "./modules/numeric-fix.js";
 import { placePhoneTools } from "./modules/phone-tools.js";
@@ -323,6 +324,11 @@ async function boot() {
   });
   update({ t: createT(dict, (key) => console.warn("missing text key", key)) });
   bindEvents();
+  // a reload of this tab keeps the voice as she left it; a new tab starts with it on
+  if (readMuted(sessionStorageOf(window))) {
+    player.setMuted(true);
+    ui.setMuteToggle(true, model.t);
+  }
   const probe = probeMic({
     isSecureContext: window.isSecureContext,
     mediaDevices: navigator.mediaDevices,
@@ -673,6 +679,7 @@ function onMuteToggle() {
   const muted = !player.muted;
   player.setMuted(muted);
   ui.setMuteToggle(muted, model.t);
+  saveMuted(sessionStorageOf(window), muted);
 }
 
 // ---- typed ----
