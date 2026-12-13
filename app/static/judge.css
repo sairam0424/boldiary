@@ -135,3 +135,14 @@ main:has(#record-card[hidden]) #tools button { min-height: var(--target); paddin
 @media (max-width: 599px) {
   #household-toggle > .gloss { order: 1; flex: 1 0 100%; }
 }
+/* a laptop window about 650 px tall (a 768 px screen with the browser's own bars): the capture card gives back a little so the footer's honesty lines are in view */
+@media (min-width: 800px) and (max-height: 700px) {
+  main:has(#record-card[hidden]) { --orb: 96px; }
+  main:has(#record-card[hidden]) #typed-input { min-height: 56px; }
+  main:has(#record-card[hidden]) #typed-submit { min-height: 56px; }
+  main:has(#record-card[hidden]) #workbench { gap: var(--s2); padding-block: var(--s2); }
+}
+/* phone: the slot under the title is only needed while the offline notice stands in it */
+@media (max-width: 599px) {
+  #topbar:not(:has(#net-banner:not([hidden]))) { grid-template-rows: auto 0 auto; }
+}
