@@ -63,6 +63,8 @@ const IST = "Asia/Kolkata";
 const SAMPLE_VISIT = "demo_visit_laxmi";
 const SAMPLE_CORRECTION = "demo_correction_followup";
 const SAMPLE_CONFIRM = "demo_confirm_haan";
+// What the status line says while a save is out; the key is held here so the page and the test agree on it.
+const SAVING_KEY = "save.working";
 // Shown if the dictionary cannot be fetched, so the one line users wait for is never a bare key.
 const FALLBACK_DICT = Object.freeze({ "status.ready": "सब कुछ तैयार है" });
 
@@ -151,16 +153,17 @@ function go(name, note = null) {
 }
 
 function renderStatusLine() {
-  const text = model.t(
-    statusKey({
-      state,
-      note: statusNote,
-      turnMode: turn ? turn.mode : null,
-      turnEnded: Boolean(turn && turn.ended),
-      hasReadback: hasReadback(model.draft),
-      engine: engineReadiness(model.status),
-    }),
-  );
+  const key = saving
+    ? SAVING_KEY
+    : statusKey({
+        state,
+        note: statusNote,
+        turnMode: turn ? turn.mode : null,
+        turnEnded: Boolean(turn && turn.ended),
+        hasReadback: hasReadback(model.draft),
+        engine: engineReadiness(model.status),
+      });
+  const text = model.t(key);
   $("status").textContent = text;
   ui.setStatusMirror(text);
 }
@@ -795,6 +798,7 @@ async function saveVisit(via) {
   saving = true;
   interruptSpeech();
   abandonTurn();
+  renderStatusLine(); // the line says it is being saved until the answer is in
   let created;
   try {
     created = await api.confirm({
