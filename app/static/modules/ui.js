@@ -760,33 +760,7 @@ export function renderSaved({ visits, todayIso, t }) {
     .replaceChildren(...items);
 }
 
-// The words heard so far. Each kind keeps one span of its own in the page. A partial changes many times
-// a second, so it is hidden from assistive technology; the final text is touched only when it grows, so
-// a screen reader says each final stretch of words once and never the same sentence again.
-function transcriptSpan(target, kind) {
-  const found = target.querySelector(`.${kind}`);
-  if (found) return found;
-  const attrs =
-    kind === "partial"
-      ? { class: kind, "aria-hidden": "true" }
-      : { class: kind };
-  const created = node("span", { attrs });
-  target.append(created);
-  return created;
-}
-
-const setTextIfChanged = (element, text) => {
-  if (element.textContent !== text) element.textContent = text;
-};
-
-export function renderTranscript({ finalText, partialText }) {
-  const target = byId("transcript");
-  setTextIfChanged(transcriptSpan(target, "final"), finalText || "");
-  setTextIfChanged(
-    transcriptSpan(target, "partial"),
-    partialText ? `${finalText ? " " : ""}${partialText}` : "",
-  );
-}
+export { renderTranscript } from "./transcript.js"; // the words heard so far
 
 // The timer and the waveform belong to a turn: once the visit is saved or dropped they read as at rest.
 export function resetCapture() {
