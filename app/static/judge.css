@@ -115,6 +115,8 @@ dialog::backdrop { background: var(--fg); opacity: .45; }
 @media (min-width: 800px) {
   main { grid-template-columns: minmax(0, 1fr); }
   main > #household-list { grid-column: 1; }
+}
+@media (min-width: 600px) {
   main:has(#record-card[hidden]) > :is(#workbench, #household-list) { grid-column: 1 / -1; justify-self: center; width: min(100%, 40rem); }
 }
 /* sample voice and mute: a slim, quiet row under the typed box */
