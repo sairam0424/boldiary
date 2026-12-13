@@ -661,8 +661,6 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   main > #saved-list,
   main > #record-card { grid-column: 1 / -1; }
   main > #workbench { grid-column: 1; }
-  main > #household-list { grid-column: 2; }
-  #record-card:not([hidden]) ~ #household-list { grid-column: 1 / -1; }
 }
 
 /* laptops and projectors */
@@ -702,11 +700,6 @@ body:has(#toast:not([hidden]):not([data-tone="ok"])) #household-list { scroll-ma
   #record-rows > div::before { width: 22px; height: 22px; }
   #record-rows dt { padding-inline: 4px; }
   #record-rows .source { margin-inline-start: 0; padding-inline: 6px; }
-  #household-list li button { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto; min-height: 64px; padding-block: var(--s2); }
-  #household-list ul { gap: var(--s2); }
-  #household-list li button > :nth-child(n) { grid-column: auto; grid-row: 1; margin: 0; }
-  #household-list li button > :nth-child(2) { padding-inline: var(--s3); }
-  #household-list li button > :nth-child(4) { margin-inline-start: var(--s2); }
 }
 /* the BP button on the header line of its card (the source tag drops under the heard words) */
 @media (min-width: 1200px) {

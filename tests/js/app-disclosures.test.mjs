@@ -1,6 +1,7 @@
-// Drives the real page: the first screen keeps the households and the saved records behind two disclosures. Each is a
-// real button with aria-expanded and aria-controls; the households close when a card is tapped (the focus goes to the
-// control), the saved dropdown closes on Escape, a click outside or the focus leaving it, and both name what they hold.
+// Drives the real page: the households and the saved records are two dropdown buttons in the header. Each is a real
+// button with aria-expanded and aria-controls and a count; only one is open at a time; the households close when a card
+// is tapped (the focus goes to their button, which then names the household), and each closes on Escape (the focus
+// returns to its button), a click outside or the focus leaving it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOUSEHOLDS, recordOf, startApp } from "./support/app-harness.mjs";
@@ -87,9 +88,37 @@ test("Escape inside the households closes the list and returns the focus to its 
   try {
     await app.click("household-toggle");
     app.doc.querySelectorAll("#household-list li")[0].querySelector("button").focus();
-    key(app, "household-list", "Escape");
+    key(app, "household-menu", "Escape");
     assert.equal(expanded(app, "household-toggle"), "false");
     assert.equal(app.focusedId(), "household-toggle");
+  } finally {
+    app.stop();
+  }
+});
+
+test("opening one dropdown closes the other, so only one panel is open", async () => {
+  const app = await startApp();
+  try {
+    await app.click("household-toggle");
+    await app.click("saved-toggle");
+    assert.equal(expanded(app, "saved-toggle"), "true");
+    assert.equal(expanded(app, "household-toggle"), "false");
+    assert.equal(panelOpen(app, "household-panel"), "false");
+    await app.click("household-toggle");
+    assert.equal(expanded(app, "household-toggle"), "true");
+    assert.equal(expanded(app, "saved-toggle"), "false");
+  } finally {
+    app.stop();
+  }
+});
+
+test("the household cards and the saved list are in the header, the toast and the capture card are in the page", async () => {
+  const app = await startApp();
+  try {
+    assert.ok(app.byId("topbar").contains(app.byId("household-list")));
+    assert.ok(app.byId("topbar").contains(app.byId("saved-list")));
+    assert.equal(app.byId("topbar").contains(app.byId("toast")), false);
+    assert.equal(app.byId("household-menu").contains(app.byId("toast")), false);
   } finally {
     app.stop();
   }

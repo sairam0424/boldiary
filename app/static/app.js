@@ -14,10 +14,8 @@ import {
 } from "./modules/about-sheet.js";
 import { ApiError, createApi } from "./modules/api.js";
 import { draftWithHousehold } from "./modules/household-select.js";
-import {
-  bindHouseholdToggle,
-  showHouseholdSummary,
-} from "./modules/household-toggle.js";
+import { bindHeaderMenus } from "./modules/header-menus.js";
+import { showHouseholdSummary } from "./modules/household-toggle.js";
 import { createT, loadDict } from "./modules/i18n.js";
 import { WS_ERROR_KEY, setState } from "./modules/machine.js";
 import { AudioHub, MicCapture } from "./modules/mic.js";
@@ -35,11 +33,7 @@ import {
 import { applyReply as runReply } from "./modules/reply-flow.js";
 import { chooseSamples, isStoryId } from "./modules/sample-picker.js";
 import { flashSavedVisit } from "./modules/saved-flash.js";
-import {
-  bindSavedMenu,
-  flashSavedButton,
-  setSavedCount,
-} from "./modules/saved-menu.js";
+import { flashSavedButton, setSavedCount } from "./modules/saved-menu.js";
 import { probeSend } from "./modules/send-probe.js";
 import { statusKey } from "./modules/status-line.js";
 import { bindThemeToggle, storageOf } from "./modules/theme.js";
@@ -109,7 +103,7 @@ let model = Object.freeze({
   timeouts: 0,
 });
 const unsavedGuard = createUnsavedGuard(window);
-let householdControl = null; // the "आज के घर" disclosure (null if the page has none)
+let headerMenus = {}; // the two header dropdowns, by key (empty if the page has none)
 const update = (patch) => {
   model = Object.freeze({ ...model, ...patch });
   unsavedGuard.sync(model.draft !== null); // a draft that is not saved yet is never closed quietly
@@ -381,8 +375,7 @@ async function boot() {
 }
 
 function bindEvents() {
-  householdControl = bindHouseholdToggle();
-  bindSavedMenu();
+  headerMenus = bindHeaderMenus();
   $("mic-button").addEventListener("click", onMicClick);
   $("sample-button").addEventListener("click", onSampleClick);
   $("sample-correct-button").addEventListener("click", () =>
@@ -428,8 +421,8 @@ function onSelectHousehold(id) {
   renderHouseholdList();
   // the list is drawn again, so the card she pressed has a new button
   ui.focusHousehold(id);
-  // a tap on a card shuts the list; the focus goes to the control (the card is not drawn any more)
-  householdControl?.afterPick();
+  // a tap on a card shuts the list; the focus goes to the header button (the card is not drawn any more)
+  headerMenus.household?.close({ focus: true });
   if (model.draft && state !== "thinking") applyHouseholdToDraft();
 }
 

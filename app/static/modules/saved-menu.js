@@ -1,29 +1,8 @@
-// The saved records live in a dropdown in the header: a button with the count, and a panel that holds the list.
-// It is a disclosure, not a menu: the button keeps the focus when it opens, Tab reaches the panel (so a long list
-// can be scrolled by keyboard), Escape closes it and returns to the button, and so does a click or the focus
-// going anywhere outside it. The list itself is drawn by ui.renderSaved; this module only opens, closes and counts.
-import { closeOnEscape, createDisclosure } from "./disclosure.js";
+// The saved records live in a dropdown in the header (opened and closed by header-menus.js): a button with the count,
+// and a panel that holds the list drawn by ui.renderSaved. This module keeps the count and the outline on the button.
 import { flashOnce } from "./flash.js";
 
 const part = (doc, id) => doc.getElementById(id);
-
-export function bindSavedMenu(doc = document) {
-  const menu = part(doc, "saved-menu");
-  const button = part(doc, "saved-toggle");
-  const panel = part(doc, "saved-panel");
-  if (!menu || !button || !panel) return null;
-  const disclosure = createDisclosure({ button, panel });
-  button.addEventListener("click", () => disclosure.toggle());
-  closeOnEscape(menu, disclosure);
-  const leaves = (event) => disclosure.isOpen() && !menu.contains(event.target);
-  doc.addEventListener("click", (event) => {
-    if (leaves(event)) disclosure.close();
-  });
-  doc.addEventListener("focusin", (event) => {
-    if (leaves(event)) disclosure.close();
-  });
-  return disclosure;
-}
 
 // The badge on the button follows the list. A zero is written too ("0" is an answer), and the style sheet reads
 // data-count to draw an empty list quietly.

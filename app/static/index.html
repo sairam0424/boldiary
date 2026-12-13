@@ -18,7 +18,16 @@
 <main data-boldiary="main">
 <header id="topbar">
 <h1><span data-i18n="app.name" translate="no">बोल डायरी</span><small class="gloss" lang="en">BolDiary: a spoken home-visit diary</small></h1>
-<ol class="steps" id="steps-top" aria-hidden="true"><li><span class="n">1</span><span data-i18n="step.speak">बोलिए</span><small class="gloss" lang="en">Speak</small></li><li><span class="n">2</span><span data-i18n="step.check">जाँचिए</span><small class="gloss" lang="en">Check</small></li><li><span class="n">3</span><span data-i18n="step.change">बदलिए</span><small class="gloss" lang="en">Change</small></li><li><span class="n">4</span><span data-i18n="step.save">सेव कीजिए</span><small class="gloss" lang="en">Save</small></li></ol>
+<div id="header-menus">
+<div id="household-menu">
+<button id="household-toggle" data-testid="household-toggle" type="button" aria-expanded="false" aria-controls="household-panel"><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small><span id="household-chosen" data-testid="household-chosen" hidden></span><span id="household-count" data-testid="household-count">0</span></button>
+<div id="household-panel" data-testid="household-panel" role="region" aria-labelledby="household-heading" tabindex="0">
+<section id="household-list" data-testid="household-list">
+<h2 id="household-heading"><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small></h2>
+<ul></ul>
+</section>
+</div>
+</div>
 <div id="saved-menu">
 <button id="saved-toggle" data-testid="saved-toggle" type="button" aria-expanded="false" aria-controls="saved-panel" data-count="0"><span data-i18n="saved.title">सेव किए गए रिकॉर्ड</span><small class="gloss" lang="en">Saved records</small><span id="saved-count" data-testid="saved-count">0</span></button>
 <div id="saved-panel" data-testid="saved-panel" role="region" aria-labelledby="saved-heading" tabindex="0">
@@ -27,6 +36,7 @@
 <p id="saved-empty" data-testid="saved-empty" data-i18n="saved.empty">अभी कोई रिकॉर्ड सेव नहीं हुआ। बोलकर बताइए बटन दबाइए</p>
 <ul></ul>
 </section>
+</div>
 </div>
 </div>
 <button id="theme-toggle" data-testid="theme-toggle" type="button" aria-pressed="false"><span data-i18n="theme.toggle">डार्क मोड</span><small class="gloss" lang="en">Dark mode</small></button>
@@ -55,6 +65,7 @@
 </div>
 </section>
 <div id="workbench">
+<ol class="steps" id="steps-top" aria-hidden="true"><li><span class="n">1</span><span data-i18n="step.speak">बोलिए</span><small class="gloss" lang="en">Speak</small></li><li><span class="n">2</span><span data-i18n="step.check">जाँचिए</span><small class="gloss" lang="en">Check</small></li><li><span class="n">3</span><span data-i18n="step.change">बदलिए</span><small class="gloss" lang="en">Change</small></li><li><span class="n">4</span><span data-i18n="step.save">सेव कीजिए</span><small class="gloss" lang="en">Save</small></li></ol>
 <div id="numeric-fix" data-testid="numeric-fix" role="group" aria-labelledby="numfix-title" hidden></div>
 <section id="capture">
 <button id="mic-button" data-testid="mic-button" type="button" aria-pressed="false" disabled><span data-i18n="mic.start">बोलकर बताइए</span><small class="gloss" lang="en">Tell the visit by speaking</small></button>
@@ -91,11 +102,7 @@
 <button id="sample-confirm-button" data-testid="sample-confirm-button" type="button" hidden><span data-i18n="sample.confirm">नमूना हाँ चलाइए</span><small class="gloss" lang="en">Play sample yes</small></button>
 </div>
 </div>
-<section id="household-list" data-testid="household-list">
-<h2><button id="household-toggle" data-testid="household-toggle" type="button" aria-expanded="false" aria-controls="household-panel"><span data-i18n="household.title">आज के घर</span><small class="gloss" lang="en">Households to visit today</small><span id="household-chosen" data-testid="household-chosen" hidden></span><span id="household-count" data-testid="household-count">0</span></button></h2>
-<div id="household-panel" data-testid="household-panel"><ul></ul></div>
 <div id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
-</section>
 <footer id="status-zone">
 <div id="status-pills">
 <p id="demo-chip" data-i18n="demo.chip">डेमो डेटा: सभी मरीज़ काल्पनिक हैं</p>
